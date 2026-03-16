@@ -7,12 +7,15 @@ import com.aircast.data.db.BookmarkDao
 import com.aircast.data.db.HistoryDao
 import com.aircast.domain.model.Bookmark
 import com.aircast.domain.model.HistoryEntry
+import android.util.Log
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.launch
 import javax.inject.Inject
+
+private const val TAG = "BrowserVM"
 
 data class BrowserUiState(
     val currentUrl: String = "",
@@ -67,10 +70,10 @@ class BrowserViewModel @Inject constructor(
         }
     }
 
-    /** Called from JS bridge and shouldInterceptRequest — main thread only */
     fun onVideoDetected(url: String) {
         val current = _uiState.value.detectedVideoUrls
         if (url !in current) {
+            Log.e(TAG, "Video detected: ${url.take(100)}")
             _uiState.value = _uiState.value.copy(detectedVideoUrls = current + url)
         }
     }
@@ -87,6 +90,31 @@ class BrowserViewModel @Inject constructor(
                     faviconUrl = "https://www.google.com/s2/favicons?domain=$domain&sz=32"
                 )
             )
+        }
+    }
+
+    /** Manual save to history — user explicitly taps save */
+    fun saveToHistory() {
+        val state = _uiState.value
+        if (state.currentUrl.isBlank() || state.currentUrl == "about:blank") return
+        val domain = Uri.parse(state.currentUrl).host ?: ""
+        val favicon = "https://www.google.com/s2/favicons?domain=$domain&sz=32"
+        viewModelScope.launch {
+            historyDao.insert(
+                HistoryEntry(
+                    pageUrl = state.currentUrl,
+                    videoUrl = "",
+                    title = state.currentTitle.ifBlank { state.currentUrl },
+                    thumbnailUrl = favicon,
+                    progressMs = 0L
+                )
+            )
+        }
+    }
+
+    fun removeBookmark(url: String) {
+        viewModelScope.launch {
+            bookmarkDao.deleteByUrl(url)
         }
     }
 

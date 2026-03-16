@@ -21,10 +21,15 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.unit.dp
 import androidx.core.content.ContextCompat
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import coil3.compose.AsyncImage
+import coil3.request.ImageRequest
+import coil3.video.VideoFrameDecoder
 import com.aircast.localmedia.LocalMediaItem
 import com.aircast.localmedia.LocalMediaViewModel
 
@@ -171,12 +176,37 @@ private fun MediaFileCard(
             modifier          = Modifier.padding(12.dp),
             verticalAlignment = Alignment.CenterVertically
         ) {
-            Icon(
-                imageVector         = if (isVideo) Icons.Default.Movie else Icons.Default.MusicNote,
-                contentDescription  = null,
-                tint                = MaterialTheme.colorScheme.primary.copy(alpha = 0.7f),
-                modifier            = Modifier.size(40.dp)
-            )
+            // Thumbnail — video uses VideoFrameDecoder, audio uses content URI (album art)
+            val thumbShape = androidx.compose.foundation.shape.RoundedCornerShape(6.dp)
+            val thumbMod = if (isVideo) Modifier.size(56.dp, 40.dp) else Modifier.size(40.dp)
+            val context = LocalContext.current
+            var thumbFailed by remember { mutableStateOf(false) }
+            if (!thumbFailed) {
+                val model = if (isVideo) {
+                    ImageRequest.Builder(context)
+                        .data(item.contentUri)
+                        .decoderFactory(VideoFrameDecoder.Factory())
+                        .size(112, 80)
+                        .build()
+                } else {
+                    // Audio — use album art URI
+                    item.albumArtUri ?: item.contentUri
+                }
+                AsyncImage(
+                    model = model,
+                    contentDescription = item.displayName,
+                    contentScale = ContentScale.Crop,
+                    modifier = thumbMod.clip(thumbShape),
+                    onError = { thumbFailed = true }
+                )
+            } else {
+                Icon(
+                    imageVector = if (isVideo) Icons.Default.Movie else Icons.Default.MusicNote,
+                    contentDescription = null,
+                    tint = MaterialTheme.colorScheme.primary.copy(alpha = 0.5f),
+                    modifier = Modifier.size(40.dp)
+                )
+            }
 
             Spacer(Modifier.width(12.dp))
 

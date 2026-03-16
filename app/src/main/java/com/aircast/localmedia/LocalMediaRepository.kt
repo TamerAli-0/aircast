@@ -31,7 +31,8 @@ data class LocalMediaItem(
     val displayName: String,
     val durationMs: Long,
     val sizeBytes: Long,
-    val mimeType: String
+    val mimeType: String,
+    val albumArtUri: Uri? = null // Audio only — album art from MediaStore
 )
 
 /**
@@ -110,32 +111,39 @@ class LocalMediaRepository @Inject constructor(
             MediaStore.Audio.Media.DISPLAY_NAME,
             MediaStore.Audio.Media.DURATION,
             MediaStore.Audio.Media.SIZE,
-            MediaStore.Audio.Media.MIME_TYPE
+            MediaStore.Audio.Media.MIME_TYPE,
+            MediaStore.Audio.Media.ALBUM_ID
         )
 
         context.contentResolver.query(
             collection, projection, null, null,
             "${MediaStore.Audio.Media.DATE_ADDED} DESC"
         )?.use { cursor ->
-            val idCol   = cursor.getColumnIndexOrThrow(MediaStore.Audio.Media._ID)
-            val nameCol = cursor.getColumnIndexOrThrow(MediaStore.Audio.Media.DISPLAY_NAME)
-            val durCol  = cursor.getColumnIndexOrThrow(MediaStore.Audio.Media.DURATION)
-            val sizeCol = cursor.getColumnIndexOrThrow(MediaStore.Audio.Media.SIZE)
-            val mimeCol = cursor.getColumnIndexOrThrow(MediaStore.Audio.Media.MIME_TYPE)
+            val idCol      = cursor.getColumnIndexOrThrow(MediaStore.Audio.Media._ID)
+            val nameCol    = cursor.getColumnIndexOrThrow(MediaStore.Audio.Media.DISPLAY_NAME)
+            val durCol     = cursor.getColumnIndexOrThrow(MediaStore.Audio.Media.DURATION)
+            val sizeCol    = cursor.getColumnIndexOrThrow(MediaStore.Audio.Media.SIZE)
+            val mimeCol    = cursor.getColumnIndexOrThrow(MediaStore.Audio.Media.MIME_TYPE)
+            val albumIdCol = cursor.getColumnIndexOrThrow(MediaStore.Audio.Media.ALBUM_ID)
+
+            val albumArtBase = Uri.parse("content://media/external/audio/albumart")
 
             buildList {
                 while (cursor.moveToNext()) {
-                    val id  = cursor.getLong(idCol)
+                    val id      = cursor.getLong(idCol)
+                    val albumId = cursor.getLong(albumIdCol)
                     val uri = ContentUris.withAppendedId(
                         MediaStore.Audio.Media.EXTERNAL_CONTENT_URI, id
                     )
+                    val artUri = ContentUris.withAppendedId(albumArtBase, albumId)
                     add(
                         LocalMediaItem(
                             contentUri  = uri,
                             displayName = cursor.getString(nameCol) ?: "",
                             durationMs  = cursor.getLong(durCol),
                             sizeBytes   = cursor.getLong(sizeCol),
-                            mimeType    = cursor.getString(mimeCol) ?: "audio/*"
+                            mimeType    = cursor.getString(mimeCol) ?: "audio/*",
+                            albumArtUri = artUri
                         )
                     )
                 }

@@ -18,4 +18,7 @@ interface BookmarkDao {
 
     @Delete
     suspend fun delete(b: Bookmark)
+
+    @Query("DELETE FROM bookmarks WHERE url = :url")
+    suspend fun deleteByUrl(url: String)
 }

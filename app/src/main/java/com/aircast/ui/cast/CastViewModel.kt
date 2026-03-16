@@ -25,6 +25,7 @@ import com.aircast.queue.QueueRepository
 import com.aircast.queue.SleepTimerManager
 import com.aircast.subtitle.AutoSubtitleManager
 import com.google.common.util.concurrent.ListenableFuture
+import android.util.Log
 import dagger.hilt.android.lifecycle.HiltViewModel
 import dagger.hilt.android.qualifiers.ApplicationContext
 import kotlinx.coroutines.Dispatchers
@@ -34,6 +35,8 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.launch
 import javax.inject.Inject
+
+private const val TAG = "CastVM"
 
 data class CastUiState(
     val isPlaying: Boolean = false,
@@ -84,6 +87,7 @@ class CastViewModel @Inject constructor(
     val sleepTimerRemaining: StateFlow<Long?> = sleepTimerManager.remainingMs
 
     fun selectDevice(device: CastDevice?) {
+        Log.e(TAG, "selectDevice: ${device?.name} ${device?.ipAddress} ${device?.protocol}")
         _selectedDevice.value = device
     }
 
@@ -210,6 +214,7 @@ class CastViewModel @Inject constructor(
      */
     fun castUrl(url: String, title: String, pageTitle: String = title) {
         val device = _selectedDevice.value
+        Log.e(TAG, "castUrl: device=${device?.name} protocol=${device?.protocol} url=${url.take(80)}")
 
         // Record or resume history
         viewModelScope.launch {
@@ -256,13 +261,27 @@ class CastViewModel @Inject constructor(
                     currentTitle = title,
                     isSessionActive = dlnaProtocol.isSessionActive.value,
                     isPlaying = dlnaProtocol.isSessionActive.value,
-                    error = null
+                    error = dlnaProtocol.lastError
                 )
             }
             return
         }
         // Chromecast path — player must be non-null (service bound)
-        val p = _player.value ?: return
+        val p = _player.value
+        if (p == null) {
+            Log.e(TAG, "castUrl: player is null — Cast service not bound. Falling back to DLNA.")
+            viewModelScope.launch {
+                dlnaProtocol.play(device ?: return@launch, url, title)
+                _uiState.value = _uiState.value.copy(
+                    currentUrl = url,
+                    currentTitle = title,
+                    isSessionActive = dlnaProtocol.isSessionActive.value,
+                    isPlaying = dlnaProtocol.isSessionActive.value,
+                    error = dlnaProtocol.lastError
+                )
+            }
+            return
+        }
         val mediaItem = MediaItem.Builder()
             .setUri(url)
             .setMediaMetadata(

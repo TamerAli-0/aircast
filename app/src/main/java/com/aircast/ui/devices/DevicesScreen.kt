@@ -214,6 +214,22 @@ fun DevicesScreen(
                     text = "Add Device Manually",
                     style = MaterialTheme.typography.titleLarge
                 )
+                // Help tips
+                Text(
+                    text = "How to find your TV's IP address:",
+                    style = MaterialTheme.typography.labelMedium,
+                    color = MaterialTheme.colorScheme.primary
+                )
+                Text(
+                    text = "• Samsung: Settings → General → Network → Network Status\n" +
+                           "• LG: Settings → Network → Wi-Fi Connection → Advanced\n" +
+                           "• Xiaomi/Mi TV: Settings → Network & Internet → Wi-Fi → Connected network\n" +
+                           "• Sony: Settings → Network → Network setup → View network status\n\n" +
+                           "Both your phone and TV must be on the same Wi-Fi network.\n" +
+                           "Port is usually 49200 — leave it as default unless you know otherwise.",
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.6f)
+                )
                 OutlinedTextField(
                     value = manualIp,
                     onValueChange = {
