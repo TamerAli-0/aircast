@@ -41,6 +41,7 @@ import com.aircast.ui.library.LibraryScreen
 import com.aircast.ui.main.MainViewModel
 import com.aircast.ui.queue.QueueScreen
 import com.aircast.ui.settings.SettingsScreen
+import com.aircast.ui.spotify.SpotifyScreen
 import com.aircast.ui.theme.LocalHazeState
 import dev.chrisbanes.haze.HazeTint
 import dev.chrisbanes.haze.hazeEffect
@@ -91,6 +92,7 @@ fun AppNavGraph(navController: NavHostController) {
             composable<SettingsRoute> { SettingsScreen() }
             composable<CastControlRoute> { CastControlScreen(navController = navController) }
             composable<RemoteRoute> { RemoteScreen(navController = navController) }
+            composable<SpotifyRoute> { SpotifyScreen() }
         }
 
         // Nav bar floats over content with frosted glass effect

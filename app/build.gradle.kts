@@ -58,6 +58,14 @@ android {
             "OPENSUBTITLES_API_KEY",
             "\"${localProps.getProperty("OPENSUBTITLES_API_KEY", "")}\""
         )
+        // TODO: Register at developer.spotify.com → Dashboard → Create App
+        // Set SPOTIFY_CLIENT_ID in local.properties
+        // Redirect URI must match: aircast://spotify-auth
+        buildConfigField(
+            "String",
+            "SPOTIFY_CLIENT_ID",
+            "\"${localProps.getProperty("SPOTIFY_CLIENT_ID", "")}\""
+        )
     }
 
     buildTypes {
@@ -156,6 +164,10 @@ dependencies {
 
     // Palette — used by ambient Now Playing screen (Phase 8)
     implementation("androidx.palette:palette:1.0.0")
+
+    // Spotify App Remote SDK (v2 — music integration)
+    implementation("com.github.spotify:android-sdk:v0.8.0-appremote_v2.1.0-auth")
+    implementation("com.google.code.gson:gson:2.11.0")
 
     // WebKit
     implementation(libs.webkit)

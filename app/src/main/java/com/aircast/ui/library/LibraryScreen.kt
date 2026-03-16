@@ -19,6 +19,7 @@ import com.aircast.domain.model.HistoryEntry
 import com.aircast.ui.cast.CastViewModel
 import com.aircast.ui.iptv.IptvScreen
 import com.aircast.ui.localmedia.LocalMediaScreen
+import com.aircast.ui.spotify.SpotifyScreen
 
 @Composable
 fun LibraryScreen(
@@ -27,7 +28,7 @@ fun LibraryScreen(
 ) {
     val history by castViewModel.historyFlow.collectAsStateWithLifecycle(initialValue = emptyList())
     var selectedTab by remember { mutableIntStateOf(0) }
-    val tabs = listOf("History", "IPTV", "Local Files")
+    val tabs = listOf("History", "IPTV", "Local", "Spotify")
 
     Column(modifier = Modifier.fillMaxSize()) {
         TabRow(selectedTabIndex = selectedTab) {
@@ -47,6 +48,7 @@ fun LibraryScreen(
             )
             1 -> IptvScreen(onCastUrl = onCastUrl)
             2 -> LocalMediaScreen(onCastUrl = onCastUrl)
+            3 -> SpotifyScreen()
         }
     }
 }

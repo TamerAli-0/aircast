@@ -22,3 +22,6 @@ object CastControlRoute
 
 @Serializable
 data object RemoteRoute
+
+@Serializable
+data object SpotifyRoute
