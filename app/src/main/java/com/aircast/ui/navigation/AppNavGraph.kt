@@ -4,7 +4,9 @@ import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.navigationBars
@@ -50,11 +52,13 @@ import com.aircast.ui.spotify.SpotifyScreen
 @Composable
 fun AppNavGraph(navController: NavHostController) {
     val mainViewModel: MainViewModel = hiltViewModel()
+    val castViewModel: CastViewModel = hiltViewModel()
     val navBackStackEntry by navController.currentBackStackEntryAsState()
     val currentDestination = navBackStackEntry?.destination
     val navBarSurfaceColor = MaterialTheme.colorScheme.surface
     val navBarPrimaryColor = MaterialTheme.colorScheme.primary
     val subscriptionTier by mainViewModel.subscriptionTier.collectAsStateWithLifecycle()
+    val selectedDevice by castViewModel.selectedDevice.collectAsStateWithLifecycle()
 
     // Measure system nav bar inset so we don't hardcode dp values
     val navBarInsetDp = with(androidx.compose.ui.platform.LocalDensity.current) {
@@ -102,8 +106,43 @@ fun AppNavGraph(navController: NavHostController) {
             composable<SpotifyRoute> { SpotifyScreen() }
         }
 
-        // Nav bar floats over content — solid translucent background instead of GPU blur
-        // (Haze blur + WebView causes MALI BAD ALLOC OOM on low-end GPUs like Infinix)
+        // Connected device indicator — small chip above nav bar
+        selectedDevice?.let { device ->
+            androidx.compose.foundation.layout.Row(
+                modifier = Modifier
+                    .align(Alignment.BottomCenter)
+                    .padding(bottom = 80.dp + navBarInsetDp + 4.dp)
+                    .background(
+                        navBarPrimaryColor.copy(alpha = 0.15f),
+                        androidx.compose.foundation.shape.RoundedCornerShape(16.dp)
+                    )
+                    .clickable {
+                        navController.navigate(DevicesRoute) {
+                            popUpTo(BrowserRoute) { saveState = true }
+                            launchSingleTop = true
+                            restoreState = true
+                        }
+                    }
+                    .padding(horizontal = 12.dp, vertical = 4.dp),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = androidx.compose.foundation.layout.Arrangement.spacedBy(6.dp)
+            ) {
+                Icon(
+                    Icons.Default.Tv,
+                    contentDescription = null,
+                    modifier = Modifier.size(14.dp),
+                    tint = navBarPrimaryColor
+                )
+                Text(
+                    text = device.name,
+                    style = MaterialTheme.typography.labelSmall,
+                    color = navBarPrimaryColor,
+                    maxLines = 1
+                )
+            }
+        }
+
+        // Nav bar
         NavigationBar(
             modifier = Modifier
                 .align(Alignment.BottomCenter)

@@ -20,9 +20,9 @@ data class BrowserUiState(
     val isLoading: Boolean = false,
     val canGoBack: Boolean = false,
     val canGoForward: Boolean = false,
-    // Video URLs detected on the current page — cleared on each navigation
     val detectedVideoUrls: List<String> = emptyList(),
-    val showBookmarksSheet: Boolean = false
+    val showBookmarksSheet: Boolean = false,
+    val slowLoadWarning: Boolean = false
 )
 
 @HiltViewModel
@@ -49,8 +49,22 @@ class BrowserViewModel @Inject constructor(
         // not on every page navigation — avoids spamming Library with every keystroke.
     }
 
+    private var loadStartTime: Long = 0L
+
     fun onLoadingChanged(loading: Boolean) {
-        _uiState.value = _uiState.value.copy(isLoading = loading)
+        if (loading) {
+            loadStartTime = System.currentTimeMillis()
+            _uiState.value = _uiState.value.copy(isLoading = true, slowLoadWarning = false)
+            // Show slow warning after 8 seconds of loading
+            viewModelScope.launch {
+                kotlinx.coroutines.delay(8_000)
+                if (_uiState.value.isLoading) {
+                    _uiState.value = _uiState.value.copy(slowLoadWarning = true)
+                }
+            }
+        } else {
+            _uiState.value = _uiState.value.copy(isLoading = false, slowLoadWarning = false)
+        }
     }
 
     /** Called from JS bridge and shouldInterceptRequest — main thread only */

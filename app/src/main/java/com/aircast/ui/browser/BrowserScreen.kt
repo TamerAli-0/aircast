@@ -10,6 +10,7 @@ import android.webkit.WebView
 import androidx.webkit.WebViewCompat
 import androidx.webkit.WebViewFeature
 import com.aircast.app.R
+import androidx.compose.foundation.background
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
@@ -95,6 +96,49 @@ private fun isAdUrl(url: String): Boolean {
 }
 
 private val EMPTY_RESPONSE = WebResourceResponse("text/plain", "utf-8", "".byteInputStream())
+
+/** Turn raw video URLs into human-readable labels for the picker sheet */
+private fun labelVideoUrl(url: String): Pair<String, String> {
+    val clean = url.substringBefore("?").substringBefore("#").lowercase()
+    val filename = clean.substringAfterLast('/')
+
+    // Detect quality from URL path/params
+    val qualityRegex = Regex("(\\d{3,4})p|_(\\d{3,4})_|-(\\d{3,4})-|/(\\d{3,4})/", RegexOption.IGNORE_CASE)
+    val qualityMatch = qualityRegex.find(url)
+    val quality = qualityMatch?.groupValues?.drop(1)?.firstOrNull { it.isNotEmpty() }?.let { "${it}p" }
+
+    // Detect format
+    val format = when {
+        clean.endsWith(".m3u8") || url.contains("m3u8", ignoreCase = true) -> "HLS"
+        clean.endsWith(".mpd") || url.contains("dash", ignoreCase = true) -> "DASH"
+        clean.endsWith(".mp4") -> "MP4"
+        clean.endsWith(".webm") -> "WebM"
+        clean.endsWith(".mkv") -> "MKV"
+        else -> "Video"
+    }
+
+    // Detect if it's a master/adaptive playlist
+    val isAdaptive = filename.contains("master") || filename.contains("playlist") ||
+        filename.contains("manifest") || url.contains("master", ignoreCase = true)
+
+    // Build label
+    val label = when {
+        isAdaptive && format == "HLS" -> "Auto Quality (Adaptive HLS)"
+        isAdaptive && format == "DASH" -> "Auto Quality (Adaptive DASH)"
+        isAdaptive -> "Auto Quality (Adaptive)"
+        quality != null -> "$quality $format"
+        format == "HLS" -> "Stream (HLS)"
+        format == "DASH" -> "Stream (DASH)"
+        else -> "$format Stream"
+    }
+
+    // Build subtitle — show domain + short path hint
+    val host = Uri.parse(url).host ?: ""
+    val shortHost = host.removePrefix("www.")
+    val subtitle = if (quality != null) "$shortHost · $format" else shortHost
+
+    return label to subtitle
+}
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -252,7 +296,20 @@ fun BrowserScreen(
 
             // ---- Loading progress ----
             AnimatedVisibility(visible = uiState.isLoading) {
-                LinearProgressIndicator(modifier = Modifier.fillMaxWidth())
+                Column {
+                    LinearProgressIndicator(modifier = Modifier.fillMaxWidth())
+                    AnimatedVisibility(visible = uiState.slowLoadWarning) {
+                        Text(
+                            text = "Slow connection — page is taking longer than usual",
+                            style = MaterialTheme.typography.labelSmall,
+                            color = MaterialTheme.colorScheme.error.copy(alpha = 0.8f),
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .background(MaterialTheme.colorScheme.errorContainer.copy(alpha = 0.2f))
+                                .padding(horizontal = 12.dp, vertical = 4.dp)
+                        )
+                    }
+                }
             }
 
             // ---- WebView ----
@@ -454,40 +511,71 @@ fun BrowserScreen(
         }
     }
 
-    // Video picker bottom sheet
+    // Video picker bottom sheet — smart labels for video URLs
     if (showVideoPickerSheet) {
         ModalBottomSheet(
             onDismissRequest = { showVideoPickerSheet = false },
             sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
         ) {
             Text(
-                text = "Choose video to cast",
+                text = "Cast Video",
                 style = MaterialTheme.typography.titleMedium,
                 modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp)
             )
+            Text(
+                text = "Tip: \"Auto Quality\" adapts to your internet speed",
+                style = MaterialTheme.typography.labelSmall,
+                color = MaterialTheme.colorScheme.primary.copy(alpha = 0.7f),
+                modifier = Modifier.padding(start = 16.dp, end = 16.dp, bottom = 8.dp)
+            )
+            // Sort: adaptive/master first, then by quality (highest first), then others
+            val sortedUrls = remember(uiState.detectedVideoUrls) {
+                uiState.detectedVideoUrls.sortedWith(compareBy<String> { url ->
+                    val fn = url.substringBefore("?").lowercase()
+                    when {
+                        fn.contains("master") || fn.contains("playlist") || fn.contains("manifest") -> 0
+                        Regex("\\d{3,4}p|_\\d{3,4}_").containsMatchIn(url) -> 1
+                        else -> 2
+                    }
+                }.thenByDescending { url ->
+                    Regex("(\\d{3,4})").find(url.substringAfterLast('/'))?.groupValues?.get(1)?.toIntOrNull() ?: 0
+                })
+            }
             LazyColumn(
                 modifier = Modifier.fillMaxWidth().navigationBarsPadding()
             ) {
-                items(uiState.detectedVideoUrls) { videoUrl ->
+                items(sortedUrls) { videoUrl ->
+                    val (label, subtitle) = remember(videoUrl) { labelVideoUrl(videoUrl) }
+                    val isAdaptive = label.startsWith("Auto")
                     ListItem(
                         headlineContent = {
                             Text(
-                                text = videoUrl.substringAfterLast('/').substringBefore('?').ifBlank { videoUrl },
+                                text = label,
                                 maxLines = 1,
-                                overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis
+                                color = if (isAdaptive) MaterialTheme.colorScheme.primary
+                                        else MaterialTheme.colorScheme.onSurface
                             )
                         },
                         supportingContent = {
                             Text(
-                                text = videoUrl, maxLines = 1,
+                                text = subtitle, maxLines = 1,
                                 overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis,
                                 style = MaterialTheme.typography.bodySmall,
-                                color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.6f)
+                                color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.5f)
                             )
+                        },
+                        trailingContent = {
+                            if (isAdaptive) {
+                                Text(
+                                    "Recommended",
+                                    style = MaterialTheme.typography.labelSmall,
+                                    color = MaterialTheme.colorScheme.primary
+                                )
+                            }
                         },
                         modifier = Modifier.clickable {
                             showVideoPickerSheet = false
-                            castViewModel.castUrl(videoUrl, uiState.currentTitle.ifBlank { videoUrl }, uiState.currentTitle)
+                            castViewModel.castUrl(videoUrl, uiState.currentTitle.ifBlank { label }, uiState.currentTitle)
                             navController?.navigate(com.aircast.ui.navigation.CastControlRoute)
                         }
                     )
