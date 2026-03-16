@@ -1,1 +1,8 @@
-.planning/
+.gradle/
+build/
+app/build/
+receiver/build/
+local.properties
+*.iml
+.idea/
+.DS_Store

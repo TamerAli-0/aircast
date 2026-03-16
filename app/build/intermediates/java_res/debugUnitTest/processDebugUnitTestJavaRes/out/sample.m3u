@@ -1,7 +1,0 @@
-#EXTM3U url-tvg="http://epg.example.com/epg.xml"
-#EXTINF:-1 tvg-id="CH1" tvg-name="Channel One" tvg-logo="http://logos.example.com/1.png" group-title="News",Channel One
-http://stream.example.com/ch1.m3u8
-#EXTINF:-1 tvg-id="CH2" tvg-name="Channel Two" group-title="Sports",Channel Two
-http://stream.example.com/ch2.m3u8
-#EXTINF:-1 tvg-id="" tvg-name="" group-title="Sports",Nameless
-http://stream.example.com/ch3.m3u8
