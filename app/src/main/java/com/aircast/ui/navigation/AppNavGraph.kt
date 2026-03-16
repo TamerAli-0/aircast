@@ -34,6 +34,7 @@ import androidx.navigation.compose.composable
 import androidx.navigation.compose.currentBackStackEntryAsState
 import com.aircast.ui.browser.BrowserScreen
 import com.aircast.ui.cast.CastControlScreen
+import com.aircast.ui.cast.CastViewModel
 import com.aircast.ui.devices.DevicesScreen
 import com.aircast.ui.library.LibraryScreen
 import com.aircast.ui.main.MainViewModel
@@ -73,7 +74,16 @@ fun AppNavGraph(navController: NavHostController) {
             composable<BrowserRoute> { BrowserScreen(tier = subscriptionTier, navController = navController) }
             composable<DevicesRoute> { DevicesScreen() }
             composable<QueueRoute> { QueueScreen() }
-            composable<LibraryRoute> { LibraryScreen() }
+            composable<LibraryRoute> {
+                val castViewModel: CastViewModel = hiltViewModel()
+                LibraryScreen(
+                    castViewModel = castViewModel,
+                    onCastUrl = { url, title ->
+                        castViewModel.castUrl(url, title)
+                        navController.navigate(CastControlRoute)
+                    }
+                )
+            }
             composable<SettingsRoute> { SettingsScreen() }
             composable<CastControlRoute> { CastControlScreen(navController = navController) }
         }

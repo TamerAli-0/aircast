@@ -8,8 +8,7 @@ import androidx.compose.material.icons.filled.Delete
 import androidx.compose.material.icons.filled.History
 import androidx.compose.material.icons.filled.PlayArrow
 import androidx.compose.material3.*
-import androidx.compose.runtime.Composable
-import androidx.compose.runtime.getValue
+import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.style.TextOverflow
@@ -18,6 +17,8 @@ import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.aircast.domain.model.HistoryEntry
 import com.aircast.ui.cast.CastViewModel
+import com.aircast.ui.iptv.IptvScreen
+import com.aircast.ui.localmedia.LocalMediaScreen
 
 @Composable
 fun LibraryScreen(
@@ -25,7 +26,37 @@ fun LibraryScreen(
     onCastUrl: (url: String, title: String) -> Unit = { _, _ -> }
 ) {
     val history by castViewModel.historyFlow.collectAsStateWithLifecycle(initialValue = emptyList())
+    var selectedTab by remember { mutableIntStateOf(0) }
+    val tabs = listOf("History", "IPTV", "Local Files")
 
+    Column(modifier = Modifier.fillMaxSize()) {
+        TabRow(selectedTabIndex = selectedTab) {
+            tabs.forEachIndexed { index, title ->
+                Tab(
+                    selected = selectedTab == index,
+                    onClick = { selectedTab = index },
+                    text = { Text(title, maxLines = 1) }
+                )
+            }
+        }
+        when (selectedTab) {
+            0 -> HistoryTabContent(
+                history = history,
+                onCastUrl = onCastUrl,
+                onDelete = { castViewModel.deleteHistory(it) }
+            )
+            1 -> IptvScreen(onCastUrl = onCastUrl)
+            2 -> LocalMediaScreen(onCastUrl = onCastUrl)
+        }
+    }
+}
+
+@Composable
+private fun HistoryTabContent(
+    history: List<HistoryEntry>,
+    onCastUrl: (url: String, title: String) -> Unit,
+    onDelete: (HistoryEntry) -> Unit
+) {
     Column(
         modifier = Modifier
             .fillMaxSize()
@@ -64,7 +95,7 @@ fun LibraryScreen(
                     HistoryCard(
                         entry = entry,
                         onCast = { onCastUrl(entry.videoUrl, entry.title) },
-                        onDelete = { castViewModel.deleteHistory(entry) }
+                        onDelete = { onDelete(entry) }
                     )
                 }
             }
