@@ -43,6 +43,13 @@ android {
             "BILLING_PRODUCT_ID_PREMIUM_MONTHLY",
             "\"premium_monthly\""
         )
+        // TODO: Register custom receiver at cast.google.com/u/0/publish/ and set CAST_APP_ID in local.properties
+        // Falls back to CC1AD845 (default receiver) so the app compiles before registration
+        buildConfigField(
+            "String",
+            "CAST_APP_ID",
+            "\"${localProps.getProperty("CAST_APP_ID", "CC1AD845")}\""
+        )
     }
 
     buildTypes {
@@ -141,6 +148,9 @@ dependencies {
 
     // WebKit
     implementation(libs.webkit)
+
+    // NanoHTTPD — local subtitle file HTTP server (Phase 6)
+    implementation(libs.nanohttpd)
 
     // AndroidX Core
     implementation(libs.core.ktx)

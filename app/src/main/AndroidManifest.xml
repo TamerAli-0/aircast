@@ -36,10 +36,10 @@
             android:name="com.google.android.gms.ads.APPLICATION_ID"
             android:value="ca-app-pub-3940256099942544~3347511713" />
 
-        <!-- Cast SDK options provider — uses Default Media Receiver (CC1AD845), no custom receiver app needed -->
+        <!-- Cast SDK options provider — uses CAST_APP_ID from BuildConfig (defaults to CC1AD845 until registered) -->
         <meta-data
             android:name="com.google.android.gms.cast.framework.OPTIONS_PROVIDER_CLASS_NAME"
-            android:value="androidx.media3.cast.DefaultCastOptionsProvider" />
+            android:value="com.aircast.cast.CastOptionsProvider" />
 
         <!-- MediaRouter receiver for Cast output switcher UI -->
         <receiver android:name="androidx.mediarouter.media.MediaTransferReceiver" />
