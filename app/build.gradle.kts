@@ -75,6 +75,7 @@ dependencies {
     implementation(libs.compose.ui)
     implementation(libs.compose.ui.tooling.preview)
     implementation(libs.compose.animation)
+    implementation(libs.compose.material.icons.extended)
     debugImplementation(libs.compose.ui.tooling)
 
     // Navigation + Hilt Navigation
@@ -101,9 +102,10 @@ dependencies {
     // Serialization
     implementation(libs.kotlinx.serialization.json)
 
-    // Media3 BOM (stub for Phase 3)
-    val media3Bom = platform(libs.media3.bom)
-    implementation(media3Bom)
+    // Media3 (stub dependencies for Phase 3 — individual libs, no BOM available)
+    implementation(libs.media3.exoplayer)
+    implementation(libs.media3.ui)
+    implementation(libs.media3.session)
 
     // OkHttp (stub for Phase 2)
     implementation(libs.okhttp)

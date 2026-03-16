@@ -1,0 +1,53 @@
+package com.aircast.di
+
+import android.content.Context
+import androidx.datastore.core.DataStore
+import androidx.datastore.preferences.core.Preferences
+import androidx.datastore.preferences.preferencesDataStoreFile
+import androidx.datastore.preferences.core.PreferenceDataStoreFactory
+import androidx.room.Room
+import com.aircast.data.datastore.PreferencesRepository
+import com.aircast.data.db.AirCastDatabase
+import com.aircast.data.db.BookmarkDao
+import com.aircast.data.db.HistoryDao
+import dagger.Module
+import dagger.Provides
+import dagger.hilt.InstallIn
+import dagger.hilt.android.qualifiers.ApplicationContext
+import dagger.hilt.components.SingletonComponent
+import okhttp3.OkHttpClient
+import javax.inject.Singleton
+
+@Module
+@InstallIn(SingletonComponent::class)
+object AppModule {
+
+    @Provides
+    @Singleton
+    fun provideDatabase(@ApplicationContext ctx: Context): AirCastDatabase =
+        Room.databaseBuilder(ctx, AirCastDatabase::class.java, "aircast.db").build()
+
+    @Provides
+    @Singleton
+    fun provideHistoryDao(db: AirCastDatabase): HistoryDao = db.historyDao()
+
+    @Provides
+    @Singleton
+    fun provideBookmarkDao(db: AirCastDatabase): BookmarkDao = db.bookmarkDao()
+
+    @Provides
+    @Singleton
+    fun provideDataStore(@ApplicationContext ctx: Context): DataStore<Preferences> =
+        PreferenceDataStoreFactory.create {
+            ctx.preferencesDataStoreFile("aircast_prefs")
+        }
+
+    @Provides
+    @Singleton
+    fun providePreferencesRepository(dataStore: DataStore<Preferences>): PreferencesRepository =
+        PreferencesRepository(dataStore)
+
+    @Provides
+    @Singleton
+    fun provideOkHttpClient(): OkHttpClient = OkHttpClient.Builder().build()
+}
