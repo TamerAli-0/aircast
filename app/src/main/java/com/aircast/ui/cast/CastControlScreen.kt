@@ -208,15 +208,7 @@ fun CastControlScreen(
             Box(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .hazeEffect(state = screenHazeState) {
-                        backgroundColor = surfaceColor
-                        blurRadius = 24.dp
-                        tints = listOf(
-                            HazeTint(surfaceColor.copy(alpha = 0.55f)),
-                            HazeTint(primaryColor.copy(alpha = 0.08f))
-                        )
-                        noiseFactor = 0.12f
-                    }
+                    .background(surfaceColor.copy(alpha = 0.85f))
                     .navigationBarsPadding()
             ) {
                 Column(

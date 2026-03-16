@@ -20,10 +20,11 @@ class AirCastApp : Application() {
         super.onCreate()
         // Initialize UPnPCast for DLNA discovery (must be before any DLNACast.search() call)
         DLNACast.init(this)
-        // Initialize AdMob off the main thread per Google's recommendation
-        CoroutineScope(Dispatchers.IO).launch {
-            MobileAds.initialize(this@AirCastApp) {}
-        }
+        // AdMob disabled — JS engine competes with WebView for RAM on low-end devices
+        // Re-enable when monetizing with real ad unit IDs
+        // CoroutineScope(Dispatchers.IO).launch {
+        //     MobileAds.initialize(this@AirCastApp) {}
+        // }
         // Connect BillingClient on app start so tier state is available immediately
         billingRepository.connect()
     }

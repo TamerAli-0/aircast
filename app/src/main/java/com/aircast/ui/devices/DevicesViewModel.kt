@@ -41,13 +41,15 @@ class DevicesViewModel @Inject constructor(
         discoveryRepository.devices,
         _typeFilter
     ) { allDevices, filter ->
+        // Deduplicate — SSDP and NSD can discover the same device with the same ID
+        val dedupedDevices = allDevices.distinctBy { it.id }
         when (filter) {
-            DeviceTypeFilter.ALL -> allDevices
-            DeviceTypeFilter.TVS -> allDevices.filter { device ->
+            DeviceTypeFilter.ALL -> dedupedDevices
+            DeviceTypeFilter.TVS -> dedupedDevices.filter { device ->
                 device.protocol == CastProtocol.CHROMECAST ||
                 device.protocol == CastProtocol.DLNA
             }
-            DeviceTypeFilter.SPEAKERS -> allDevices.filter { device ->
+            DeviceTypeFilter.SPEAKERS -> dedupedDevices.filter { device ->
                 // Chromecast Audio and Google Home identified by name heuristic
                 // Phase 3 may refine this with Cast device capabilities
                 device.protocol == CastProtocol.CHROMECAST &&

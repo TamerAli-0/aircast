@@ -1,6 +1,11 @@
 package com.aircast.ui.browser
 
+import android.graphics.Bitmap
+import android.net.Uri
+import android.webkit.DownloadListener
 import android.webkit.WebChromeClient
+import android.webkit.WebResourceRequest
+import android.webkit.WebResourceResponse
 import android.webkit.WebView
 import androidx.webkit.WebViewCompat
 import androidx.webkit.WebViewFeature
@@ -21,7 +26,6 @@ import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.layout.wrapContentHeight
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.material.icons.Icons
@@ -64,8 +68,33 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.navigation.NavController
 import coil3.compose.AsyncImage
 import com.aircast.billing.SubscriptionTier
-import com.aircast.ui.ads.AdBannerView
 import com.aircast.ui.cast.CastViewModel
+
+// Chrome Android UA — sites serve mobile layout but treat us as a real browser, not a WebView
+private const val CHROME_MOBILE_USER_AGENT =
+    "Mozilla/5.0 (Linux; Android 14; Pixel 8) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.6778.39 Mobile Safari/537.36"
+
+/** Ad/tracker domains to block — keeps pages fast and saves RAM */
+private val AD_DOMAINS = setOf(
+    "doubleclick.net", "googlesyndication.com", "googleadservices.com",
+    "google-analytics.com", "googletagmanager.com", "facebook.net",
+    "facebook.com/tr", "adservice.google.com", "pagead2.googlesyndication.com",
+    "ads.yahoo.com", "amazon-adsystem.com", "adnxs.com", "adsrvr.org",
+    "bidswitch.net", "casalemedia.com", "criteo.com", "demdex.net",
+    "moatads.com", "outbrain.com", "pubmatic.com", "rubiconproject.com",
+    "scorecardresearch.com", "taboola.com", "turn.com", "quantserve.com",
+    "popads.net", "popcash.net", "propellerads.com", "pushcrew.com",
+    "betrad.com", "bluekai.com", "exoclick.com", "juicyads.com",
+    "revcontent.com", "revjet.com", "serving-sys.com", "smartadserver.com",
+    "smaato.net", "tapad.com", "zedo.com"
+)
+
+private fun isAdUrl(url: String): Boolean {
+    val host = Uri.parse(url).host?.lowercase() ?: return false
+    return AD_DOMAINS.any { host == it || host.endsWith(".$it") }
+}
+
+private val EMPTY_RESPONSE = WebResourceResponse("text/plain", "utf-8", "".byteInputStream())
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -79,41 +108,67 @@ fun BrowserScreen(
     val bookmarks by viewModel.bookmarks.collectAsStateWithLifecycle(initialValue = emptyList())
     val castAvailable = castViewModel.castAvailable
 
-    // Local URL bar text — shows current URL when not focused, editable when focused
     var urlFieldValue by remember { mutableStateOf(TextFieldValue("")) }
     var isFocused by remember { mutableStateOf(false) }
 
-    // Sync URL bar with loaded URL when not focused
     LaunchedEffect(uiState.currentUrl) {
         if (!isFocused) {
             urlFieldValue = TextFieldValue(uiState.currentUrl)
         }
     }
 
-    // Keep a ref to the WebView for button onClick handlers — NOT stored in ViewModel
     var webViewRef: WebView? = null
 
-    // Stable lambda references via rememberUpdatedState so WebViewClient closures don't hold stale state
     val onPageChanged by rememberUpdatedState { url: String, title: String, back: Boolean, fwd: Boolean ->
         viewModel.onPageChanged(url, title, back, fwd)
     }
     val onLoadingChanged by rememberUpdatedState { loading: Boolean ->
         viewModel.onLoadingChanged(loading)
     }
+    val onVideoDetected by rememberUpdatedState { url: String ->
+        viewModel.onVideoDetected(url)
+    }
 
-    val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
     var showVideoPickerSheet by remember { mutableStateOf(false) }
 
     Box(modifier = Modifier.fillMaxSize()) {
         Column(modifier = Modifier.fillMaxSize()) {
 
-            // ---- Toolbar: URL bar row ----
+            // ---- Compact toolbar: URL bar + icons ----
             Row(
                 modifier = Modifier
                     .fillMaxWidth()
                     .padding(horizontal = 8.dp, vertical = 4.dp),
                 verticalAlignment = Alignment.CenterVertically
             ) {
+                // Back/Forward inline
+                IconButton(
+                    onClick = { webViewRef?.goBack() },
+                    enabled = uiState.canGoBack,
+                    modifier = Modifier.size(36.dp)
+                ) {
+                    Icon(
+                        imageVector = Icons.AutoMirrored.Filled.ArrowBack,
+                        contentDescription = "Back",
+                        modifier = Modifier.size(20.dp),
+                        tint = if (uiState.canGoBack) MaterialTheme.colorScheme.onSurface
+                               else MaterialTheme.colorScheme.onSurface.copy(alpha = 0.38f)
+                    )
+                }
+                IconButton(
+                    onClick = { webViewRef?.goForward() },
+                    enabled = uiState.canGoForward,
+                    modifier = Modifier.size(36.dp)
+                ) {
+                    Icon(
+                        imageVector = Icons.AutoMirrored.Filled.ArrowForward,
+                        contentDescription = "Forward",
+                        modifier = Modifier.size(20.dp),
+                        tint = if (uiState.canGoForward) MaterialTheme.colorScheme.onSurface
+                               else MaterialTheme.colorScheme.onSurface.copy(alpha = 0.38f)
+                    )
+                }
+
                 OutlinedTextField(
                     value = urlFieldValue,
                     onValueChange = { urlFieldValue = it },
@@ -122,12 +177,12 @@ fun BrowserScreen(
                         .onFocusChanged { focusState ->
                             isFocused = focusState.isFocused
                             if (focusState.isFocused) {
-                                // Show full URL when focused for editing
                                 urlFieldValue = TextFieldValue(uiState.currentUrl)
                             }
                         },
                     placeholder = { Text("Search or enter URL") },
                     singleLine = true,
+                    textStyle = MaterialTheme.typography.bodySmall,
                     keyboardActions = androidx.compose.foundation.text.KeyboardActions(
                         onDone = {
                             val url = BrowserViewModel.normalizeUrl(urlFieldValue.text)
@@ -140,103 +195,62 @@ fun BrowserScreen(
                     )
                 )
 
-                Spacer(modifier = Modifier.width(4.dp))
+                // Refresh/Stop
+                IconButton(
+                    onClick = {
+                        if (uiState.isLoading) webViewRef?.stopLoading()
+                        else webViewRef?.reload()
+                    },
+                    modifier = Modifier.size(36.dp)
+                ) {
+                    Icon(
+                        imageVector = if (uiState.isLoading) Icons.Filled.Close else Icons.Filled.Refresh,
+                        contentDescription = if (uiState.isLoading) "Stop" else "Refresh",
+                        modifier = Modifier.size(20.dp)
+                    )
+                }
 
-                // Bookmark icon — filled if current URL is already bookmarked
+                // Bookmark
                 val isBookmarked = bookmarks.any { it.url == uiState.currentUrl }
-                IconButton(onClick = { viewModel.bookmarkCurrentPage() }) {
+                IconButton(
+                    onClick = {
+                        if (isBookmarked) viewModel.showBookmarks()
+                        else viewModel.bookmarkCurrentPage()
+                    },
+                    modifier = Modifier.size(36.dp)
+                ) {
                     Icon(
                         imageVector = if (isBookmarked) Icons.Filled.Bookmark else Icons.Filled.BookmarkBorder,
                         contentDescription = "Bookmark",
+                        modifier = Modifier.size(20.dp),
                         tint = if (isBookmarked) MaterialTheme.colorScheme.primary
                                else MaterialTheme.colorScheme.onSurface
                     )
                 }
 
-                // Bookmarks list icon
-                IconButton(onClick = { viewModel.showBookmarks() }) {
-                    Icon(
-                        imageVector = Icons.Filled.BookmarkBorder,
-                        contentDescription = "Show bookmarks",
-                        tint = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.7f)
-                    )
-                }
-
-                // Cast route button — navigates to Devices tab
+                // Cast
                 if (castAvailable && navController != null) {
-                    IconButton(onClick = {
-                        navController.navigate(com.aircast.ui.navigation.DevicesRoute) {
-                            popUpTo(com.aircast.ui.navigation.BrowserRoute) { saveState = true }
-                            launchSingleTop = true
-                            restoreState = true
-                        }
-                    }) {
+                    IconButton(
+                        onClick = {
+                            navController.navigate(com.aircast.ui.navigation.DevicesRoute) {
+                                popUpTo(com.aircast.ui.navigation.BrowserRoute) { saveState = true }
+                                launchSingleTop = true
+                                restoreState = true
+                            }
+                        },
+                        modifier = Modifier.size(36.dp)
+                    ) {
                         Icon(
                             imageVector = Icons.Default.Cast,
                             contentDescription = "Devices",
-                            tint = MaterialTheme.colorScheme.onSurface,
-                            modifier = Modifier.size(24.dp)
+                            modifier = Modifier.size(20.dp),
+                            tint = MaterialTheme.colorScheme.onSurface
                         )
                     }
                 }
             }
 
-            // ---- Navigation row ----
-            Row(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(horizontal = 4.dp),
-                verticalAlignment = Alignment.CenterVertically
-            ) {
-                IconButton(
-                    onClick = { webViewRef?.goBack() },
-                    enabled = uiState.canGoBack
-                ) {
-                    Icon(
-                        imageVector = Icons.AutoMirrored.Filled.ArrowBack,
-                        contentDescription = "Back",
-                        tint = if (uiState.canGoBack) MaterialTheme.colorScheme.onSurface
-                               else MaterialTheme.colorScheme.onSurface.copy(alpha = 0.38f)
-                    )
-                }
-
-                IconButton(
-                    onClick = { webViewRef?.goForward() },
-                    enabled = uiState.canGoForward
-                ) {
-                    Icon(
-                        imageVector = Icons.AutoMirrored.Filled.ArrowForward,
-                        contentDescription = "Forward",
-                        tint = if (uiState.canGoForward) MaterialTheme.colorScheme.onSurface
-                               else MaterialTheme.colorScheme.onSurface.copy(alpha = 0.38f)
-                    )
-                }
-
-                // Refresh/Stop toggle
-                IconButton(
-                    onClick = {
-                        if (uiState.isLoading) webViewRef?.stopLoading()
-                        else webViewRef?.reload()
-                    }
-                ) {
-                    Icon(
-                        imageVector = if (uiState.isLoading) Icons.Filled.Close else Icons.Filled.Refresh,
-                        contentDescription = if (uiState.isLoading) "Stop" else "Refresh"
-                    )
-                }
-
-                // Current page title (compact, truncated)
-                Text(
-                    text = uiState.currentTitle.ifBlank { uiState.currentUrl },
-                    style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.6f),
-                    maxLines = 1,
-                    overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis,
-                    modifier = Modifier.weight(1f)
-                )
-            }
-
-            // ---- Loading progress indicator ----
+            // ---- Loading progress ----
             AnimatedVisibility(visible = uiState.isLoading) {
                 LinearProgressIndicator(modifier = Modifier.fillMaxWidth())
             }
@@ -245,73 +259,110 @@ fun BrowserScreen(
             AndroidView(
                 factory = { context ->
                     WebView(context).apply {
+                        // --- Core settings ---
                         settings.javaScriptEnabled = true
                         settings.domStorageEnabled = true
+                        settings.databaseEnabled = true
                         settings.useWideViewPort = true
                         settings.loadWithOverviewMode = true
+                        settings.allowContentAccess = true
+                        settings.cacheMode = android.webkit.WebSettings.LOAD_DEFAULT
 
-                        // Load JS injection script from raw resources
+                        // --- Chrome Mobile UA (real browser, mobile layout) ---
+                        settings.userAgentString = CHROME_MOBILE_USER_AGENT
+
+                        // --- Media & popups ---
+                        settings.mediaPlaybackRequiresUserGesture = false
+                        settings.javaScriptCanOpenWindowsAutomatically = true
+                        settings.setSupportMultipleWindows(false)
+                        settings.mixedContentMode = android.webkit.WebSettings.MIXED_CONTENT_ALWAYS_ALLOW
+
+                        // --- Cookies ---
+                        android.webkit.CookieManager.getInstance().setAcceptThirdPartyCookies(this, true)
+
+                        // Load JS injection script
                         val jsScript = context.resources.openRawResource(R.raw.video_detector).use {
                             it.bufferedReader().readText()
                         }
 
-                        // Decide injection approach upfront
                         val supportsDocumentStart =
                             WebViewFeature.isFeatureSupported(WebViewFeature.DOCUMENT_START_SCRIPT)
 
-                        // Layer 0: BrowserWebViewClient handles page lifecycle + shouldInterceptRequest
-                        webViewClient = if (supportsDocumentStart) {
-                            BrowserWebViewClient(
-                                onLoadingStarted = { onLoadingChanged(true) },
-                                onLoadingFinished = { onLoadingChanged(false) },
-                                onPageChanged = { url, title, canBack, canFwd ->
-                                    onPageChanged(url, title, canBack, canFwd)
-                                },
-                                onVideoDetected = { url -> viewModel.onVideoDetected(url) }
-                            )
-                        } else {
-                            // Fallback: inject JS via evaluateJavascript in onPageFinished
-                            // (races with page JS, but static <video> tags are still detected)
-                            object : BrowserWebViewClient(
-                                onLoadingStarted = { onLoadingChanged(true) },
-                                onLoadingFinished = { onLoadingChanged(false) },
-                                onPageChanged = { url, title, canBack, canFwd ->
-                                    onPageChanged(url, title, canBack, canFwd)
-                                },
-                                onVideoDetected = { url -> viewModel.onVideoDetected(url) }
-                            ) {
-                                override fun onPageFinished(view: WebView?, url: String?) {
-                                    super.onPageFinished(view, url)
+                        // --- WebViewClient with ad blocking ---
+                        webViewClient = object : BrowserWebViewClient(
+                            onLoadingStarted = { onLoadingChanged(true) },
+                            onLoadingFinished = { onLoadingChanged(false) },
+                            onPageChanged = { url, title, canBack, canFwd ->
+                                onPageChanged(url, title, canBack, canFwd)
+                            },
+                            onVideoDetected = { url -> onVideoDetected(url) }
+                        ) {
+                            override fun shouldInterceptRequest(
+                                view: WebView,
+                                request: WebResourceRequest
+                            ): WebResourceResponse? {
+                                val url = request.url.toString()
+                                // Block ad/tracker domains
+                                if (isAdUrl(url)) return EMPTY_RESPONSE
+                                // Parent handles video detection
+                                return super.shouldInterceptRequest(view, request)
+                            }
+
+                            override fun onPageFinished(view: WebView?, url: String?) {
+                                super.onPageFinished(view, url)
+                                // Inject video detector on all WebView versions
+                                if (!supportsDocumentStart) {
                                     view?.evaluateJavascript(jsScript, null)
                                 }
                             }
+
+                            // SSL errors: only bypass for local network (DLNA/casting)
+                            // Public sites with bad SSL are cancelled (Play Store policy)
+                            override fun onReceivedSslError(
+                                view: WebView?,
+                                handler: android.webkit.SslErrorHandler?,
+                                error: android.net.http.SslError?
+                            ) {
+                                val host = error?.url?.let { Uri.parse(it).host } ?: ""
+                                if (host.startsWith("192.168.") || host.startsWith("10.") || host.startsWith("172.")) {
+                                    handler?.proceed()
+                                } else {
+                                    handler?.cancel()
+                                }
+                            }
+
+                            // Catch new window requests (popups) and load in same WebView
+                            override fun shouldOverrideUrlLoading(
+                                view: WebView?,
+                                request: WebResourceRequest?
+                            ): Boolean {
+                                val url = request?.url?.toString() ?: return false
+                                // Block known popup/ad redirect patterns
+                                if (isAdUrl(url)) return true
+                                // Load everything else in same WebView
+                                return false
+                            }
                         }
 
-                        // Layer 1: addDocumentStartJavaScript injects before any page JS runs
+                        // Document start JS injection (before page JS runs)
                         if (supportsDocumentStart) {
                             WebViewCompat.addDocumentStartJavaScript(this, jsScript, setOf("*"))
                         }
 
-                        // Layer 2: JS->Kotlin bridge — receives postMessage from video_detector.js
+                        // JS->Kotlin bridge for video detection
                         if (WebViewFeature.isFeatureSupported(WebViewFeature.WEB_MESSAGE_LISTENER)) {
                             WebViewCompat.addWebMessageListener(
                                 this, "AirCastBridge", setOf("*")
                             ) { _, message, _, _, _ ->
-                                message.data?.let { url ->
-                                    // addWebMessageListener fires on the main thread — safe to call directly
-                                    viewModel.onVideoDetected(url)
-                                }
+                                message.data?.let { url -> onVideoDetected(url) }
                             }
                         } else {
-                            // Fallback: addJavascriptInterface — works on all API levels
-                            // @JavascriptInterface methods are called on a background thread,
-                            // so we post to main thread via Handler.
                             addJavascriptInterface(
                                 object : Any() {
                                     @android.webkit.JavascriptInterface
                                     fun postMessage(url: String) {
                                         android.os.Handler(android.os.Looper.getMainLooper()).post {
-                                            viewModel.onVideoDetected(url)
+                                            onVideoDetected(url)
                                         }
                                     }
                                 },
@@ -319,24 +370,45 @@ fun BrowserScreen(
                             )
                         }
 
+                        // --- WebChromeClient: title updates + popup window handling ---
                         webChromeClient = object : WebChromeClient() {
                             override fun onReceivedTitle(view: WebView?, title: String?) {
                                 val url = view?.url ?: return
-                                val back = view.canGoBack()
-                                val fwd = view.canGoForward()
-                                onPageChanged(url, title ?: url, back, fwd)
+                                onPageChanged(url, title ?: url, view.canGoBack(), view.canGoForward())
+                            }
+
+                            // Catch window.open() popups — load in same WebView
+                            override fun onCreateWindow(
+                                view: WebView?, isDialog: Boolean, isUserGesture: Boolean,
+                                resultMsg: android.os.Message?
+                            ): Boolean {
+                                val transport = resultMsg?.obj as? WebView.WebViewTransport
+                                transport?.webView = view
+                                resultMsg?.sendToTarget()
+                                return true
                             }
                         }
+
+                        // --- Download listener: catch download URLs and offer to cast ---
+                        setDownloadListener(DownloadListener { url, _, _, mimetype, _ ->
+                            if (mimetype?.startsWith("video/") == true ||
+                                mimetype?.contains("mpegurl") == true ||
+                                mimetype?.contains("dash") == true ||
+                                url.substringBefore("?").lowercase().let { clean ->
+                                    clean.endsWith(".mp4") || clean.endsWith(".m3u8") ||
+                                    clean.endsWith(".mkv") || clean.endsWith(".webm") ||
+                                    clean.endsWith(".mpd")
+                                }
+                            ) {
+                                onVideoDetected(url)
+                            }
+                        })
 
                         webViewRef = this
                         loadUrl("https://www.google.com")
                     }
                 },
-                update = { webView ->
-                    // update callback intentionally minimal — URL changes driven by user input,
-                    // not recomposition. webViewRef kept via outer var.
-                    webViewRef = webView
-                },
+                update = { webView -> webViewRef = webView },
                 modifier = Modifier.weight(1f)
             )
 
@@ -346,30 +418,16 @@ fun BrowserScreen(
                     webViewRef = null
                 }
             }
-
-            // ---- Ad banner for FREE tier ----
-            if (tier == SubscriptionTier.FREE) {
-                AdBannerView(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .wrapContentHeight()
-                        .navigationBarsPadding()
-                )
-            }
         }
 
-        // Floating Cast FAB — slides in from bottom when video URLs are detected on the page
+        // Floating Cast FAB
         AnimatedVisibility(
             visible = uiState.detectedVideoUrls.isNotEmpty(),
             enter = slideInVertically { it } + fadeIn(),
             exit = slideOutVertically { it } + fadeOut(),
             modifier = Modifier
                 .align(Alignment.BottomEnd)
-                .padding(
-                    end = 16.dp,
-                    bottom = if (tier == SubscriptionTier.FREE) 72.dp else 16.dp
-                    // 72dp clears AdBannerView height (~50dp) + 16dp padding
-                )
+                .padding(end = 16.dp, bottom = 16.dp)
         ) {
             Box {
                 FloatingActionButton(
@@ -385,16 +443,10 @@ fun BrowserScreen(
                     },
                     containerColor = MaterialTheme.colorScheme.primary
                 ) {
-                    Icon(
-                        imageVector = Icons.Default.Cast,
-                        contentDescription = "Cast detected video"
-                    )
+                    Icon(Icons.Default.Cast, contentDescription = "Cast detected video")
                 }
-                // Badge showing count when more than one video detected
                 if (uiState.detectedVideoUrls.size > 1) {
-                    Badge(
-                        modifier = Modifier.align(Alignment.TopEnd)
-                    ) {
+                    Badge(modifier = Modifier.align(Alignment.TopEnd)) {
                         Text("${uiState.detectedVideoUrls.size}")
                     }
                 }
@@ -402,7 +454,7 @@ fun BrowserScreen(
         }
     }
 
-    // Video picker bottom sheet — shown when multiple videos detected
+    // Video picker bottom sheet
     if (showVideoPickerSheet) {
         ModalBottomSheet(
             onDismissRequest = { showVideoPickerSheet = false },
@@ -414,24 +466,20 @@ fun BrowserScreen(
                 modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp)
             )
             LazyColumn(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .navigationBarsPadding()
+                modifier = Modifier.fillMaxWidth().navigationBarsPadding()
             ) {
                 items(uiState.detectedVideoUrls) { videoUrl ->
                     ListItem(
                         headlineContent = {
                             Text(
-                                text = videoUrl.substringAfterLast('/').substringBefore('?')
-                                    .ifBlank { videoUrl },
+                                text = videoUrl.substringAfterLast('/').substringBefore('?').ifBlank { videoUrl },
                                 maxLines = 1,
                                 overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis
                             )
                         },
                         supportingContent = {
                             Text(
-                                text = videoUrl,
-                                maxLines = 1,
+                                text = videoUrl, maxLines = 1,
                                 overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis,
                                 style = MaterialTheme.typography.bodySmall,
                                 color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.6f)
@@ -439,8 +487,7 @@ fun BrowserScreen(
                         },
                         modifier = Modifier.clickable {
                             showVideoPickerSheet = false
-                            val title = uiState.currentTitle.ifBlank { videoUrl }
-                            castViewModel.castUrl(videoUrl, title, uiState.currentTitle)
+                            castViewModel.castUrl(videoUrl, uiState.currentTitle.ifBlank { videoUrl }, uiState.currentTitle)
                             navController?.navigate(com.aircast.ui.navigation.CastControlRoute)
                         }
                     )
@@ -449,11 +496,11 @@ fun BrowserScreen(
         }
     }
 
-    // ---- Bookmarks bottom sheet ----
+    // Bookmarks bottom sheet
     if (uiState.showBookmarksSheet) {
         ModalBottomSheet(
             onDismissRequest = { viewModel.hideBookmarks() },
-            sheetState = sheetState
+            sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
         ) {
             Text(
                 text = "Bookmarks",
@@ -461,23 +508,16 @@ fun BrowserScreen(
                 modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp)
             )
             LazyColumn(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .navigationBarsPadding()
+                modifier = Modifier.fillMaxWidth().navigationBarsPadding()
             ) {
                 items(bookmarks, key = { it.url }) { bookmark ->
                     ListItem(
                         headlineContent = {
-                            Text(
-                                text = bookmark.title,
-                                maxLines = 1,
-                                overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis
-                            )
+                            Text(bookmark.title, maxLines = 1, overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis)
                         },
                         supportingContent = {
                             Text(
-                                text = bookmark.url,
-                                maxLines = 1,
+                                bookmark.url, maxLines = 1,
                                 overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis,
                                 style = MaterialTheme.typography.bodySmall,
                                 color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.6f)
@@ -485,11 +525,7 @@ fun BrowserScreen(
                         },
                         leadingContent = {
                             if (bookmark.faviconUrl != null) {
-                                AsyncImage(
-                                    model = bookmark.faviconUrl,
-                                    contentDescription = null,
-                                    modifier = Modifier.size(24.dp)
-                                )
+                                AsyncImage(model = bookmark.faviconUrl, contentDescription = null, modifier = Modifier.size(24.dp))
                             }
                         },
                         modifier = Modifier.clickable {
@@ -501,7 +537,7 @@ fun BrowserScreen(
                 if (bookmarks.isEmpty()) {
                     item {
                         Text(
-                            text = "No bookmarks yet",
+                            "No bookmarks yet",
                             style = MaterialTheme.typography.bodyMedium,
                             color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.5f),
                             modifier = Modifier.padding(16.dp)

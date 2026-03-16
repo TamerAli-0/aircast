@@ -1,0 +1,189 @@
+# Project State
+
+## Project Reference
+
+See: .planning/PROJECT.md (updated 2026-03-16)
+
+**Core value:** User finds any video or audio on the internet and casts it to their TV in under 3 taps — with the smoothest, most premium-feeling casting experience on Android.
+**Current focus:** Phase 1 complete — Phase 2 (Casting) next
+
+## Current Position
+
+Phase: 8 of 8 (Gesture Remote Polish) — COMPLETE
+Plan: 3 of 3 in phase 08 (08-01, 08-02, 08-03 complete)
+Status: Phase complete — all 8 phases done
+Last activity: 2026-03-16 — Completed 08-03-PLAN.md (Ambient Now Playing, artwork blur, Palette color, GestureTouchpad embedded)
+
+Progress: [██████████] 100% (all phases complete)
+
+## Performance Metrics
+
+**Velocity:**
+- Total plans completed: 4
+- Average duration: 12.5 min
+- Total execution time: 50 min
+
+**By Phase:**
+
+| Phase | Plans | Total | Avg/Plan |
+|-------|-------|-------|----------|
+| 01-foundation | 3/3 COMPLETE | 44 min | 14.7 min |
+| 02-device-discovery | 4/4 COMPLETE | 32 min | 8 min |
+| 03-chromecast-foreground-service | 1/? in progress | 12 min | - |
+| 04-dlna-protocol | 1/1 COMPLETE | 3 min | 3 min |
+| 05-browser-video-detection | 1/3+ in progress | 6 min | - |
+
+**Recent Trend:**
+- Last 5 plans: 6 min, 9 min, 3 min, 6 min
+- Trend: Accelerating (established patterns reduce per-plan time)
+
+*Updated after each plan completion*
+
+## Accumulated Context
+
+### Decisions
+
+Decisions are logged in PROJECT.md Key Decisions table.
+Recent decisions affecting current work:
+
+- [Roadmap]: AirPlay deferred to v2 — legal risk HIGH, no confirmed JVM sender library, does not delay v1
+- [Roadmap]: Samsung TVs 2019+ targeted via Chromecast only — DLNA documented as pre-2019 in compatibility matrix
+- [Roadmap]: Custom Cast receiver WebApp built in Phase 6 — required for subtitle style/position control on TV
+- [Roadmap]: Chromecast before DLNA — better SDK, proves ICastProtocol abstraction before adding second protocol
+- [Roadmap]: DLNA multicast retry (500ms/2s/5s) + manual IP fallback mandatory in Phase 2 — not optional
+
+- [01-01]: Kotlin upgraded to 2.2.21 (from 2.0.21) — billing-ktx 8.3.0 + play-services-ads 25.0.0 + okhttp 5.0.0 use Kotlin 2.2 metadata, incompatible with 2.0.x KSP
+- [01-01]: KSP upgraded to 2.2.21-2.0.5 — must match Kotlin version exactly
+- [01-01]: Compose BOM 2024.12.01 (not 2025.12.00) — 2025 BOM pulls lifecycle 2.9.x requiring AGP 8.9.1+ and compileSdk 36
+- [01-01]: Navigation 2.8.9 (not 2.9.7) — 2.9.x pulls navigationevent 1.0.1 requiring AGP 8.9.1+
+- [01-01]: Haze 1.5.4 (not 1.7.2) — 1.7.x uses JetBrains Compose 1.10.0 → activity 1.12.x → AGP 8.9.1+
+- [01-01]: media3-bom does not exist — use individual media3 libs with version.ref
+- [01-01]: material-icons-extended required — cast, Tv, QueueMusic etc are not in default Icons.Default
+
+- [01-02]: Box+Alignment.BottomCenter for nav bar instead of Scaffold bottomBar — Scaffold clips NavHost, Haze can't see below the bar
+- [01-02]: HazeEffectScope.tints requires List<HazeTint>, not List<Color> — wrap each Color in HazeTint(color)
+- [01-02]: MaterialTheme.colorScheme in Modifier lambda fix — capture colors as vals in composable scope before modifier chain
+
+- [01-03]: BillingClient v8 queryProductDetailsAsync callback changed — use billing-ktx suspend extension queryProductDetails() instead (returns ProductDetailsResult with productDetailsList)
+- [01-03]: BrowserScreen accepts tier as parameter (not injecting SettingsViewModel) — avoids cross-ViewModel coupling
+- [01-03]: java.util.Properties() in .kts must be at file top-level with import — not inside android {} block
+- [01-03]: GOOGLE_WEB_CLIENT_ID left as PLACEHOLDER_NOT_SET — user sets in local.properties after Google Cloud Console setup
+
+- [02-01]: UPnPCast 1.1.2 from Maven Central — no settings.gradle.kts change needed (mavenCentral already present)
+- [02-01]: selectedDeviceName stored alongside id+address in DataStore so Phase 3 cast bar can display device name without re-scanning
+
+- [02-03]: WifiManager kept as lazy context.getSystemService inside repository — not provided as @Singleton in AppModule to avoid holding stale WiFi state
+- [02-03]: pruneStaleDevices() called by ViewModel, not internal repository timer — keeps repository stateless about timing, ViewModel controls frequency
+
+- [02-04]: GlassCard only exposes modifier+content — DeviceCard uses Card + hazeEffect modifier inline for onClick/border support (identical visual result)
+- [02-04]: DLNACast.init(this) placed first in AirCastApp.onCreate() before AdMob/BillingClient
+
+- [03-01]: CastRepository.castAvailable determined at Hilt injection time — one DynamiteModule lookup, never repeated
+- [03-01]: RuntimeException cause chain inspection for GMS guard — catches DynamiteModule + ModuleUnavailableException, re-throws all others
+- [03-01]: Phase 3 stops playback on cast session disconnect rather than falling through to local ExoPlayer
+- [03-01]: ICastProtocol interface established — Phase 4 DLNA implements same interface (play/pause/resume/seekTo/stop/isAvailable/isSessionActive)
+
+- [03-02]: MediaRouteButton Compose API is androidx.media3.cast.MediaRouteButton (top-level Kt fun) — NOT in ui.compose subpackage; verified from media3-cast-1.9.2.aar class listing
+- [03-02]: CastModule.provideCastRepository() removed — was a self-referential @Provides causing Dagger DependencyCycle; CastRepository is @Singleton @Inject constructor and auto-provided
+- [03-02]: ViewModel-Protocol split pattern — CastViewModel owns MediaController lifecycle; ChromecastProtocol owns Player operations; ViewModel wires them via setPlayer()
+
+- [03-03]: navController passed as nullable parameter to BrowserScreen (default null) — preview-safe, avoids mandatory parameter changes
+- [03-03]: CastControlScreen seek bar uses local mutableFloatStateOf synced via LaunchedEffect — decouples drag from remote positionMs to prevent thumb jitter
+- [03-03]: Stop button calls stop() then popBackStack() inline — UI state cleared before screen animates out
+
+- [04-01]: DLNACast.getState() is synchronous (not suspend) — called directly in polling loop; plan described it as suspend but bytecode confirms it returns DLNACast.State directly
+- [04-01]: DLNACast.Device is a nested class (DLNACast.Device) not top-level com.yinnho.upnpcast.Device — deviceCache and getDeviceByIp typed as DLNACast.Device
+- [04-01]: DlnaProtocol uses internal CoroutineScope(SupervisorJob + Dispatchers.IO) — @Singleton protocol outlives individual ViewModels; not viewModelScope
+- [04-01]: activeProtocol() dispatch pattern — CastViewModel routes pause/resume/seekTo/stop to whichever protocol has isSessionActive == true
+
+### CRITICAL AGP Compatibility Ceiling (01-01)
+**DO NOT upgrade** these until AGP is upgraded to 8.9.1+:
+- Compose BOM: stays at 2024.12.01 (maps Compose 1.7.x, Material3 1.3.1)
+- Navigation Compose: stays at 2.8.x
+- Haze: stays at 1.5.4
+
+- [05-01]: webViewRef stored as outer var in Composable scope — NOT in ViewModel (memory leak). Passed to button onClick via closure.
+- [05-01]: DisposableEffect(Unit) destroys WebView on composable dispose
+- [05-01]: doUpdateVisitedHistory used alongside onPageFinished to catch SPA pushState navigations
+- [05-01]: URL bar uses TextFieldValue; syncs from uiState.currentUrl only when unfocused — prevents clobbering user input mid-edit
+- [05-01]: webkit = 1.12.1 added to libs.versions.toml; resolves on Maven Central without settings.gradle.kts changes
+
+- [05-02]: BrowserWebViewClient made open class — fallback evaluateJavascript branch needs to subclass it
+- [05-02]: onLoadingFinished added as 4th param to BrowserWebViewClient — prevents isLoading stuck true (onPageStarted sets true, nothing cleared it without this)
+- [05-02]: shouldInterceptRequest always returns null — returning non-null for video breaks playback
+- [05-02]: addDocumentStartJavaScript path and addWebMessageListener path are primary; both have fallbacks for old WebView APK versions
+
+- [05-03]: No setAspectRatio in PiP params — browser content has no fixed ratio; absence avoids IllegalArgumentException, Android falls back to window aspect ratio
+- [05-03]: castViewModel in Activity uses same Hilt Activity ViewModel store as BrowserScreen hiltViewModel() — isSessionActive consistent between them
+- [05-03]: DefaultLifecycleObserver onStart re-applies PiP params on Activity resume for correctness when session changes while backgrounded
+
+- [06-01]: receiver/ is a standalone git repo (aircast-receiver) for GitHub Pages — not a submodule in main repo; receiver.html tracked only in aircast-receiver
+- [06-01]: CAST_APP_ID defaults to CC1AD845 via localProps.getProperty fallback — app compiles and runs before Cast Developer Console registration
+- [06-01]: SubtitleChannel uses @Serializable data classes + Json.encodeToString for type-safe custom channel messages
+- [06-01]: Checkpoint (Cast Developer Console $5 registration) skipped per instructions — CC1AD845 fallback in use
+
+- [06-02]: TestScope.currentTime unavailable in kotlinx-coroutines-test 1.9.0 runTest lambda — use mutable posMs var in closure instead
+- [06-02]: SubtitleSyncEngine.start() coroutine scope is caller-owned — ViewModel/Manager must call stop() on dispose
+- [06-02]: ASS parser textIndex dynamic detection from Format: line — not hardcoded to index 9
+
+- [06-03]: HorizontalDivider used (not deprecated Divider) — matches codebase convention from SettingsScreen
+- [06-03]: SubtitlePanel placed outside GlassSurface Column — ModalBottomSheet must be at composable root level to overlay correctly
+- [06-03]: SubtitleViewModel.onCleared() stops both sync engine and NanoHTTPD server (both have independent lifecycles)
+
+- [06-04]: QueueManager.onAdvance callback pattern avoids Hilt circular dependency between QueueManager and CastViewModel
+- [06-04]: QueueManager has own SupervisorJob scope — not tied to CastViewModel lifetime; survives ViewModel recreation
+- [06-04]: QueueManager.attach() called in MediaController future callback — ensures Player is non-null when listener registers
+- [06-04]: Queue is in-memory StateFlow only — no Room persistence; clears on app restart (intentional)
+
+- [06-05]: SleepTimerManager uses pure coroutine delay-ticks (not System.currentTimeMillis) so advanceTimeBy works in unit tests
+- [06-05]: HistoryDaoTest in androidTest/ — Room.inMemoryDatabaseBuilder needs ApplicationProvider (Android runtime only)
+- [06-05]: historyFlow exposed from CastViewModel directly (not a separate LibraryViewModel) to avoid cross-ViewModel coupling
+
+- [07-01]: XmltvParser uses SAXParserFactory (javax.xml) not XmlPullParserFactory — XmlPullParserFactory.newInstance() is Android-mocked (throws in JVM unit tests); SAXParserFactory is JDK-native, works on JVM and Android with no new dependency
+- [07-01]: IptvRepository.loadPlaylist() uses single OkHttp pass with inline EXTINF parsing — avoids double-fetch; reads #EXTM3U header and EXTINF blocks in one lineSequence pass
+- [07-01]: M3UParser is a pure object (no Android deps) with Sequence return — IptvRepository handles playlistId assignment and 500-record batch inserts
+- [07-03]: LocalMediaViewModel does NOT inject CastViewModel — cross-ViewModel Hilt dep avoided via pendingCast SharedFlow + onCastUrl lambda at composable level
+
+- [07-02]: IptvViewModel.getEpg() returns Flow per channelId — lightweight; EpgProgramDao injected directly into ViewModel (EpgProgramDao already provided in AppModule)
+- [07-02]: clearPlaylistSelection() added to IptvViewModel — selectPlaylist(Long) cannot null the StateFlow; dedicated method needed for back navigation in IptvScreen
+- [07-02]: Local Files tab uses LocalMediaScreen directly (not placeholder stub) — 07-03 was already complete when 07-02 executed
+- [07-03]: AppModule.kt unchanged — LocalMediaServer/Repository use @Inject constructor @Singleton (Hilt auto-provides, same as SubtitleFileServer)
+- [07-03]: LibraryScreen Local Files tab wiring deferred to 07-02 — Plan 07-02 creates the 3-tab LibraryScreen and wires LocalMediaScreen at tab index 2
+
+- [08-01]: DLNACast.setVolume(Int) is a suspend function (confirmed via JAR bytecode) — wrapped in scope.launch in DlnaProtocol
+- [08-01]: ChromecastProtocol.getVolume() falls back to cached volumeLevel when deviceInfo range is 0 — avoids null propagation
+- [08-01]: Volume sync for DLNA done in CastViewModel position tick, not DlnaProtocol callback — keeps protocol layer decoupled from ViewModel
+
+- [08-02]: GestureTouchpad uses 3 separate pointerInput blocks — stacking suspending detectors in one block causes all but the first to never execute
+- [08-02]: GestureTouchpad is lambda-only (no ViewModel reference) — CastControlScreen (Plan 03) wires lambdas to ViewModel calls; keeps composable reusable and preview-safe
+- [08-02]: onSeekDelta fires fixed ±60f value (threshold itself) not raw pixels — each call maps cleanly to ±10_000ms at the call site without floating-point scaling
+- [08-02]: RemoteRoute is data object (not object) — @Serializable data objects follow type-safe nav destination convention
+
+- [08-03]: Screen-local HazeState for in-screen artwork blur — LocalHazeState is global nav bar source; using it for artwork would blur wrong content
+- [08-03]: allowHardware(false) removed from Coil 3 — not available in ImageRequest.Builder; Palette extraction wrapped in try-catch for graceful degradation
+- [08-03]: coil3.BitmapImage is top-level (not coil3.decode.BitmapImage) — no BitmapImage in decode package in Coil 3.1.0
+- [08-03]: animateColorAsState is in androidx.compose.animation (not .core) — correct import package
+- [08-03]: Palette.generate callback type must be explicitly annotated { palette: Palette? -> } to avoid Kotlin inference failure on Java interop nullable return
+
+### Pending Todos
+
+- User action needed: Set `GOOGLE_WEB_CLIENT_ID` in `local.properties` after Google Cloud Console setup (sign-in button shows Snackbar error with placeholder, everything else compiles and runs)
+- User action needed: Play Console setup for billing sandbox (BillingClient connects without it, tier shows FREE correctly, only purchase flow needs it)
+- User action needed: Cast Developer Console registration (cast.google.com/u/0/publish/, $5 one-time fee) → set `CAST_APP_ID=YOUR_ID` in `local.properties` to use custom receiver; until then CC1AD845 default receiver is used (no subtitle overlay on TV)
+- User action needed: OpenSubtitles API key — create free account at opensubtitles.com → Settings → API Consumer → set `OPENSUBTITLES_API_KEY=your_key` in `local.properties`; without key subtitle search is disabled (local file loading still works)
+
+### Blockers/Concerns
+
+- [Phase 5 flag]: JS injection failure modes are site-specific — needs 20-site test corpus validation before Phase 5 sign-off
+- [Phase 6 flag]: DLNA subtitle burn-in has no confirmed Android pattern — may ship as "phone-side only" for v1 if infeasible
+- [Phase 3 flag]: Test CastContext init on AOSP/GMS-less device before release (Amazon Fire, Chinese phones)
+
+## Session Continuity
+
+Last session: 2026-03-16
+Stopped at: 08-03-PLAN.md complete — Ambient Now Playing CastControlScreen with artwork blur, Palette animation, GestureTouchpad, Remote button
+Resume file: .planning/phases/08-gesture-remote-polish/08-03-SUMMARY.md
+Next: All phases complete — v1 ready for device testing and release prep
+Pending user action: Cast Developer Console registration ($5 fee) → set CAST_APP_ID in local.properties → enables custom receiver on TV
+Pending user action: Device testing for Phase 6 features (history resume, sleep timer, subtitle pipeline, queue auto-advance)
+Pending user action: Device test for Phase 8 — cast a video and verify ambient Now Playing UI, gesture touchpad, and Remote screen navigation

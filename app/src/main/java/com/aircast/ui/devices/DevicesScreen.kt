@@ -280,12 +280,7 @@ private fun DeviceCard(
         onClick = onClick,
         modifier = Modifier
             .fillMaxWidth()
-            .hazeEffect(state = hazeState) {
-                backgroundColor = surfaceColor
-                blurRadius = 20.dp
-                tints = listOf(HazeTint(surfaceColor.copy(alpha = 0.55f)))
-                noiseFactor = 0.10f
-            },
+            ,
         colors = CardDefaults.cardColors(containerColor = Color.Transparent),
         shape = RoundedCornerShape(16.dp),
         border = if (isSelected) BorderStroke(2.dp, primaryColor) else null

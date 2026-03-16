@@ -45,25 +45,8 @@ class BrowserViewModel @Inject constructor(
             canGoForward = canGoForward,
             detectedVideoUrls = emptyList() // clear detections on every navigation
         )
-        if (url.isBlank() || url == "about:blank") return
-        // Browser page navigations are recorded as page visits (videoUrl="").
-        // Only insert if this page URL isn't already the most recent entry to avoid spam.
-        viewModelScope.launch {
-            val existing = historyDao.findByPageUrl(url)
-            if (existing != null) {
-                // Update title and timestamp without creating a duplicate
-                historyDao.updatePageVisit(url, title.ifBlank { url })
-            } else {
-                historyDao.insert(
-                    HistoryEntry(
-                        pageUrl = url,
-                        videoUrl = "",
-                        title = title.ifBlank { url },
-                        thumbnailUrl = null
-                    )
-                )
-            }
-        }
+        // History is only saved when user casts a video (in CastViewModel.castUrl),
+        // not on every page navigation — avoids spamming Library with every keystroke.
     }
 
     fun onLoadingChanged(loading: Boolean) {

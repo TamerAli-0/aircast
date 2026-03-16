@@ -186,8 +186,8 @@ dependencies {
     implementation(libs.lifecycle.runtime.compose)
     implementation(libs.activity.compose)
 
-    // LeakCanary (debug only)
-    debugImplementation(libs.leakcanary)
+    // LeakCanary — disabled, eats RAM on low-end devices and pops up over the app
+    // debugImplementation(libs.leakcanary)
 
     // Unit tests
     testImplementation(libs.junit)
