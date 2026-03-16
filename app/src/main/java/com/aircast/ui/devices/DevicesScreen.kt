@@ -281,6 +281,7 @@ private fun DeviceCard(
         modifier = Modifier
             .fillMaxWidth()
             .hazeEffect(state = hazeState) {
+                backgroundColor = surfaceColor
                 blurRadius = 20.dp
                 tints = listOf(HazeTint(surfaceColor.copy(alpha = 0.55f)))
                 noiseFactor = 0.10f

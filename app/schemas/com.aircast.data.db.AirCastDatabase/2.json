@@ -2,7 +2,7 @@
   "formatVersion": 1,
   "database": {
     "version": 2,
-    "identityHash": "8a5feda4334da6bc0c272fa55527fd65",
+    "identityHash": "ef143270fdbd64475fdc2a061d98b4f9",
     "entities": [
       {
         "tableName": "history",
@@ -55,7 +55,18 @@
           "columnNames": [
             "id"
           ]
-        }
+        },
+        "indices": [
+          {
+            "name": "index_history_videoUrl",
+            "unique": false,
+            "columnNames": [
+              "videoUrl"
+            ],
+            "orders": [],
+            "createSql": "CREATE INDEX IF NOT EXISTS `index_history_videoUrl` ON `${TABLE_NAME}` (`videoUrl`)"
+          }
+        ]
       },
       {
         "tableName": "bookmarks",
@@ -295,7 +306,7 @@
     ],
     "setupQueries": [
       "CREATE TABLE IF NOT EXISTS room_master_table (id INTEGER PRIMARY KEY,identity_hash TEXT)",
-      "INSERT OR REPLACE INTO room_master_table (id,identity_hash) VALUES(42, '8a5feda4334da6bc0c272fa55527fd65')"
+      "INSERT OR REPLACE INTO room_master_table (id,identity_hash) VALUES(42, 'ef143270fdbd64475fdc2a061d98b4f9')"
     ]
   }
 }

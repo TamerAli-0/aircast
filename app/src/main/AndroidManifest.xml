@@ -16,7 +16,7 @@
     <uses-permission android:name="android.permission.READ_MEDIA_AUDIO" />
 
     <application
-        android:name=".AirCastApp"
+        android:name="com.aircast.AirCastApp"
         android:allowBackup="true"
         android:icon="@mipmap/ic_launcher"
         android:label="@string/app_name"
@@ -26,7 +26,7 @@
         android:networkSecurityConfig="@xml/network_security_config">
 
         <activity
-            android:name=".MainActivity"
+            android:name="com.aircast.MainActivity"
             android:exported="true"
             android:supportsPictureInPicture="true"
             android:configChanges="orientation|screenLayout|screenSize|smallestScreenSize"
@@ -69,7 +69,7 @@
 
         <!-- CastPlaybackService — foregroundServiceType required by Android 14, exported for MediaController binding -->
         <service
-            android:name=".cast.CastPlaybackService"
+            android:name="com.aircast.cast.CastPlaybackService"
             android:foregroundServiceType="mediaPlayback"
             android:exported="true">
             <intent-filter>
@@ -80,7 +80,7 @@
 
         <!-- Audio capture service — streams system audio to TV via HTTP (Android 10+) -->
         <service
-            android:name=".audiocapture.AudioCaptureService"
+            android:name="com.aircast.audiocapture.AudioCaptureService"
             android:foregroundServiceType="mediaProjection"
             android:exported="false" />
 

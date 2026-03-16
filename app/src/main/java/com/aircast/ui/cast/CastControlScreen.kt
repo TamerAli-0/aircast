@@ -209,6 +209,7 @@ fun CastControlScreen(
                 modifier = Modifier
                     .fillMaxWidth()
                     .hazeEffect(state = screenHazeState) {
+                        backgroundColor = surfaceColor
                         blurRadius = 24.dp
                         tints = listOf(
                             HazeTint(surfaceColor.copy(alpha = 0.55f)),

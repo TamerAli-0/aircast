@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<testsuite name="com.aircast.iptv.M3UParserTest" tests="6" skipped="0" failures="0" errors="0" timestamp="2026-03-16T15:33:37" hostname="lonewolf0" time="0.025">
+  <properties/>
+  <testcase name="extractsGroupTitle" classname="com.aircast.iptv.M3UParserTest" time="0.022"/>
+  <testcase name="handlesBlankTvgName" classname="com.aircast.iptv.M3UParserTest" time="0.0"/>
+  <testcase name="extractsEpgUrl" classname="com.aircast.iptv.M3UParserTest" time="0.0"/>
+  <testcase name="extractsLogoUrl" classname="com.aircast.iptv.M3UParserTest" time="0.001"/>
+  <testcase name="returnsNullEpgUrlWhenAbsent" classname="com.aircast.iptv.M3UParserTest" time="0.0"/>
+  <testcase name="parsesChannelName" classname="com.aircast.iptv.M3UParserTest" time="0.0"/>
+  <system-out><![CDATA[]]></system-out>
+  <system-err><![CDATA[]]></system-err>
+</testsuite>

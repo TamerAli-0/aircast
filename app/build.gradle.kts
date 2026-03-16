@@ -166,7 +166,8 @@ dependencies {
     implementation("androidx.palette:palette:1.0.0")
 
     // Spotify App Remote SDK (v2 — music integration)
-    implementation("com.github.spotify:android-sdk:v0.8.0-appremote_v2.1.0-auth")
+    // NOTE: Using local stubs. Replace with real AAR from developer.spotify.com when ready.
+    // implementation("com.github.spotify:android-sdk:v0.8.0-appremote_v2.1.0-auth")
     implementation("com.google.code.gson:gson:2.11.0")
 
     // SMB/NAS file browsing (v2 — ADV-03)

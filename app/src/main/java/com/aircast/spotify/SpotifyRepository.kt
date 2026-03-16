@@ -113,7 +113,7 @@ class SpotifyRepository @Inject constructor(
     private fun subscribeToPlayerState(remote: SpotifyAppRemote) {
         playerStateSubscription?.cancel()
         playerStateSubscription = remote.playerApi.subscribeToPlayerState()
-            .setEventCallback { playerState ->
+            ?.setEventCallback { playerState ->
                 val track = playerState.track?.let { t ->
                     SpotifyTrack(
                         title = t.name ?: "",

@@ -30,6 +30,7 @@ fun GlassCard(
     val surfaceColor = MaterialTheme.colorScheme.surface
     Card(
         modifier = modifier.hazeEffect(state = hazeState) {
+            backgroundColor = surfaceColor
             blurRadius = 20.dp
             tints = listOf(HazeTint(surfaceColor.copy(alpha = 0.55f)))
             noiseFactor = 0.10f
@@ -57,6 +58,7 @@ fun GlassSurface(
     val primaryColor = MaterialTheme.colorScheme.primary
     Box(
         modifier = modifier.hazeEffect(state = hazeState) {
+            backgroundColor = surfaceColor
             blurRadius = 24.dp
             tints = listOf(
                 HazeTint(surfaceColor.copy(alpha = 0.45f)),

@@ -1,0 +1,17 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<testsuite name="com.aircast.subtitle.SubtitleParserTest" tests="11" skipped="0" failures="0" errors="0" timestamp="2026-03-16T15:33:37" hostname="lonewolf0" time="0.006">
+  <properties/>
+  <testcase name="parseSrt returns accurate start and end milliseconds" classname="com.aircast.subtitle.SubtitleParserTest" time="0.002"/>
+  <testcase name="parseSrt returns correct cue count" classname="com.aircast.subtitle.SubtitleParserTest" time="0.001"/>
+  <testcase name="parseAss strips override tags" classname="com.aircast.subtitle.SubtitleParserTest" time="0.0"/>
+  <testcase name="srtToVtt produces WEBVTT header" classname="com.aircast.subtitle.SubtitleParserTest" time="0.001"/>
+  <testcase name="parseVtt returns correct cue count" classname="com.aircast.subtitle.SubtitleParserTest" time="0.001"/>
+  <testcase name="parseVtt ignores NOTE blocks" classname="com.aircast.subtitle.SubtitleParserTest" time="0.0"/>
+  <testcase name="parseVtt strips inline HTML tags" classname="com.aircast.subtitle.SubtitleParserTest" time="0.0"/>
+  <testcase name="parseSrt handles multi-line cue text" classname="com.aircast.subtitle.SubtitleParserTest" time="0.0"/>
+  <testcase name="srtToVtt replaces comma with dot in timestamps" classname="com.aircast.subtitle.SubtitleParserTest" time="0.001"/>
+  <testcase name="parseSrt extracts plain text" classname="com.aircast.subtitle.SubtitleParserTest" time="0.0"/>
+  <testcase name="parseAss converts backslash-N to newline" classname="com.aircast.subtitle.SubtitleParserTest" time="0.0"/>
+  <system-out><![CDATA[]]></system-out>
+  <system-err><![CDATA[]]></system-err>
+</testsuite>

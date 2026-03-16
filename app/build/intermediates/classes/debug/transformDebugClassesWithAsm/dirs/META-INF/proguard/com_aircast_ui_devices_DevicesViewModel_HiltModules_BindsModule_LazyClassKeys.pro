@@ -1,0 +1,1 @@
+-keep,allowobfuscation,allowshrinking class com.aircast.ui.devices.DevicesViewModel

@@ -3,10 +3,14 @@ package com.aircast.ui.navigation
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.navigationBars
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.QueueMusic
 import androidx.compose.material.icons.filled.Search
@@ -57,17 +61,25 @@ fun AppNavGraph(navController: NavHostController) {
     val navBarPrimaryColor = MaterialTheme.colorScheme.primary
     val subscriptionTier by mainViewModel.subscriptionTier.collectAsStateWithLifecycle()
 
-    Box(modifier = Modifier.fillMaxSize()) {
-        // Main content area — this is the hazeSource that the nav bar blurs
+    // Measure system nav bar inset so we don't hardcode dp values
+    val navBarInsetDp = with(androidx.compose.ui.platform.LocalDensity.current) {
+        WindowInsets.navigationBars.getBottom(this).toDp()
+    }
+    // NavigationBar default height is 80.dp; add system nav bar inset
+    val bottomPadding = 80.dp + navBarInsetDp
+
+    Box(
+        modifier = Modifier
+            .fillMaxSize()
+            .background(MaterialTheme.colorScheme.background)
+    ) {
         NavHost(
             navController = navController,
             startDestination = BrowserRoute,
             modifier = Modifier
                 .fillMaxSize()
-                .hazeSource(hazeState)
-                // Pad bottom so content is not hidden behind the nav bar
-                .padding(bottom = 80.dp)
-                .navigationBarsPadding(),
+                .statusBarsPadding()
+                .padding(bottom = bottomPadding),
             enterTransition = { fadeIn(animationSpec = tween(220)) },
             exitTransition = { fadeOut(animationSpec = tween(180)) },
             popEnterTransition = { fadeIn(animationSpec = tween(220)) },
@@ -95,19 +107,13 @@ fun AppNavGraph(navController: NavHostController) {
             composable<SpotifyRoute> { SpotifyScreen() }
         }
 
-        // Nav bar floats over content with frosted glass effect
+        // Nav bar floats over content — solid translucent background instead of GPU blur
+        // (Haze blur + WebView causes MALI BAD ALLOC OOM on low-end GPUs like Infinix)
         NavigationBar(
             modifier = Modifier
                 .align(Alignment.BottomCenter)
-                .hazeEffect(state = hazeState) {
-                    blurRadius = 20.dp
-                    tints = listOf(
-                        HazeTint(navBarSurfaceColor.copy(alpha = 0.6f)),
-                        HazeTint(navBarPrimaryColor.copy(alpha = 0.05f))
-                    )
-                    noiseFactor = 0.08f
-                },
-            containerColor = Color.Transparent,
+                .navigationBarsPadding(),
+            containerColor = navBarSurfaceColor.copy(alpha = 0.92f),
             tonalElevation = 0.dp
         ) {
             NavigationBarItem(

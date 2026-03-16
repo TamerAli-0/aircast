@@ -107,12 +107,14 @@ object TitleParser {
         YEAR_PATTERN.find(text)?.let {
             year = it.groupValues[1].toIntOrNull()
             text = text.replace(it.value, "").trim()
-        } ?: if (season == null) {
-            YEAR_BARE_PATTERN.findAll(text).lastOrNull()?.let {
-                val y = it.groupValues[1].toIntOrNull()
-                if (y != null && y in 1950..2030) {
-                    year = y
-                    text = text.substring(0, it.range.first).trim()
+        } ?: run {
+            if (season == null) {
+                YEAR_BARE_PATTERN.findAll(text).lastOrNull()?.let {
+                    val y = it.groupValues[1].toIntOrNull()
+                    if (y != null && y in 1950..2030) {
+                        year = y
+                        text = text.substring(0, it.range.first).trim()
+                    }
                 }
             }
         }
