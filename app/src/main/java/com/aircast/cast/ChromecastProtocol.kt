@@ -34,6 +34,9 @@ class ChromecastProtocol @Inject constructor(
     // Nullable because MediaController.buildAsync() is asynchronous.
     private var player: Player? = null
 
+    // Cached volume level (0.0–1.0); updated on setVolume and read by getVolume.
+    private var volumeLevel: Float = 0.5f
+
     fun setPlayer(player: Player?) {
         this.player = player
     }
@@ -63,5 +66,28 @@ class ChromecastProtocol @Inject constructor(
     override fun stop() {
         player?.stop()
         _isSessionActive.value = false
+    }
+
+    override fun setVolume(level: Float) {
+        val p = player ?: return
+        val clamped = level.coerceIn(0f, 1f)
+        volumeLevel = clamped
+        if (p.isCommandAvailable(Player.COMMAND_SET_DEVICE_VOLUME)) {
+            p.setDeviceVolume(
+                (clamped * p.deviceInfo.maxVolume).toInt(),
+                0 // flags: 0 = no notification
+            )
+        } else {
+            // Fallback: stream volume (signal level, not speaker)
+            p.volume = clamped
+        }
+    }
+
+    override fun getVolume(): Float? {
+        val p = player ?: return null
+        return if (p.isCommandAvailable(Player.COMMAND_GET_VOLUME)) {
+            val range = p.deviceInfo.maxVolume - p.deviceInfo.minVolume
+            if (range > 0) (p.deviceVolume - p.deviceInfo.minVolume).toFloat() / range else volumeLevel
+        } else p.volume
     }
 }

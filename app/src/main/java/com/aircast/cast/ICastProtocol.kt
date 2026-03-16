@@ -35,4 +35,14 @@ interface ICastProtocol {
 
     /** Stop casting and release the session. No-op if idle. */
     fun stop()
+
+    /**
+     * Set volume as a fraction 0.0–1.0.
+     * Chromecast: maps to CastPlayer.setDeviceVolume().
+     * DLNA: maps to DLNACast.setVolume() (0–100 Int).
+     */
+    fun setVolume(level: Float)
+
+    /** Current volume as 0.0–1.0. Returns null if unknown. */
+    fun getVolume(): Float?
 }

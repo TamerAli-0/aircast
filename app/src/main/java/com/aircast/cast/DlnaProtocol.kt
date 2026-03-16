@@ -38,6 +38,9 @@ class DlnaProtocol @Inject constructor(
 
     private var progressJob: Job? = null
 
+    // Cached volume level (0.0–1.0); updated from polling loop and setVolume().
+    private var cachedVolume: Float = 0.5f
+
     override suspend fun play(device: CastDevice, url: String, title: String) {
         val upnpDevice = discoverySource.getDeviceByIp(device.ipAddress)
             ?: run {
@@ -76,6 +79,16 @@ class DlnaProtocol @Inject constructor(
         }
     }
 
+    override fun setVolume(level: Float) {
+        if (!_isSessionActive.value) return
+        val clamped = level.coerceIn(0f, 1f)
+        cachedVolume = clamped
+        val intLevel = (clamped * 100).toInt()
+        scope.launch { DLNACast.setVolume(intLevel) }
+    }
+
+    override fun getVolume(): Float? = if (_isSessionActive.value) cachedVolume else null
+
     private fun startProgressPolling() {
         progressJob?.cancel()
         progressJob = scope.launch {
@@ -85,6 +98,8 @@ class DlnaProtocol @Inject constructor(
                     _isSessionActive.value = false
                     break
                 }
+                val vol = state.volume  // Int 0–100; may be 0 if device doesn't report it
+                if (vol in 1..100) cachedVolume = vol / 100f
                 delay(1_000)
             }
         }

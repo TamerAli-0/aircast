@@ -154,6 +154,9 @@ dependencies {
     // Coil (stub for Phase 2)
     implementation(libs.coil.compose)
 
+    // Palette — used by ambient Now Playing screen (Phase 8)
+    implementation("androidx.palette:palette:1.0.0")
+
     // WebKit
     implementation(libs.webkit)
 
