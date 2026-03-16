@@ -1,201 +1,366 @@
 package com.aircast.ui.browser
 
-import androidx.compose.foundation.layout.Arrangement
+import android.webkit.WebChromeClient
+import android.webkit.WebResourceRequest
+import android.webkit.WebView
+import android.webkit.WebViewClient
+import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.wrapContentHeight
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.items
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Cast
-import androidx.compose.material.icons.filled.Stop
-import androidx.compose.material.icons.filled.VideoLibrary
+import androidx.compose.material.icons.automirrored.filled.ArrowBack
+import androidx.compose.material.icons.automirrored.filled.ArrowForward
+import androidx.compose.material.icons.filled.BookmarkBorder
+import androidx.compose.material.icons.filled.Bookmark
+import androidx.compose.material.icons.filled.Close
+import androidx.compose.material.icons.filled.Refresh
+import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
+import androidx.compose.material3.LinearProgressIndicator
+import androidx.compose.material3.ListItem
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
+import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.text.style.TextAlign
-import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.focus.onFocusChanged
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.text.input.TextFieldValue
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.viewinterop.AndroidView
 import androidx.hilt.navigation.compose.hiltViewModel
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.navigation.NavController
+import coil3.compose.AsyncImage
 import com.aircast.billing.SubscriptionTier
 import com.aircast.ui.ads.AdBannerView
 import com.aircast.ui.cast.CastViewModel
-import com.aircast.ui.navigation.CastControlRoute
 
+@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun BrowserScreen(
     tier: SubscriptionTier = SubscriptionTier.FREE,
     navController: NavController? = null,
-    castViewModel: CastViewModel = hiltViewModel()
+    castViewModel: CastViewModel = hiltViewModel(),
+    viewModel: BrowserViewModel = hiltViewModel()
 ) {
-    var urlText by remember { mutableStateOf("") }
-    val uiState by castViewModel.uiState.collectAsState()
+    val uiState by viewModel.uiState.collectAsStateWithLifecycle()
+    val bookmarks by viewModel.bookmarks.collectAsStateWithLifecycle(initialValue = emptyList())
     val castAvailable = castViewModel.castAvailable
 
-    // Navigate to cast control screen when a session becomes active
-    LaunchedEffect(uiState.isSessionActive) {
-        if (uiState.isSessionActive && navController != null) {
-            navController.navigate(CastControlRoute)
+    // Local URL bar text — shows current URL when not focused, editable when focused
+    var urlFieldValue by remember { mutableStateOf(TextFieldValue("")) }
+    var isFocused by remember { mutableStateOf(false) }
+
+    // Sync URL bar with loaded URL when not focused
+    LaunchedEffect(uiState.currentUrl) {
+        if (!isFocused) {
+            urlFieldValue = TextFieldValue(uiState.currentUrl)
         }
     }
 
-    Column(
-        modifier = Modifier.fillMaxSize(),
-        verticalArrangement = Arrangement.SpaceBetween
-    ) {
-        // Main content — URL bar + cast controls + empty state
-        Column(
-            modifier = Modifier
-                .weight(1f)
-                .padding(16.dp),
-            verticalArrangement = Arrangement.Top
-        ) {
-            // Top bar row: MediaRouteButton (cast device picker) on the right
-            if (castAvailable) {
-                Row(
+    // Keep a ref to the WebView for button onClick handlers — NOT stored in ViewModel
+    var webViewRef: WebView? = null
+
+    // Stable lambda references via rememberUpdatedState so WebViewClient closures don't hold stale state
+    val onPageChanged by rememberUpdatedState { url: String, title: String, back: Boolean, fwd: Boolean ->
+        viewModel.onPageChanged(url, title, back, fwd)
+    }
+    val onLoadingChanged by rememberUpdatedState { loading: Boolean ->
+        viewModel.onLoadingChanged(loading)
+    }
+
+    val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
+
+    Box(modifier = Modifier.fillMaxSize()) {
+        Column(modifier = Modifier.fillMaxSize()) {
+
+            // ---- Toolbar: URL bar row ----
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(horizontal = 8.dp, vertical = 4.dp),
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                OutlinedTextField(
+                    value = urlFieldValue,
+                    onValueChange = { urlFieldValue = it },
                     modifier = Modifier
-                        .fillMaxWidth()
-                        .padding(bottom = 4.dp),
-                    horizontalArrangement = Arrangement.End,
-                    verticalAlignment = Alignment.CenterVertically
-                ) {
+                        .weight(1f)
+                        .onFocusChanged { focusState ->
+                            isFocused = focusState.isFocused
+                            if (focusState.isFocused) {
+                                // Show full URL when focused for editing
+                                urlFieldValue = TextFieldValue(uiState.currentUrl)
+                            }
+                        },
+                    placeholder = { Text("Search or enter URL") },
+                    singleLine = true,
+                    keyboardActions = androidx.compose.foundation.text.KeyboardActions(
+                        onDone = {
+                            val url = BrowserViewModel.normalizeUrl(urlFieldValue.text)
+                            webViewRef?.loadUrl(url)
+                            isFocused = false
+                        }
+                    ),
+                    keyboardOptions = androidx.compose.foundation.text.KeyboardOptions(
+                        imeAction = androidx.compose.ui.text.input.ImeAction.Done
+                    )
+                )
+
+                Spacer(modifier = Modifier.width(4.dp))
+
+                // Bookmark icon — filled if current URL is already bookmarked
+                val isBookmarked = bookmarks.any { it.url == uiState.currentUrl }
+                IconButton(onClick = { viewModel.bookmarkCurrentPage() }) {
+                    Icon(
+                        imageVector = if (isBookmarked) Icons.Filled.Bookmark else Icons.Filled.BookmarkBorder,
+                        contentDescription = "Bookmark",
+                        tint = if (isBookmarked) MaterialTheme.colorScheme.primary
+                               else MaterialTheme.colorScheme.onSurface
+                    )
+                }
+
+                // Bookmarks list icon
+                IconButton(onClick = { viewModel.showBookmarks() }) {
+                    Icon(
+                        imageVector = Icons.Filled.BookmarkBorder,
+                        contentDescription = "Show bookmarks",
+                        tint = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.7f)
+                    )
+                }
+
+                // MediaRouteButton for Chromecast device picker
+                if (castAvailable) {
                     androidx.media3.cast.MediaRouteButton(
                         modifier = Modifier.size(24.dp)
                     )
                 }
             }
 
-            Spacer(modifier = Modifier.height(8.dp))
-
-            OutlinedTextField(
-                value = urlText,
-                onValueChange = { urlText = it },
-                modifier = Modifier.fillMaxWidth(),
-                placeholder = { Text("Enter URL or search...") },
-                singleLine = true,
-                trailingIcon = {
-                    if (castAvailable) {
-                        // Active cast button — enabled when URL is non-blank
-                        val canCast = urlText.isNotBlank()
-                        IconButton(
-                            onClick = {
-                                if (canCast) {
-                                    castViewModel.castUrl(urlText, urlText)
-                                }
-                            },
-                            enabled = canCast
-                        ) {
-                            Icon(
-                                imageVector = Icons.Default.Cast,
-                                contentDescription = "Cast to TV",
-                                tint = if (canCast)
-                                    MaterialTheme.colorScheme.primary
-                                else
-                                    MaterialTheme.colorScheme.onSurface.copy(alpha = 0.38f)
-                            )
-                        }
-                    }
-                    // No cast icon when castAvailable=false (non-Play-Services devices)
-                }
-            )
-
-            // Casting status row — shown only when a session is active
-            if (uiState.isSessionActive) {
-                Spacer(modifier = Modifier.height(8.dp))
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(8.dp)
+            // ---- Navigation row ----
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(horizontal = 4.dp),
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                IconButton(
+                    onClick = { webViewRef?.goBack() },
+                    enabled = uiState.canGoBack
                 ) {
                     Icon(
-                        imageVector = Icons.Default.Cast,
-                        contentDescription = null,
-                        modifier = Modifier.size(16.dp),
-                        tint = Color(0xFF4CAF50) // green dot indicator
+                        imageVector = Icons.AutoMirrored.Filled.ArrowBack,
+                        contentDescription = "Back",
+                        tint = if (uiState.canGoBack) MaterialTheme.colorScheme.onSurface
+                               else MaterialTheme.colorScheme.onSurface.copy(alpha = 0.38f)
                     )
-                    Text(
-                        text = "Casting: ${uiState.currentTitle.ifBlank { uiState.currentUrl }}",
-                        style = MaterialTheme.typography.bodySmall,
-                        color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.7f),
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis,
-                        modifier = Modifier.weight(1f)
+                }
+
+                IconButton(
+                    onClick = { webViewRef?.goForward() },
+                    enabled = uiState.canGoForward
+                ) {
+                    Icon(
+                        imageVector = Icons.AutoMirrored.Filled.ArrowForward,
+                        contentDescription = "Forward",
+                        tint = if (uiState.canGoForward) MaterialTheme.colorScheme.onSurface
+                               else MaterialTheme.colorScheme.onSurface.copy(alpha = 0.38f)
                     )
-                    IconButton(
-                        onClick = { castViewModel.stop() },
-                        modifier = Modifier.size(32.dp)
-                    ) {
-                        Icon(
-                            imageVector = Icons.Default.Stop,
-                            contentDescription = "Stop casting",
-                            modifier = Modifier.size(18.dp),
-                            tint = MaterialTheme.colorScheme.error
+                }
+
+                // Refresh/Stop toggle
+                IconButton(
+                    onClick = {
+                        if (uiState.isLoading) webViewRef?.stopLoading()
+                        else webViewRef?.reload()
+                    }
+                ) {
+                    Icon(
+                        imageVector = if (uiState.isLoading) Icons.Filled.Close else Icons.Filled.Refresh,
+                        contentDescription = if (uiState.isLoading) "Stop" else "Refresh"
+                    )
+                }
+
+                // Current page title (compact, truncated)
+                Text(
+                    text = uiState.currentTitle.ifBlank { uiState.currentUrl },
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.6f),
+                    maxLines = 1,
+                    overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis,
+                    modifier = Modifier.weight(1f)
+                )
+            }
+
+            // ---- Loading progress indicator ----
+            AnimatedVisibility(visible = uiState.isLoading) {
+                LinearProgressIndicator(modifier = Modifier.fillMaxWidth())
+            }
+
+            // ---- WebView ----
+            AndroidView(
+                factory = { context ->
+                    WebView(context).apply {
+                        settings.javaScriptEnabled = true
+                        settings.domStorageEnabled = true
+                        settings.useWideViewPort = true
+                        settings.loadWithOverviewMode = true
+
+                        webViewClient = object : WebViewClient() {
+                            override fun onPageStarted(view: WebView?, url: String?, favicon: android.graphics.Bitmap?) {
+                                onLoadingChanged(true)
+                            }
+
+                            override fun onPageFinished(view: WebView?, url: String?) {
+                                onLoadingChanged(false)
+                                val finalUrl = url ?: view?.url ?: return
+                                val title = view?.title ?: finalUrl
+                                val back = view?.canGoBack() ?: false
+                                val fwd = view?.canGoForward() ?: false
+                                onPageChanged(finalUrl, title, back, fwd)
+                            }
+
+                            override fun doUpdateVisitedHistory(view: WebView?, url: String?, isReload: Boolean) {
+                                if (isReload) return
+                                val finalUrl = url ?: view?.url ?: return
+                                val title = view?.title ?: finalUrl
+                                val back = view?.canGoBack() ?: false
+                                val fwd = view?.canGoForward() ?: false
+                                onPageChanged(finalUrl, title, back, fwd)
+                            }
+
+                            // TODO(05-02): video detection via shouldInterceptRequest
+                        }
+
+                        webChromeClient = object : WebChromeClient() {
+                            override fun onReceivedTitle(view: WebView?, title: String?) {
+                                val url = view?.url ?: return
+                                val back = view.canGoBack()
+                                val fwd = view.canGoForward()
+                                onPageChanged(url, title ?: url, back, fwd)
+                            }
+                        }
+
+                        // TODO(05-02): addDocumentStartJavaScript for video detection
+                        // TODO(05-02): addWebMessageListener "AirCastBridge"
+
+                        webViewRef = this
+                        loadUrl("https://www.google.com")
+                    }
+                },
+                update = { webView ->
+                    // update callback intentionally minimal — URL changes driven by user input,
+                    // not recomposition. webViewRef kept via outer var.
+                    webViewRef = webView
+                },
+                modifier = Modifier.weight(1f)
+            )
+
+            DisposableEffect(Unit) {
+                onDispose {
+                    webViewRef?.destroy()
+                    webViewRef = null
+                }
+            }
+
+            // ---- Ad banner for FREE tier ----
+            if (tier == SubscriptionTier.FREE) {
+                AdBannerView(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .wrapContentHeight()
+                        .navigationBarsPadding()
+                )
+            }
+        }
+
+        // TODO(05-03): FloatingCastBar anchored to BottomEnd
+    }
+
+    // ---- Bookmarks bottom sheet ----
+    if (uiState.showBookmarksSheet) {
+        ModalBottomSheet(
+            onDismissRequest = { viewModel.hideBookmarks() },
+            sheetState = sheetState
+        ) {
+            Text(
+                text = "Bookmarks",
+                style = MaterialTheme.typography.titleMedium,
+                modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp)
+            )
+            LazyColumn(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .navigationBarsPadding()
+            ) {
+                items(bookmarks, key = { it.url }) { bookmark ->
+                    ListItem(
+                        headlineContent = {
+                            Text(
+                                text = bookmark.title,
+                                maxLines = 1,
+                                overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis
+                            )
+                        },
+                        supportingContent = {
+                            Text(
+                                text = bookmark.url,
+                                maxLines = 1,
+                                overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis,
+                                style = MaterialTheme.typography.bodySmall,
+                                color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.6f)
+                            )
+                        },
+                        leadingContent = {
+                            if (bookmark.faviconUrl != null) {
+                                AsyncImage(
+                                    model = bookmark.faviconUrl,
+                                    contentDescription = null,
+                                    modifier = Modifier.size(24.dp)
+                                )
+                            }
+                        },
+                        modifier = Modifier.clickable {
+                            viewModel.hideBookmarks()
+                            webViewRef?.loadUrl(bookmark.url)
+                        }
+                    )
+                }
+                if (bookmarks.isEmpty()) {
+                    item {
+                        Text(
+                            text = "No bookmarks yet",
+                            style = MaterialTheme.typography.bodyMedium,
+                            color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.5f),
+                            modifier = Modifier.padding(16.dp)
                         )
                     }
                 }
             }
-
-            Spacer(modifier = Modifier.height(24.dp))
-
-            Box(
-                modifier = Modifier.fillMaxSize(),
-                contentAlignment = Alignment.Center
-            ) {
-                Column(
-                    horizontalAlignment = Alignment.CenterHorizontally,
-                    verticalArrangement = Arrangement.Center
-                ) {
-                    Icon(
-                        imageVector = Icons.Default.VideoLibrary,
-                        contentDescription = null,
-                        modifier = Modifier.size(64.dp),
-                        tint = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.3f)
-                    )
-                    Spacer(modifier = Modifier.height(12.dp))
-                    Text(
-                        text = "No page loaded",
-                        style = MaterialTheme.typography.titleMedium,
-                        color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.5f),
-                        textAlign = TextAlign.Center
-                    )
-                    Spacer(modifier = Modifier.height(4.dp))
-                    Text(
-                        text = "Enter a URL above to start browsing",
-                        style = MaterialTheme.typography.bodySmall,
-                        color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.35f),
-                        textAlign = TextAlign.Center
-                    )
-                }
-            }
-        }
-
-        // Ad banner — shown for FREE tier, hidden for PREMIUM
-        if (tier == SubscriptionTier.FREE) {
-            AdBannerView(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .wrapContentHeight()
-                    .navigationBarsPadding()
-            )
         }
     }
 }
