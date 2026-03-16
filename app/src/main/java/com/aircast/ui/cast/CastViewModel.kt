@@ -15,8 +15,11 @@ import com.aircast.cast.CastRepository
 import com.aircast.cast.ChromecastProtocol
 import com.aircast.cast.DlnaProtocol
 import com.aircast.cast.ICastProtocol
+import com.aircast.data.db.HistoryDao
 import com.aircast.domain.model.CastDevice
 import com.aircast.domain.model.CastProtocol
+import com.aircast.domain.model.HistoryEntry
+import com.aircast.queue.SleepTimerManager
 import com.google.common.util.concurrent.ListenableFuture
 import dagger.hilt.android.lifecycle.HiltViewModel
 import dagger.hilt.android.qualifiers.ApplicationContext
@@ -42,7 +45,9 @@ class CastViewModel @Inject constructor(
     @ApplicationContext private val context: Context,
     val castRepository: CastRepository,
     private val chromecastProtocol: ChromecastProtocol,
-    private val dlnaProtocol: DlnaProtocol
+    private val dlnaProtocol: DlnaProtocol,
+    private val historyDao: HistoryDao,
+    private val sleepTimerManager: SleepTimerManager
 ) : ViewModel() {
 
     /** True if Play Services (Cast SDK) is available on this device. */
@@ -54,9 +59,38 @@ class CastViewModel @Inject constructor(
     private val _selectedDevice = MutableStateFlow<CastDevice?>(null)
     val selectedDevice: StateFlow<CastDevice?> = _selectedDevice.asStateFlow()
 
+    private val _resumeEntry = MutableStateFlow<HistoryEntry?>(null)
+    val resumeEntry: StateFlow<HistoryEntry?> = _resumeEntry.asStateFlow()
+
+    /** History flow for LibraryScreen */
+    val historyFlow = historyDao.getAll()
+
+    /** Sleep timer remaining ms — null when not running */
+    val sleepTimerRemaining: StateFlow<Long?> = sleepTimerManager.remainingMs
+
     fun selectDevice(device: CastDevice?) {
         _selectedDevice.value = device
     }
+
+    fun acceptResume() {
+        val entry = _resumeEntry.value ?: return
+        _resumeEntry.value = null
+        _player.value?.seekTo(entry.progressMs)
+    }
+
+    fun dismissResume() {
+        _resumeEntry.value = null
+    }
+
+    fun deleteHistory(entry: HistoryEntry) = viewModelScope.launch {
+        historyDao.delete(entry)
+    }
+
+    fun startSleepTimer(durationMs: Long) {
+        sleepTimerManager.start(durationMs, viewModelScope) { stop() }
+    }
+
+    fun cancelSleepTimer() = sleepTimerManager.cancel()
 
     // Nullable until MediaController.buildAsync() completes.
     private val _player = MutableStateFlow<Player?>(null)
@@ -123,6 +157,26 @@ class CastViewModel @Inject constructor(
      */
     fun castUrl(url: String, title: String) {
         val device = _selectedDevice.value
+
+        // Record or resume history
+        viewModelScope.launch {
+            val existing = historyDao.findByVideoUrl(url)
+            if (existing != null && existing.progressMs > 5_000L) {
+                _resumeEntry.value = existing
+            } else {
+                _resumeEntry.value = null
+                historyDao.insert(
+                    HistoryEntry(
+                        pageUrl = "",
+                        videoUrl = url,
+                        title = title,
+                        thumbnailUrl = null,
+                        progressMs = 0L
+                    )
+                )
+            }
+        }
+
         if (device?.protocol == CastProtocol.DLNA) {
             if (url.startsWith("https://", ignoreCase = true)) {
                 _uiState.value = _uiState.value.copy(
@@ -165,6 +219,12 @@ class CastViewModel @Inject constructor(
     fun resume() = activeProtocol().resume()
     fun seekTo(positionMs: Long) = activeProtocol().seekTo(positionMs)
     fun stop() {
+        val url = _uiState.value.currentUrl
+        val pos = _player.value?.currentPosition ?: 0L
+        if (url.isNotEmpty() && pos > 5_000L) {
+            viewModelScope.launch { historyDao.updateProgress(url, pos) }
+        }
+        sleepTimerManager.cancel()
         activeProtocol().stop()
         _uiState.value = CastUiState()
     }

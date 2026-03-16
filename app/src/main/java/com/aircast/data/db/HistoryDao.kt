@@ -21,4 +21,14 @@ interface HistoryDao {
 
     @Query("DELETE FROM history")
     suspend fun clearAll()
+
+    @Query("SELECT * FROM history WHERE videoUrl = :url LIMIT 1")
+    suspend fun findByVideoUrl(url: String): HistoryEntry?
+
+    @Query("UPDATE history SET progressMs = :progressMs, lastWatchedAt = :ts WHERE videoUrl = :url")
+    suspend fun updateProgress(
+        url: String,
+        progressMs: Long,
+        ts: Long = System.currentTimeMillis()
+    )
 }

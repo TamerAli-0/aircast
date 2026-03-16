@@ -23,6 +23,10 @@ lifecycleRuntimeKtx = "2.8.7"
 activityCompose = "1.9.3"
 webkit = "1.12.1"
 nanohttpd = "2.3.1"
+junit = "4.13.2"
+coroutinesTest = "1.9.0"
+androidxTestRunner = "1.6.2"
+androidxTestExtJunit = "1.2.1"
 
 [libraries]
 # Hilt
@@ -90,6 +94,13 @@ webkit = { group = "androidx.webkit", name = "webkit", version.ref = "webkit" }
 
 # NanoHTTPD — local subtitle file HTTP server (Phase 6)
 nanohttpd = { group = "org.nanohttpd", name = "nanohttpd", version.ref = "nanohttpd" }
+
+# Testing
+junit = { group = "junit", name = "junit", version.ref = "junit" }
+kotlinx-coroutines-test = { group = "org.jetbrains.kotlinx", name = "kotlinx-coroutines-test", version.ref = "coroutinesTest" }
+room-testing = { group = "androidx.room", name = "room-testing", version.ref = "room" }
+androidx-test-runner = { group = "androidx.test", name = "runner", version.ref = "androidxTestRunner" }
+androidx-test-ext-junit = { group = "androidx.test.ext", name = "junit", version.ref = "androidxTestExtJunit" }
 
 # AndroidX Core
 core-ktx = { group = "androidx.core", name = "core-ktx", version.ref = "coreKtx" }
