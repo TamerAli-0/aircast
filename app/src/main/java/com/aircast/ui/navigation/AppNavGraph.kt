@@ -25,6 +25,8 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.unit.dp
+import androidx.hilt.navigation.compose.hiltViewModel
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.navigation.NavDestination.Companion.hasRoute
 import androidx.navigation.NavHostController
 import androidx.navigation.compose.NavHost
@@ -33,6 +35,7 @@ import androidx.navigation.compose.currentBackStackEntryAsState
 import com.aircast.ui.browser.BrowserScreen
 import com.aircast.ui.devices.DevicesScreen
 import com.aircast.ui.library.LibraryScreen
+import com.aircast.ui.main.MainViewModel
 import com.aircast.ui.queue.QueueScreen
 import com.aircast.ui.settings.SettingsScreen
 import com.aircast.ui.theme.LocalHazeState
@@ -42,11 +45,13 @@ import dev.chrisbanes.haze.hazeSource
 
 @Composable
 fun AppNavGraph(navController: NavHostController) {
+    val mainViewModel: MainViewModel = hiltViewModel()
     val navBackStackEntry by navController.currentBackStackEntryAsState()
     val currentDestination = navBackStackEntry?.destination
     val hazeState = LocalHazeState.current
     val navBarSurfaceColor = MaterialTheme.colorScheme.surface
     val navBarPrimaryColor = MaterialTheme.colorScheme.primary
+    val subscriptionTier by mainViewModel.subscriptionTier.collectAsStateWithLifecycle()
 
     Box(modifier = Modifier.fillMaxSize()) {
         // Main content area — this is the hazeSource that the nav bar blurs
@@ -64,7 +69,7 @@ fun AppNavGraph(navController: NavHostController) {
             popEnterTransition = { fadeIn(animationSpec = tween(220)) },
             popExitTransition = { fadeOut(animationSpec = tween(180)) }
         ) {
-            composable<BrowserRoute> { BrowserScreen() }
+            composable<BrowserRoute> { BrowserScreen(tier = subscriptionTier) }
             composable<DevicesRoute> { DevicesScreen() }
             composable<QueueRoute> { QueueScreen() }
             composable<LibraryRoute> { LibraryScreen() }
