@@ -15,6 +15,7 @@ playAds = "25.0.0"
 kotlinxSerialization = "1.7.3"
 media3 = "1.9.2"
 okhttp = "5.0.0"
+upnpcast = "1.1.2"
 coil = "3.1.0"
 leakcanary = "2.14"
 coreKtx = "1.13.1"
@@ -71,6 +72,9 @@ media3-session = { group = "androidx.media3", name = "media3-session", version.r
 
 # OkHttp
 okhttp = { group = "com.squareup.okhttp3", name = "okhttp", version.ref = "okhttp" }
+
+# UPnPCast — DLNA/SSDP device discovery
+upnpcast = { group = "com.yinnho.upnpcast", name = "upnpcast", version.ref = "upnpcast" }
 
 # Coil
 coil-compose = { group = "io.coil-kt.coil3", name = "coil-compose", version.ref = "coil" }

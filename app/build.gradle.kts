@@ -129,6 +129,9 @@ dependencies {
     implementation(libs.media3.ui)
     implementation(libs.media3.session)
 
+    // UPnPCast — DLNA/SSDP device discovery (Phase 2)
+    implementation(libs.upnpcast)
+
     // OkHttp (stub for Phase 2)
     implementation(libs.okhttp)
 
