@@ -3,6 +3,7 @@ package com.aircast
 import android.app.Application
 import com.aircast.billing.BillingRepository
 import com.google.android.gms.ads.MobileAds
+import com.yinnho.upnpcast.DLNACast
 import dagger.hilt.android.HiltAndroidApp
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -17,6 +18,8 @@ class AirCastApp : Application() {
 
     override fun onCreate() {
         super.onCreate()
+        // Initialize UPnPCast for DLNA discovery (must be before any DLNACast.search() call)
+        DLNACast.init(this)
         // Initialize AdMob off the main thread per Google's recommendation
         CoroutineScope(Dispatchers.IO).launch {
             MobileAds.initialize(this@AirCastApp) {}
