@@ -19,6 +19,7 @@ import androidx.compose.material.icons.filled.Cast
 import androidx.compose.material.icons.filled.Pause
 import androidx.compose.material.icons.filled.PlayArrow
 import androidx.compose.material.icons.filled.Stop
+import androidx.compose.material.icons.filled.Subtitles
 import androidx.compose.material.icons.filled.Timer
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Badge
@@ -46,6 +47,8 @@ import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.navigation.NavController
+import com.aircast.domain.model.CastProtocol
+import com.aircast.ui.subtitles.SubtitlePanel
 import com.aircast.ui.theme.GlassSurface
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -68,6 +71,8 @@ fun CastControlScreen(
     }
 
     var showTimerMenu by remember { mutableStateOf(false) }
+    var showSubtitlePanel by remember { mutableStateOf(false) }
+    val selectedDevice by viewModel.selectedDevice.collectAsStateWithLifecycle()
 
     // Resume dialog — shown when user casts a previously watched video (progress > 5s)
     resumeEntry?.let { entry ->
@@ -280,6 +285,19 @@ fun CastControlScreen(
                             MaterialTheme.colorScheme.onSurface.copy(alpha = 0.38f)
                     )
                 }
+
+                // Subtitles — opens SubtitlePanel bottom sheet
+                IconButton(
+                    onClick = { showSubtitlePanel = true },
+                    modifier = Modifier.size(48.dp)
+                ) {
+                    Icon(
+                        imageVector = Icons.Default.Subtitles,
+                        contentDescription = "Subtitles",
+                        modifier = Modifier.size(28.dp),
+                        tint = MaterialTheme.colorScheme.onSurface
+                    )
+                }
             }
 
             // Error display
@@ -294,6 +312,16 @@ fun CastControlScreen(
                 )
             }
         }
+    }
+
+    // Subtitle panel bottom sheet
+    if (showSubtitlePanel) {
+        val player by viewModel.player.collectAsStateWithLifecycle()
+        SubtitlePanel(
+            onDismiss = { showSubtitlePanel = false },
+            getPositionMs = { player?.currentPosition ?: 0L },
+            isDlnaSession = selectedDevice?.protocol == CastProtocol.DLNA
+        )
     }
 }
 

@@ -3,7 +3,10 @@ package com.aircast.data.datastore
 import androidx.datastore.core.DataStore
 import androidx.datastore.preferences.core.Preferences
 import androidx.datastore.preferences.core.edit
+import androidx.datastore.preferences.core.floatPreferencesKey
+import androidx.datastore.preferences.core.intPreferencesKey
 import androidx.datastore.preferences.core.stringPreferencesKey
+import com.aircast.domain.model.SubtitleStyle
 import com.aircast.ui.theme.ThemeVariant
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.map
@@ -19,6 +22,12 @@ class PreferencesRepository @Inject constructor(
         val SELECTED_DEVICE_ID_KEY = stringPreferencesKey("selected_device_id")
         val SELECTED_DEVICE_ADDRESS_KEY = stringPreferencesKey("selected_device_address")
         val SELECTED_DEVICE_NAME_KEY = stringPreferencesKey("selected_device_name")
+
+        // Subtitle style keys
+        val SUBTITLE_FONT_SIZE_KEY = intPreferencesKey("subtitle_font_size")
+        val SUBTITLE_COLOR_KEY = stringPreferencesKey("subtitle_color")
+        val SUBTITLE_BG_COLOR_KEY = stringPreferencesKey("subtitle_bg_color")
+        val SUBTITLE_POSITION_Y_KEY = floatPreferencesKey("subtitle_position_y")
     }
 
     val themeVariant: Flow<ThemeVariant> = dataStore.data.map { prefs ->
@@ -61,6 +70,24 @@ class PreferencesRepository @Inject constructor(
             prefs.remove(SELECTED_DEVICE_ID_KEY)
             prefs.remove(SELECTED_DEVICE_ADDRESS_KEY)
             prefs.remove(SELECTED_DEVICE_NAME_KEY)
+        }
+    }
+
+    val subtitleStyle: Flow<SubtitleStyle> = dataStore.data.map { prefs ->
+        SubtitleStyle(
+            fontSizeSp = prefs[SUBTITLE_FONT_SIZE_KEY] ?: 32,
+            colorHex = prefs[SUBTITLE_COLOR_KEY] ?: "#FFFFFF",
+            bgColorHex = prefs[SUBTITLE_BG_COLOR_KEY] ?: "transparent",
+            positionY = prefs[SUBTITLE_POSITION_Y_KEY] ?: 0.10f
+        )
+    }
+
+    suspend fun setSubtitleStyle(style: SubtitleStyle) {
+        dataStore.edit { prefs ->
+            prefs[SUBTITLE_FONT_SIZE_KEY] = style.fontSizeSp
+            prefs[SUBTITLE_COLOR_KEY] = style.colorHex
+            prefs[SUBTITLE_BG_COLOR_KEY] = style.bgColorHex
+            prefs[SUBTITLE_POSITION_Y_KEY] = style.positionY
         }
     }
 }
