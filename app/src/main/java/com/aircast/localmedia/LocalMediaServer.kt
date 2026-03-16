@@ -97,9 +97,28 @@ class LocalMediaServer @Inject constructor(
         }
 
     private fun getWifiIp(): String {
+        // Try modern ConnectivityManager approach first (API 21+)
+        try {
+            val connectivityManager = context.getSystemService(Context.CONNECTIVITY_SERVICE)
+                as android.net.ConnectivityManager
+            val activeNetwork = connectivityManager.activeNetwork
+            if (activeNetwork != null) {
+                val linkProperties = connectivityManager.getLinkProperties(activeNetwork)
+                linkProperties?.linkAddresses?.forEach { linkAddr ->
+                    val addr = linkAddr.address
+                    if (addr is java.net.Inet4Address && !addr.isLoopbackAddress) {
+                        val ip = addr.hostAddress
+                        if (ip != null) return ip
+                    }
+                }
+            }
+        } catch (_: Exception) { /* fall through to legacy */ }
+
+        // Fallback: deprecated WifiManager approach
         val wifiManager = context.getSystemService(Context.WIFI_SERVICE) as WifiManager
         @Suppress("DEPRECATION")
         val ipInt = wifiManager.connectionInfo.ipAddress
+        if (ipInt == 0) return "127.0.0.1" // No WiFi — return loopback (will fail gracefully)
         return String.format(
             "%d.%d.%d.%d",
             ipInt and 0xff,

@@ -25,6 +25,7 @@ import com.aircast.queue.SleepTimerManager
 import com.google.common.util.concurrent.ListenableFuture
 import dagger.hilt.android.lifecycle.HiltViewModel
 import dagger.hilt.android.qualifiers.ApplicationContext
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -139,13 +140,21 @@ class CastViewModel @Inject constructor(
         controllerFuture = future
         future.addListener(
             {
-                val controller = future.get()
-                _player.value = controller
-                chromecastProtocol.setPlayer(controller)
-                observePlayerState(controller)
-                queueManager.attach(controller)
-                queueManager.onAdvance = { url, title -> castUrl(url, title) }
-                startPositionTick(controller)
+                try {
+                    val controller = future.get()
+                    _player.value = controller
+                    chromecastProtocol.setPlayer(controller)
+                    observePlayerState(controller)
+                    queueManager.attach(controller)
+                    queueManager.onAdvance = { url, title -> castUrl(url, title) }
+                    startPositionTick(controller)
+                } catch (e: Exception) {
+                    // Service failed to bind (GMS missing, service crash, etc.)
+                    // App continues without Chromecast — DLNA still works.
+                    _uiState.value = _uiState.value.copy(
+                        error = "Chromecast unavailable: ${e.message?.take(80)}"
+                    )
+                }
             },
             ContextCompat.getMainExecutor(context)
         )
@@ -279,12 +288,13 @@ class CastViewModel @Inject constructor(
         viewModelScope.launch {
             while (true) {
                 if (dlnaProtocol.isSessionActive.value) {
-                    // DLNA path — poll position/duration from UPnPCast
+                    // DLNA path — poll on IO to avoid ANR (network call)
                     try {
-                        val state = com.yinnho.upnpcast.DLNACast.getState()
-                        val progress = com.yinnho.upnpcast.DLNACast.getProgress()
-                        val posMs = progress?.first ?: 0L
-                        val durMs = progress?.second ?: 0L
+                        val (state, posMs, durMs) = kotlinx.coroutines.withContext(Dispatchers.IO) {
+                            val s = com.yinnho.upnpcast.DLNACast.getState()
+                            val p = com.yinnho.upnpcast.DLNACast.getProgress()
+                            Triple(s, p?.first ?: 0L, p?.second ?: 0L)
+                        }
                         _uiState.value = _uiState.value.copy(
                             positionMs = posMs.coerceAtLeast(0L),
                             durationMs = durMs.coerceAtLeast(0L),

@@ -143,11 +143,14 @@ fun CastControlScreen(
                     try {
                         val bmp = (state.result.image as? BitmapImage)?.bitmap
                         if (bmp != null) {
+                            // generate() callback fires on a background thread —
+                            // post color update to main thread to avoid Compose crash
+                            val handler = android.os.Handler(android.os.Looper.getMainLooper())
                             Palette.from(bmp).generate { palette: Palette? ->
                                 if (palette != null) {
                                     val defaultColor = 0xFF0A0A0F.toInt()
                                     val extracted: Int = palette.getDarkMutedColor(defaultColor)
-                                    dominantColor = Color(extracted)
+                                    handler.post { dominantColor = Color(extracted) }
                                 }
                             }
                         }

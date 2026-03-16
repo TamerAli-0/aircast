@@ -35,8 +35,11 @@ class CastRepository @Inject constructor(
         return try {
             CastContext.getSharedInstance(context, Executors.newSingleThreadExecutor())
             true
-        } catch (e: RuntimeException) {
-            if (isPlayServicesUnavailableException(e)) false else throw e
+        } catch (_: Exception) {
+            // Catch ALL exceptions — some Samsung/Xiaomi devices throw NPE, ClassNotFoundException,
+            // or other unexpected errors from Cast SDK initialization. Crashing on startup is worse
+            // than losing Chromecast support; DLNA still works.
+            false
         }
     }
 
