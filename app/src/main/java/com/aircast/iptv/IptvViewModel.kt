@@ -3,9 +3,12 @@ package com.aircast.iptv
 import android.net.Uri
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import com.aircast.data.db.EpgProgramDao
+import com.aircast.domain.model.EpgProgramEntity
 import com.aircast.domain.model.IptvChannelEntity
 import com.aircast.domain.model.IptvPlaylistEntity
 import dagger.hilt.android.lifecycle.HiltViewModel
+import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
@@ -20,7 +23,8 @@ import javax.inject.Inject
 
 @HiltViewModel
 class IptvViewModel @Inject constructor(
-    private val repository: IptvRepository
+    private val repository: IptvRepository,
+    private val epgDao: EpgProgramDao
 ) : ViewModel() {
 
     val playlists: StateFlow<List<IptvPlaylistEntity>> = repository.getPlaylists()
@@ -62,6 +66,14 @@ class IptvViewModel @Inject constructor(
 
     fun selectPlaylist(id: Long) {
         _selectedPlaylistId.value = id
+        _searchQuery.value = ""
+        _selectedGroup.value = null
+    }
+
+    fun clearPlaylistSelection() {
+        _selectedPlaylistId.value = null
+        _searchQuery.value = ""
+        _selectedGroup.value = null
     }
 
     fun setSearchQuery(q: String) {
@@ -71,6 +83,14 @@ class IptvViewModel @Inject constructor(
     fun setGroupFilter(group: String?) {
         _selectedGroup.value = group
     }
+
+    /**
+     * Returns a Flow of upcoming EPG programs for the given channelId.
+     * Used per-channel in ChannelCard to show Now/Next programs.
+     */
+    fun getEpg(channelId: String): Flow<List<EpgProgramEntity>> =
+        if (channelId.isBlank()) flowOf(emptyList())
+        else epgDao.getUpcoming(channelId, System.currentTimeMillis())
 
     fun loadFromUrl(name: String, url: String) {
         viewModelScope.launch {
