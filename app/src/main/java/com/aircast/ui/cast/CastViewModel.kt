@@ -25,6 +25,7 @@ import com.aircast.queue.SleepTimerManager
 import com.google.common.util.concurrent.ListenableFuture
 import dagger.hilt.android.lifecycle.HiltViewModel
 import dagger.hilt.android.qualifiers.ApplicationContext
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -36,9 +37,11 @@ data class CastUiState(
     val isPaused: Boolean = false,
     val currentTitle: String = "",
     val currentUrl: String = "",
+    val artworkUrl: String = "",
     val positionMs: Long = 0L,
     val durationMs: Long = 0L,
     val isSessionActive: Boolean = false,
+    val volumeLevel: Float = 0.5f,
     val error: String? = null
 )
 
@@ -123,6 +126,7 @@ class CastViewModel @Inject constructor(
                 observePlayerState(controller)
                 queueManager.attach(controller)
                 queueManager.onAdvance = { url, title -> castUrl(url, title) }
+                startPositionTick(controller)
             },
             ContextCompat.getMainExecutor(context)
         )
@@ -147,6 +151,15 @@ class CastViewModel @Inject constructor(
 
             override fun onPlayerError(error: androidx.media3.common.PlaybackException) {
                 _uiState.value = _uiState.value.copy(error = error.message)
+            }
+
+            override fun onDeviceVolumeChanged(volume: Int, muted: Boolean) {
+                val range = controller.deviceInfo.maxVolume - controller.deviceInfo.minVolume
+                if (range > 0) {
+                    _uiState.value = _uiState.value.copy(
+                        volumeLevel = (volume - controller.deviceInfo.minVolume).toFloat() / range
+                    )
+                }
             }
         })
     }
@@ -216,6 +229,53 @@ class CastViewModel @Inject constructor(
             currentTitle = title,
             error = null
         )
+    }
+
+    /** Seek relative to current position. Negative offsetMs seeks backward. */
+    fun seekRelative(offsetMs: Long) {
+        val newPosition = (_uiState.value.positionMs + offsetMs).coerceAtLeast(0L)
+        seekTo(newPosition)
+    }
+
+    /** Set volume via the active protocol. level is 0.0–1.0. */
+    fun setVolume(level: Float) {
+        val clamped = level.coerceIn(0f, 1f)
+        _uiState.value = _uiState.value.copy(volumeLevel = clamped)
+        if (dlnaProtocol.isSessionActive.value) {
+            dlnaProtocol.setVolume(clamped)
+        } else {
+            chromecastProtocol.setVolume(clamped)
+        }
+    }
+
+    /**
+     * 1-second tick keeping positionMs/durationMs fresh and volumeLevel in sync.
+     * Called from connectToService() after MediaController is built.
+     */
+    private fun startPositionTick(controller: MediaController) {
+        viewModelScope.launch {
+            while (true) {
+                if (_uiState.value.isSessionActive) {
+                    _uiState.value = _uiState.value.copy(
+                        positionMs = controller.currentPosition.coerceAtLeast(0L),
+                        durationMs = controller.duration.coerceAtLeast(0L)
+                    )
+                    // Sync volume from Chromecast
+                    val vol = chromecastProtocol.getVolume()
+                    if (vol != null) {
+                        _uiState.value = _uiState.value.copy(volumeLevel = vol)
+                    }
+                }
+                // Sync volume from DLNA if active
+                if (dlnaProtocol.isSessionActive.value) {
+                    val dlnaVol = dlnaProtocol.getVolume()
+                    if (dlnaVol != null) {
+                        _uiState.value = _uiState.value.copy(volumeLevel = dlnaVol)
+                    }
+                }
+                delay(1_000)
+            }
+        }
     }
 
     /** Add a video to the play queue. The next item auto-loads when current video ends. */
