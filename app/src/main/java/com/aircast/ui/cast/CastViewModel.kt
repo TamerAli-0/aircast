@@ -3,21 +3,27 @@ package com.aircast.ui.cast
 import android.content.ComponentName
 import android.content.Context
 import androidx.core.content.ContextCompat
+import androidx.lifecycle.ViewModel
+import androidx.lifecycle.viewModelScope
 import androidx.media3.common.MediaItem
 import androidx.media3.common.MediaMetadata
 import androidx.media3.common.Player
 import androidx.media3.session.MediaController
 import androidx.media3.session.SessionToken
-import androidx.lifecycle.ViewModel
 import com.aircast.cast.CastPlaybackService
 import com.aircast.cast.CastRepository
 import com.aircast.cast.ChromecastProtocol
+import com.aircast.cast.DlnaProtocol
+import com.aircast.cast.ICastProtocol
+import com.aircast.domain.model.CastDevice
+import com.aircast.domain.model.CastProtocol
 import com.google.common.util.concurrent.ListenableFuture
 import dagger.hilt.android.lifecycle.HiltViewModel
 import dagger.hilt.android.qualifiers.ApplicationContext
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.launch
 import javax.inject.Inject
 
 data class CastUiState(
@@ -35,7 +41,8 @@ data class CastUiState(
 class CastViewModel @Inject constructor(
     @ApplicationContext private val context: Context,
     val castRepository: CastRepository,
-    private val chromecastProtocol: ChromecastProtocol
+    private val chromecastProtocol: ChromecastProtocol,
+    private val dlnaProtocol: DlnaProtocol
 ) : ViewModel() {
 
     /** True if Play Services (Cast SDK) is available on this device. */
@@ -43,6 +50,13 @@ class CastViewModel @Inject constructor(
 
     private val _uiState = MutableStateFlow(CastUiState())
     val uiState: StateFlow<CastUiState> = _uiState.asStateFlow()
+
+    private val _selectedDevice = MutableStateFlow<CastDevice?>(null)
+    val selectedDevice: StateFlow<CastDevice?> = _selectedDevice.asStateFlow()
+
+    fun selectDevice(device: CastDevice?) {
+        _selectedDevice.value = device
+    }
 
     // Nullable until MediaController.buildAsync() completes.
     private val _player = MutableStateFlow<Player?>(null)
@@ -98,16 +112,33 @@ class CastViewModel @Inject constructor(
     }
 
     /**
-     * Load [url] and start casting to the currently selected Chromecast.
-     * The Cast SDK routes the play command to whatever device is selected in
-     * the Cast dialog (MediaRouteButton). [title] appears in the media notification
-     * and on the Cast receiver screen.
+     * Load [url] and start casting to the currently selected device.
      *
-     * Guard: player must be non-null (service bound). If null, user tapped cast
-     * before MediaController finished building — silently no-ops. The UX flow
-     * (device picker → cast button) makes a premature call unlikely.
+     * Dispatches to DLNA when the selected device has protocol == DLNA.
+     * Falls through to the Chromecast path (Media3 Player) otherwise.
+     *
+     * Guard: Chromecast path requires player non-null (service bound). If null,
+     * user tapped cast before MediaController finished building — silently no-ops.
+     * The UX flow (device picker → cast button) makes a premature call unlikely.
      */
     fun castUrl(url: String, title: String) {
+        val device = _selectedDevice.value
+        if (device?.protocol == CastProtocol.DLNA) {
+            if (url.startsWith("https://", ignoreCase = true)) {
+                _uiState.value = _uiState.value.copy(
+                    error = "Warning: DLNA devices may not support HTTPS. Try an HTTP URL."
+                )
+            }
+            viewModelScope.launch {
+                dlnaProtocol.play(device, url, title)
+                _uiState.value = _uiState.value.copy(
+                    currentUrl = url,
+                    currentTitle = title
+                )
+            }
+            return
+        }
+        // Chromecast path — player must be non-null (service bound)
         val p = _player.value ?: return
         val mediaItem = MediaItem.Builder()
             .setUri(url)
@@ -127,11 +158,14 @@ class CastViewModel @Inject constructor(
         )
     }
 
-    fun pause() = chromecastProtocol.pause()
-    fun resume() = chromecastProtocol.resume()
-    fun seekTo(positionMs: Long) = chromecastProtocol.seekTo(positionMs)
+    private fun activeProtocol(): ICastProtocol =
+        if (dlnaProtocol.isSessionActive.value) dlnaProtocol else chromecastProtocol
+
+    fun pause() = activeProtocol().pause()
+    fun resume() = activeProtocol().resume()
+    fun seekTo(positionMs: Long) = activeProtocol().seekTo(positionMs)
     fun stop() {
-        chromecastProtocol.stop()
+        activeProtocol().stop()
         _uiState.value = CastUiState()
     }
 
