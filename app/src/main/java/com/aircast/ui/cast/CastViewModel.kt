@@ -10,6 +10,7 @@ import androidx.media3.common.MediaMetadata
 import androidx.media3.common.Player
 import androidx.media3.session.MediaController
 import androidx.media3.session.SessionToken
+import com.aircast.cast.AirPlayProtocol
 import com.aircast.cast.CastPlaybackService
 import com.aircast.cast.CastRepository
 import com.aircast.cast.ChromecastProtocol
@@ -52,6 +53,7 @@ class CastViewModel @Inject constructor(
     val castRepository: CastRepository,
     private val chromecastProtocol: ChromecastProtocol,
     private val dlnaProtocol: DlnaProtocol,
+    private val airPlayProtocol: AirPlayProtocol,
     private val historyDao: HistoryDao,
     private val sleepTimerManager: SleepTimerManager,
     private val queueManager: QueueManager,
@@ -224,6 +226,19 @@ class CastViewModel @Inject constructor(
             }
         }
 
+        if (device?.protocol == CastProtocol.AIRPLAY) {
+            viewModelScope.launch {
+                airPlayProtocol.play(device, url, title)
+                _uiState.value = _uiState.value.copy(
+                    currentUrl = url,
+                    currentTitle = title,
+                    isSessionActive = airPlayProtocol.isSessionActive.value,
+                    isPlaying = airPlayProtocol.isSessionActive.value,
+                    error = null
+                )
+            }
+            return
+        }
         if (device?.protocol == CastProtocol.DLNA) {
             if (url.startsWith("https://", ignoreCase = true)) {
                 _uiState.value = _uiState.value.copy(
@@ -287,7 +302,15 @@ class CastViewModel @Inject constructor(
     private fun startPositionTick(controller: MediaController) {
         viewModelScope.launch {
             while (true) {
-                if (dlnaProtocol.isSessionActive.value) {
+                if (airPlayProtocol.isSessionActive.value) {
+                    // AirPlay — position comes from AirPlayProtocol's internal polling
+                    _uiState.value = _uiState.value.copy(
+                        positionMs = airPlayProtocol.getPositionMs(),
+                        durationMs = airPlayProtocol.getDurationMs(),
+                        isSessionActive = true,
+                        isPlaying = true
+                    )
+                } else if (dlnaProtocol.isSessionActive.value) {
                     // DLNA path — poll on IO to avoid ANR (network call)
                     try {
                         val (state, posMs, durMs) = kotlinx.coroutines.withContext(Dispatchers.IO) {
@@ -334,8 +357,11 @@ class CastViewModel @Inject constructor(
         )
     }
 
-    private fun activeProtocol(): ICastProtocol =
-        if (dlnaProtocol.isSessionActive.value) dlnaProtocol else chromecastProtocol
+    private fun activeProtocol(): ICastProtocol = when {
+        airPlayProtocol.isSessionActive.value -> airPlayProtocol
+        dlnaProtocol.isSessionActive.value -> dlnaProtocol
+        else -> chromecastProtocol
+    }
 
     fun pause() = activeProtocol().pause()
     fun resume() = activeProtocol().resume()

@@ -169,6 +169,9 @@ dependencies {
     implementation("com.github.spotify:android-sdk:v0.8.0-appremote_v2.1.0-auth")
     implementation("com.google.code.gson:gson:2.11.0")
 
+    // SMB/NAS file browsing (v2 — ADV-03)
+    implementation("eu.agno3.jcifs:jcifs-ng:2.1.10")
+
     // WebKit
     implementation(libs.webkit)
 

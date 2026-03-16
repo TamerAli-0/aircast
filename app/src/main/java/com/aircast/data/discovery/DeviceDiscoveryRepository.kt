@@ -25,6 +25,7 @@ class DeviceDiscoveryRepository @Inject constructor(
     @ApplicationContext private val context: Context,
     private val nsdSource: NsdDiscoverySource,
     private val ssdpSource: SsdpDiscoverySource,
+    private val airPlaySource: AirPlayDiscoverySource,
     private val prefsRepository: PreferencesRepository
 ) {
     private val _devices = MutableStateFlow<List<CastDevice>>(emptyList())
@@ -51,10 +52,21 @@ class DeviceDiscoveryRepository @Inject constructor(
             try {
                 multicastLock.acquire()
 
-                // Collect NSD (continuous push) in background
+                // Collect NSD Chromecast (continuous push) in background
                 val nsdJob = launch {
                     nsdSource.discover().collect { device ->
                         mergeDevice(device)
+                    }
+                }
+
+                // Collect AirPlay devices (continuous push) in background
+                val airPlayJob = launch {
+                    try {
+                        airPlaySource.discover().collect { device ->
+                            mergeDevice(device)
+                        }
+                    } catch (_: Exception) {
+                        // AirPlay discovery failure is non-fatal
                     }
                 }
 
@@ -69,6 +81,7 @@ class DeviceDiscoveryRepository @Inject constructor(
                 }
 
                 nsdJob.cancel()
+                airPlayJob.cancel()
             } catch (e: Exception) {
                 _scanState.value = ScanState.FAILED
             } finally {

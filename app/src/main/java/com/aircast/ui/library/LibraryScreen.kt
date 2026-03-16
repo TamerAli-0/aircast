@@ -8,6 +8,7 @@ import androidx.compose.material.icons.filled.Delete
 import androidx.compose.material.icons.filled.History
 import androidx.compose.material.icons.filled.PlayArrow
 import androidx.compose.material3.*
+import androidx.compose.ui.unit.dp
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -19,6 +20,7 @@ import com.aircast.domain.model.HistoryEntry
 import com.aircast.ui.cast.CastViewModel
 import com.aircast.ui.iptv.IptvScreen
 import com.aircast.ui.localmedia.LocalMediaScreen
+import com.aircast.ui.smb.SmbScreen
 import com.aircast.ui.spotify.SpotifyScreen
 
 @Composable
@@ -28,10 +30,10 @@ fun LibraryScreen(
 ) {
     val history by castViewModel.historyFlow.collectAsStateWithLifecycle(initialValue = emptyList())
     var selectedTab by remember { mutableIntStateOf(0) }
-    val tabs = listOf("History", "IPTV", "Local", "Spotify")
+    val tabs = listOf("History", "IPTV", "Local", "Spotify", "NAS")
 
     Column(modifier = Modifier.fillMaxSize()) {
-        TabRow(selectedTabIndex = selectedTab) {
+        ScrollableTabRow(selectedTabIndex = selectedTab, edgePadding = 0.dp) {
             tabs.forEachIndexed { index, title ->
                 Tab(
                     selected = selectedTab == index,
@@ -49,6 +51,7 @@ fun LibraryScreen(
             1 -> IptvScreen(onCastUrl = onCastUrl)
             2 -> LocalMediaScreen(onCastUrl = onCastUrl)
             3 -> SpotifyScreen()
+            4 -> SmbScreen(onCastUrl = onCastUrl)
         }
     }
 }
