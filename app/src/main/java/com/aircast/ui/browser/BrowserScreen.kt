@@ -22,6 +22,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -34,18 +35,28 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
+import androidx.navigation.NavController
 import com.aircast.billing.SubscriptionTier
 import com.aircast.ui.ads.AdBannerView
 import com.aircast.ui.cast.CastViewModel
+import com.aircast.ui.navigation.CastControlRoute
 
 @Composable
 fun BrowserScreen(
     tier: SubscriptionTier = SubscriptionTier.FREE,
+    navController: NavController? = null,
     castViewModel: CastViewModel = hiltViewModel()
 ) {
     var urlText by remember { mutableStateOf("") }
     val uiState by castViewModel.uiState.collectAsState()
     val castAvailable = castViewModel.castAvailable
+
+    // Navigate to cast control screen when a session becomes active
+    LaunchedEffect(uiState.isSessionActive) {
+        if (uiState.isSessionActive && navController != null) {
+            navController.navigate(CastControlRoute)
+        }
+    }
 
     Column(
         modifier = Modifier.fillMaxSize(),

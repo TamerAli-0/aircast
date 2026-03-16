@@ -33,6 +33,7 @@ import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
 import androidx.navigation.compose.currentBackStackEntryAsState
 import com.aircast.ui.browser.BrowserScreen
+import com.aircast.ui.cast.CastControlScreen
 import com.aircast.ui.devices.DevicesScreen
 import com.aircast.ui.library.LibraryScreen
 import com.aircast.ui.main.MainViewModel
@@ -69,11 +70,12 @@ fun AppNavGraph(navController: NavHostController) {
             popEnterTransition = { fadeIn(animationSpec = tween(220)) },
             popExitTransition = { fadeOut(animationSpec = tween(180)) }
         ) {
-            composable<BrowserRoute> { BrowserScreen(tier = subscriptionTier) }
+            composable<BrowserRoute> { BrowserScreen(tier = subscriptionTier, navController = navController) }
             composable<DevicesRoute> { DevicesScreen() }
             composable<QueueRoute> { QueueScreen() }
             composable<LibraryRoute> { LibraryScreen() }
             composable<SettingsRoute> { SettingsScreen() }
+            composable<CastControlRoute> { CastControlScreen(navController = navController) }
         }
 
         // Nav bar floats over content with frosted glass effect

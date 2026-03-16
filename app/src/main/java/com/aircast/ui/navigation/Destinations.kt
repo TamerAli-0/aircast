@@ -16,3 +16,6 @@ object LibraryRoute
 
 @Serializable
 object SettingsRoute
+
+@Serializable
+object CastControlRoute
