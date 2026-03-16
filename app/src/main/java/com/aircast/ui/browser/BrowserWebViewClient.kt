@@ -17,7 +17,8 @@ import android.webkit.WebViewClient
  * they are internal to the WebView process. Documented known limitation.
  */
 open class BrowserWebViewClient(
-    private val onPageStarted: () -> Unit,
+    private val onLoadingStarted: () -> Unit,
+    private val onLoadingFinished: () -> Unit,
     private val onPageChanged: (url: String, title: String, canGoBack: Boolean, canGoForward: Boolean) -> Unit,
     private val onVideoDetected: (url: String) -> Unit
 ) : WebViewClient() {
@@ -25,10 +26,11 @@ open class BrowserWebViewClient(
     private val mainHandler = Handler(Looper.getMainLooper())
 
     override fun onPageStarted(view: WebView?, url: String?, favicon: android.graphics.Bitmap?) {
-        onPageStarted()
+        onLoadingStarted()
     }
 
     override fun onPageFinished(view: WebView?, url: String?) {
+        onLoadingFinished()
         val resolvedUrl = url ?: return
         val title = view?.title ?: resolvedUrl
         onPageChanged(resolvedUrl, title, view?.canGoBack() ?: false, view?.canGoForward() ?: false)

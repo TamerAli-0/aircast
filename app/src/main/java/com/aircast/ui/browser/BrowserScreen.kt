@@ -1,9 +1,10 @@
 package com.aircast.ui.browser
 
 import android.webkit.WebChromeClient
-import android.webkit.WebResourceRequest
 import android.webkit.WebView
-import android.webkit.WebViewClient
+import androidx.webkit.WebViewCompat
+import androidx.webkit.WebViewFeature
+import com.aircast.app.R
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Box
@@ -230,30 +231,73 @@ fun BrowserScreen(
                         settings.useWideViewPort = true
                         settings.loadWithOverviewMode = true
 
-                        webViewClient = object : WebViewClient() {
-                            override fun onPageStarted(view: WebView?, url: String?, favicon: android.graphics.Bitmap?) {
-                                onLoadingChanged(true)
-                            }
+                        // Load JS injection script from raw resources
+                        val jsScript = context.resources.openRawResource(R.raw.video_detector).use {
+                            it.bufferedReader().readText()
+                        }
 
-                            override fun onPageFinished(view: WebView?, url: String?) {
-                                onLoadingChanged(false)
-                                val finalUrl = url ?: view?.url ?: return
-                                val title = view?.title ?: finalUrl
-                                val back = view?.canGoBack() ?: false
-                                val fwd = view?.canGoForward() ?: false
-                                onPageChanged(finalUrl, title, back, fwd)
-                            }
+                        // Decide injection approach upfront
+                        val supportsDocumentStart =
+                            WebViewFeature.isFeatureSupported(WebViewFeature.DOCUMENT_START_SCRIPT)
 
-                            override fun doUpdateVisitedHistory(view: WebView?, url: String?, isReload: Boolean) {
-                                if (isReload) return
-                                val finalUrl = url ?: view?.url ?: return
-                                val title = view?.title ?: finalUrl
-                                val back = view?.canGoBack() ?: false
-                                val fwd = view?.canGoForward() ?: false
-                                onPageChanged(finalUrl, title, back, fwd)
+                        // Layer 0: BrowserWebViewClient handles page lifecycle + shouldInterceptRequest
+                        webViewClient = if (supportsDocumentStart) {
+                            BrowserWebViewClient(
+                                onLoadingStarted = { onLoadingChanged(true) },
+                                onLoadingFinished = { onLoadingChanged(false) },
+                                onPageChanged = { url, title, canBack, canFwd ->
+                                    onPageChanged(url, title, canBack, canFwd)
+                                },
+                                onVideoDetected = { url -> viewModel.onVideoDetected(url) }
+                            )
+                        } else {
+                            // Fallback: inject JS via evaluateJavascript in onPageFinished
+                            // (races with page JS, but static <video> tags are still detected)
+                            object : BrowserWebViewClient(
+                                onLoadingStarted = { onLoadingChanged(true) },
+                                onLoadingFinished = { onLoadingChanged(false) },
+                                onPageChanged = { url, title, canBack, canFwd ->
+                                    onPageChanged(url, title, canBack, canFwd)
+                                },
+                                onVideoDetected = { url -> viewModel.onVideoDetected(url) }
+                            ) {
+                                override fun onPageFinished(view: WebView?, url: String?) {
+                                    super.onPageFinished(view, url)
+                                    view?.evaluateJavascript(jsScript, null)
+                                }
                             }
+                        }
 
-                            // TODO(05-02): video detection via shouldInterceptRequest
+                        // Layer 1: addDocumentStartJavaScript injects before any page JS runs
+                        if (supportsDocumentStart) {
+                            WebViewCompat.addDocumentStartJavaScript(this, jsScript, setOf("*"))
+                        }
+
+                        // Layer 2: JS->Kotlin bridge — receives postMessage from video_detector.js
+                        if (WebViewFeature.isFeatureSupported(WebViewFeature.WEB_MESSAGE_LISTENER)) {
+                            WebViewCompat.addWebMessageListener(
+                                this, "AirCastBridge", setOf("*")
+                            ) { _, message, _, _, _ ->
+                                message.data?.let { url ->
+                                    // addWebMessageListener fires on the main thread — safe to call directly
+                                    viewModel.onVideoDetected(url)
+                                }
+                            }
+                        } else {
+                            // Fallback: addJavascriptInterface — works on all API levels
+                            // @JavascriptInterface methods are called on a background thread,
+                            // so we post to main thread via Handler.
+                            addJavascriptInterface(
+                                object : Any() {
+                                    @android.webkit.JavascriptInterface
+                                    fun postMessage(url: String) {
+                                        android.os.Handler(android.os.Looper.getMainLooper()).post {
+                                            viewModel.onVideoDetected(url)
+                                        }
+                                    }
+                                },
+                                "AirCastBridge"
+                            )
                         }
 
                         webChromeClient = object : WebChromeClient() {
@@ -264,9 +308,6 @@ fun BrowserScreen(
                                 onPageChanged(url, title ?: url, back, fwd)
                             }
                         }
-
-                        // TODO(05-02): addDocumentStartJavaScript for video detection
-                        // TODO(05-02): addWebMessageListener "AirCastBridge"
 
                         webViewRef = this
                         loadUrl("https://www.google.com")
