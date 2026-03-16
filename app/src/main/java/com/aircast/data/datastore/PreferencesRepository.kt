@@ -24,6 +24,11 @@ class PreferencesRepository @Inject constructor(
         val SELECTED_DEVICE_ADDRESS_KEY = stringPreferencesKey("selected_device_address")
         val SELECTED_DEVICE_NAME_KEY = stringPreferencesKey("selected_device_name")
 
+        // Subtitle auto settings
+        val SUBTITLE_LANGUAGE_KEY = stringPreferencesKey("subtitle_language")
+        // Domain offsets stored as "domain=offsetMs" pairs in a single string
+        val SUBTITLE_DOMAIN_OFFSETS_KEY = stringPreferencesKey("subtitle_domain_offsets")
+
         // Subtitle style keys
         val SUBTITLE_FONT_SIZE_KEY = intPreferencesKey("subtitle_font_size")
         val SUBTITLE_COLOR_KEY = stringPreferencesKey("subtitle_color")
@@ -90,6 +95,41 @@ class PreferencesRepository @Inject constructor(
             positionY = prefs[SUBTITLE_POSITION_Y_KEY] ?: 0.10f
         )
     }
+
+    // ── Subtitle language ──────────────────────────────────────────────────
+
+    suspend fun getSubtitleLanguage(): String? =
+        dataStore.data.map { it[SUBTITLE_LANGUAGE_KEY] }.first()
+
+    suspend fun setSubtitleLanguage(lang: String) {
+        dataStore.edit { it[SUBTITLE_LANGUAGE_KEY] = lang }
+    }
+
+    // ── Per-domain subtitle offsets ──────────────────────────────────────
+
+    suspend fun getDomainSubtitleOffset(domain: String): Long {
+        val raw = dataStore.data.map { it[SUBTITLE_DOMAIN_OFFSETS_KEY] ?: "" }.first()
+        return parseOffsets(raw)[domain] ?: 0L
+    }
+
+    suspend fun setDomainSubtitleOffset(domain: String, offsetMs: Long) {
+        dataStore.edit { prefs ->
+            val raw = prefs[SUBTITLE_DOMAIN_OFFSETS_KEY] ?: ""
+            val map = parseOffsets(raw).toMutableMap()
+            if (offsetMs == 0L) map.remove(domain) else map[domain] = offsetMs
+            prefs[SUBTITLE_DOMAIN_OFFSETS_KEY] = map.entries.joinToString(";") { "${it.key}=${it.value}" }
+        }
+    }
+
+    private fun parseOffsets(raw: String): Map<String, Long> {
+        if (raw.isBlank()) return emptyMap()
+        return raw.split(";").mapNotNull { entry ->
+            val parts = entry.split("=", limit = 2)
+            if (parts.size == 2) parts[0] to (parts[1].toLongOrNull() ?: 0L) else null
+        }.toMap()
+    }
+
+    // ── Subtitle style ──────────────────────────────────────────────────
 
     suspend fun setSubtitleStyle(style: SubtitleStyle) {
         dataStore.edit { prefs ->

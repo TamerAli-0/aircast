@@ -48,6 +48,7 @@ fun SubtitlePanel(
     onDismiss: () -> Unit,
     getPositionMs: () -> Long,
     isDlnaSession: Boolean,
+    pageUrl: String = "",
     viewModel: SubtitleViewModel = hiltViewModel()
 ) {
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
@@ -174,6 +175,16 @@ fun SubtitlePanel(
                     Spacer(Modifier.weight(1f))
                     TextButton(onClick = { viewModel.adjustSyncOffset(100) }) { Text("+100ms") }
                     TextButton(onClick = { viewModel.adjustSyncOffset(500) }) { Text("+500ms") }
+                }
+
+                // Save offset for this domain so it auto-applies next time
+                if (pageUrl.isNotBlank()) {
+                    TextButton(
+                        onClick = { viewModel.saveDomainOffset(pageUrl) },
+                        modifier = Modifier.align(Alignment.End)
+                    ) {
+                        Text("Remember offset for this site", style = MaterialTheme.typography.labelSmall)
+                    }
                 }
 
                 Spacer(Modifier.height(12.dp))

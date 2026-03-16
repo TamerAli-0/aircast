@@ -62,6 +62,7 @@ import coil3.request.ImageRequest
 import com.aircast.domain.model.CastProtocol
 import com.aircast.ui.navigation.RemoteRoute
 import com.aircast.ui.subtitles.SubtitlePanel
+import com.aircast.ui.subtitles.SubtitleViewModel
 import androidx.palette.graphics.Palette
 import dev.chrisbanes.haze.HazeState
 import dev.chrisbanes.haze.HazeTint
@@ -78,6 +79,17 @@ fun CastControlScreen(
     val resumeEntry by viewModel.resumeEntry.collectAsStateWithLifecycle()
     val sleepRemaining by viewModel.sleepTimerRemaining.collectAsStateWithLifecycle()
     val selectedDevice by viewModel.selectedDevice.collectAsStateWithLifecycle()
+    val autoLoadedCues by viewModel.autoLoadedCues.collectAsStateWithLifecycle()
+
+    // Auto-load subtitles when they become available from AutoSubtitleManager
+    val subtitleViewModel: SubtitleViewModel = hiltViewModel()
+    LaunchedEffect(autoLoadedCues) {
+        val result = autoLoadedCues ?: return@LaunchedEffect
+        val player = viewModel.player.value
+        subtitleViewModel.loadAutoResult(result) {
+            player?.currentPosition ?: 0L
+        }
+    }
 
     // Seek bar slider position — local state so dragging feels responsive.
     // Syncs from uiState.positionMs while not being dragged.
@@ -238,6 +250,17 @@ fun CastControlScreen(
                             maxLines = 1,
                             overflow = TextOverflow.Ellipsis
                         )
+                        // Auto-subtitle status indicator
+                        uiState.autoSubtitleStatus?.let { status ->
+                            Text(
+                                text = status,
+                                style = MaterialTheme.typography.labelSmall,
+                                color = Color(0xFF1DB954).copy(alpha = 0.8f),
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis
+                            )
+                        }
+
                         // Sleep timer button — cancels if running, shows menu if not
                         Box {
                             IconButton(onClick = {
@@ -484,7 +507,8 @@ fun CastControlScreen(
         SubtitlePanel(
             onDismiss = { showSubtitlePanel = false },
             getPositionMs = { player?.currentPosition ?: 0L },
-            isDlnaSession = selectedDevice?.protocol == CastProtocol.DLNA
+            isDlnaSession = selectedDevice?.protocol == CastProtocol.DLNA,
+            pageUrl = uiState.pageTitle
         )
     }
 }

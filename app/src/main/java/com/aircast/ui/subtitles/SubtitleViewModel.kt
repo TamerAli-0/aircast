@@ -12,6 +12,7 @@ import com.aircast.subtitle.SubtitleRepository
 import com.aircast.subtitle.SubtitleSearchResult
 import com.aircast.subtitle.SubtitleSyncEngine
 import com.aircast.cast.CastRepository
+import com.aircast.subtitle.AutoSubtitleManager
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.FlowPreview
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -38,7 +39,8 @@ class SubtitleViewModel @Inject constructor(
     private val subtitleRepository: SubtitleRepository,
     private val subtitleChannel: SubtitleChannel,
     private val preferencesRepository: PreferencesRepository,
-    private val castRepository: CastRepository
+    private val castRepository: CastRepository,
+    private val autoSubtitleManager: AutoSubtitleManager
 ) : ViewModel() {
 
     private val _uiState = MutableStateFlow(SubtitleUiState())
@@ -126,6 +128,37 @@ class SubtitleViewModel @Inject constructor(
     fun adjustSyncOffset(deltaMs: Long) {
         syncEngine?.adjustOffset(deltaMs)
         _uiState.value = _uiState.value.copy(offsetMs = syncEngine?.offsetMs ?: 0L)
+    }
+
+    /**
+     * Load auto-found subtitles from AutoSubtitleManager result.
+     * Called by CastControlScreen when auto-loaded cues become available.
+     */
+    fun loadAutoResult(
+        result: AutoSubtitleManager.AutoResult,
+        getPositionMs: () -> Long
+    ) {
+        startSyncEngine(result.cues, getPositionMs)
+        syncEngine?.let {
+            // Apply saved per-domain offset
+            if (result.offsetMs != 0L) {
+                it.adjustOffset(result.offsetMs)
+            }
+        }
+        _uiState.value = _uiState.value.copy(
+            hasSubtitles = true,
+            offsetMs = result.offsetMs
+        )
+    }
+
+    /**
+     * Save the current sync offset for this domain so it auto-applies next time.
+     */
+    fun saveDomainOffset(pageUrl: String) {
+        val offset = syncEngine?.offsetMs ?: return
+        viewModelScope.launch {
+            autoSubtitleManager.saveDomainOffset(pageUrl, offset)
+        }
     }
 
     fun updateStyle(style: SubtitleStyle) {

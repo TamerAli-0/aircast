@@ -26,6 +26,7 @@ import androidx.compose.material.icons.filled.Info
 import androidx.compose.material.icons.filled.Palette
 import androidx.compose.material.icons.filled.Person
 import androidx.compose.material.icons.filled.Stars
+import androidx.compose.material.icons.filled.Subtitles
 import androidx.compose.material.icons.filled.WorkspacePremium
 import androidx.compose.material3.Button
 import androidx.compose.material3.FilledTonalButton
@@ -426,6 +427,78 @@ fun SettingsScreen() {
                                     },
                                     colors = ListItemDefaults.colors(containerColor = Color.Transparent)
                                 )
+                            }
+                        }
+                    }
+                }
+
+                // Subtitles section
+                item {
+                    Spacer(modifier = Modifier.height(8.dp))
+                    Text(
+                        text = "Subtitles",
+                        style = MaterialTheme.typography.labelLarge,
+                        color = MaterialTheme.colorScheme.primary,
+                        modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp)
+                    )
+                }
+
+                item {
+                    val subtitleLang by viewModel.subtitleLanguage.collectAsStateWithLifecycle()
+                    val languages = listOf(
+                        "en" to "English",
+                        "ar" to "Arabic",
+                        "tr" to "Turkish",
+                        "fr" to "French",
+                        "de" to "German",
+                        "es" to "Spanish",
+                        "pt" to "Portuguese",
+                        "it" to "Italian",
+                        "nl" to "Dutch",
+                        "ru" to "Russian",
+                        "ja" to "Japanese",
+                        "ko" to "Korean",
+                        "zh" to "Chinese"
+                    )
+                    var expanded by remember { mutableStateOf(false) }
+                    GlassCard(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(horizontal = 16.dp, vertical = 4.dp)
+                    ) {
+                        ListItem(
+                            headlineContent = { Text("Auto-subtitle language") },
+                            supportingContent = {
+                                Text(languages.find { it.first == subtitleLang }?.second ?: subtitleLang)
+                            },
+                            leadingContent = {
+                                Icon(
+                                    Icons.Default.Subtitles,
+                                    contentDescription = null,
+                                    tint = MaterialTheme.colorScheme.primary
+                                )
+                            },
+                            colors = ListItemDefaults.colors(containerColor = Color.Transparent),
+                            modifier = Modifier.clickable { expanded = !expanded }
+                        )
+                        androidx.compose.animation.AnimatedVisibility(visible = expanded) {
+                            Column(modifier = Modifier.padding(horizontal = 16.dp, vertical = 4.dp)) {
+                                languages.forEach { (code, name) ->
+                                    ListItem(
+                                        headlineContent = { Text(name) },
+                                        trailingContent = {
+                                            if (code == subtitleLang) {
+                                                Icon(Icons.Default.Check, contentDescription = "Selected",
+                                                    tint = MaterialTheme.colorScheme.primary)
+                                            }
+                                        },
+                                        colors = ListItemDefaults.colors(containerColor = Color.Transparent),
+                                        modifier = Modifier.clickable {
+                                            viewModel.setSubtitleLanguage(code)
+                                            expanded = false
+                                        }
+                                    )
+                                }
                             }
                         }
                     }

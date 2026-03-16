@@ -377,7 +377,7 @@ fun BrowserScreen(
                         if (uiState.detectedVideoUrls.size == 1) {
                             val videoUrl = uiState.detectedVideoUrls.first()
                             val title = uiState.currentTitle.ifBlank { videoUrl }
-                            castViewModel.castUrl(videoUrl, title)
+                            castViewModel.castUrl(videoUrl, title, uiState.currentTitle)
                             navController?.navigate(com.aircast.ui.navigation.CastControlRoute)
                         } else {
                             showVideoPickerSheet = true
@@ -440,7 +440,7 @@ fun BrowserScreen(
                         modifier = Modifier.clickable {
                             showVideoPickerSheet = false
                             val title = uiState.currentTitle.ifBlank { videoUrl }
-                            castViewModel.castUrl(videoUrl, title)
+                            castViewModel.castUrl(videoUrl, title, uiState.currentTitle)
                             navController?.navigate(com.aircast.ui.navigation.CastControlRoute)
                         }
                     )

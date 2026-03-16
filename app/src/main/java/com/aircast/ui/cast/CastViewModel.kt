@@ -23,6 +23,7 @@ import com.aircast.domain.model.HistoryEntry
 import com.aircast.queue.QueueManager
 import com.aircast.queue.QueueRepository
 import com.aircast.queue.SleepTimerManager
+import com.aircast.subtitle.AutoSubtitleManager
 import com.google.common.util.concurrent.ListenableFuture
 import dagger.hilt.android.lifecycle.HiltViewModel
 import dagger.hilt.android.qualifiers.ApplicationContext
@@ -39,12 +40,14 @@ data class CastUiState(
     val isPaused: Boolean = false,
     val currentTitle: String = "",
     val currentUrl: String = "",
+    val pageTitle: String = "",
     val artworkUrl: String = "",
     val positionMs: Long = 0L,
     val durationMs: Long = 0L,
     val isSessionActive: Boolean = false,
     val volumeLevel: Float = 0.5f,
-    val error: String? = null
+    val error: String? = null,
+    val autoSubtitleStatus: String? = null // "Loading...", "Loaded: file.srt", null
 )
 
 @HiltViewModel
@@ -58,7 +61,8 @@ class CastViewModel @Inject constructor(
     private val sleepTimerManager: SleepTimerManager,
     private val queueManager: QueueManager,
     private val queueRepository: QueueRepository,
-    private val prefsRepository: com.aircast.data.datastore.PreferencesRepository
+    private val prefsRepository: com.aircast.data.datastore.PreferencesRepository,
+    private val autoSubtitleManager: AutoSubtitleManager
 ) : ViewModel() {
 
     /** True if Play Services (Cast SDK) is available on this device. */
@@ -204,7 +208,7 @@ class CastViewModel @Inject constructor(
      * user tapped cast before MediaController finished building — silently no-ops.
      * The UX flow (device picker → cast button) makes a premature call unlikely.
      */
-    fun castUrl(url: String, title: String) {
+    fun castUrl(url: String, title: String, pageTitle: String = title) {
         val device = _selectedDevice.value
 
         // Record or resume history
@@ -273,9 +277,37 @@ class CastViewModel @Inject constructor(
         _uiState.value = _uiState.value.copy(
             currentUrl = url,
             currentTitle = title,
+            pageTitle = pageTitle,
             error = null
         )
+
+        // Auto-subtitle: search and load in background — never blocks casting
+        triggerAutoSubtitles(pageTitle, url)
     }
+
+    private fun triggerAutoSubtitles(pageTitle: String, videoUrl: String) {
+        viewModelScope.launch {
+            _uiState.value = _uiState.value.copy(autoSubtitleStatus = "Finding subtitles...")
+            // Wait a moment for duration to become available
+            delay(3_000)
+            val durationMs = _uiState.value.durationMs
+            val result = autoSubtitleManager.findAndLoad(pageTitle, videoUrl, durationMs)
+            if (result != null) {
+                _uiState.value = _uiState.value.copy(
+                    autoSubtitleStatus = "Subtitles: ${result.fileName}"
+                )
+                // The SubtitleViewModel will pick up the cues via a shared state
+                // For now, store them so SubtitlePanel can access
+                _autoLoadedCues.value = result
+            } else {
+                _uiState.value = _uiState.value.copy(autoSubtitleStatus = null)
+            }
+        }
+    }
+
+    /** Auto-loaded subtitle cues — consumed by SubtitleViewModel */
+    private val _autoLoadedCues = MutableStateFlow<com.aircast.subtitle.AutoSubtitleManager.AutoResult?>(null)
+    val autoLoadedCues: StateFlow<com.aircast.subtitle.AutoSubtitleManager.AutoResult?> = _autoLoadedCues.asStateFlow()
 
     /** Seek relative to current position. Negative offsetMs seeks backward. */
     fun seekRelative(offsetMs: Long) {

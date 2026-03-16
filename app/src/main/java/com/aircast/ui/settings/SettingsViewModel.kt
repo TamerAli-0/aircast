@@ -79,4 +79,19 @@ class SettingsViewModel @Inject constructor(
     fun clearSignInError() {
         _signInError.value = null
     }
+
+    // Subtitle language
+    private val _subtitleLanguage = MutableStateFlow("en")
+    val subtitleLanguage: StateFlow<String> = _subtitleLanguage.asStateFlow()
+
+    init {
+        viewModelScope.launch {
+            _subtitleLanguage.value = prefs.getSubtitleLanguage() ?: "en"
+        }
+    }
+
+    fun setSubtitleLanguage(lang: String) {
+        _subtitleLanguage.value = lang
+        viewModelScope.launch { prefs.setSubtitleLanguage(lang) }
+    }
 }
