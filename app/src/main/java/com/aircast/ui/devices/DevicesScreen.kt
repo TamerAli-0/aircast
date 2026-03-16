@@ -50,6 +50,7 @@ import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.aircast.data.discovery.ScanState
 import com.aircast.domain.model.CastDevice
+import com.aircast.domain.model.CastProtocol
 import com.aircast.ui.theme.LocalHazeState
 import dev.chrisbanes.haze.HazeTint
 import dev.chrisbanes.haze.hazeEffect
@@ -316,6 +317,15 @@ private fun DeviceCard(
                         style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.5f)
                     )
+                    if (device.protocol == CastProtocol.DLNA &&
+                        device.name.contains("samsung", ignoreCase = true)) {
+                        Text(
+                            text = "Samsung 2019+ TVs may not support DLNA. Use Chromecast instead.",
+                            style = MaterialTheme.typography.labelSmall,
+                            color = MaterialTheme.colorScheme.error.copy(alpha = 0.85f),
+                            modifier = Modifier.padding(top = 4.dp)
+                        )
+                    }
                 }
             }
             Icon(
