@@ -8,6 +8,7 @@ import android.os.Build
 import android.provider.Settings
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts.RequestMultiplePermissions
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
@@ -171,14 +172,16 @@ private fun MediaFileCard(
     isVideo: Boolean,
     onCast: () -> Unit
 ) {
-    Card(modifier = Modifier.fillMaxWidth()) {
+    Card(
+        onClick = onCast,
+        modifier = Modifier.fillMaxWidth()
+    ) {
         Row(
-            modifier          = Modifier.padding(12.dp),
+            modifier = Modifier.padding(8.dp),
             verticalAlignment = Alignment.CenterVertically
         ) {
-            // Thumbnail — video uses VideoFrameDecoder, audio uses content URI (album art)
-            val thumbShape = androidx.compose.foundation.shape.RoundedCornerShape(6.dp)
-            val thumbMod = if (isVideo) Modifier.size(56.dp, 40.dp) else Modifier.size(40.dp)
+            // Thumbnail — bigger for visibility
+            val thumbShape = androidx.compose.foundation.shape.RoundedCornerShape(8.dp)
             val context = LocalContext.current
             var thumbFailed by remember { mutableStateOf(false) }
             if (!thumbFailed) {
@@ -186,48 +189,50 @@ private fun MediaFileCard(
                     ImageRequest.Builder(context)
                         .data(item.contentUri)
                         .decoderFactory(VideoFrameDecoder.Factory())
-                        .size(112, 80)
+                        .size(240, 160)
                         .build()
                 } else {
-                    // Audio — use album art URI
                     item.albumArtUri ?: item.contentUri
                 }
                 AsyncImage(
                     model = model,
                     contentDescription = item.displayName,
                     contentScale = ContentScale.Crop,
-                    modifier = thumbMod.clip(thumbShape),
+                    modifier = (if (isVideo) Modifier.size(100.dp, 64.dp) else Modifier.size(56.dp))
+                        .clip(thumbShape),
                     onError = { thumbFailed = true }
                 )
             } else {
-                Icon(
-                    imageVector = if (isVideo) Icons.Default.Movie else Icons.Default.MusicNote,
-                    contentDescription = null,
-                    tint = MaterialTheme.colorScheme.primary.copy(alpha = 0.5f),
-                    modifier = Modifier.size(40.dp)
-                )
+                Box(
+                    modifier = (if (isVideo) Modifier.size(100.dp, 64.dp) else Modifier.size(56.dp))
+                        .clip(thumbShape)
+                        .background(MaterialTheme.colorScheme.surfaceVariant),
+                    contentAlignment = Alignment.Center
+                ) {
+                    Icon(
+                        imageVector = if (isVideo) Icons.Default.Movie else Icons.Default.MusicNote,
+                        contentDescription = null,
+                        tint = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.5f),
+                        modifier = Modifier.size(24.dp)
+                    )
+                }
             }
 
             Spacer(Modifier.width(12.dp))
 
             Column(modifier = Modifier.weight(1f)) {
                 Text(
-                    text     = item.displayName,
-                    style    = MaterialTheme.typography.bodyMedium,
-                    maxLines = 1,
+                    text = item.displayName,
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = MaterialTheme.colorScheme.onSurface,
+                    maxLines = 2,
                     overflow = TextOverflow.Ellipsis
                 )
+                Spacer(Modifier.height(4.dp))
                 Text(
-                    text  = "${formatMs(item.durationMs)}  ·  ${formatBytes(item.sizeBytes)}",
+                    text = "${formatMs(item.durationMs)}  ·  ${formatBytes(item.sizeBytes)}",
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.6f)
-                )
-            }
-
-            IconButton(onClick = onCast) {
-                Icon(
-                    imageVector        = Icons.Default.Cast,
-                    contentDescription = "Cast ${item.displayName}"
                 )
             }
         }

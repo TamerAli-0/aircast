@@ -67,6 +67,8 @@ class DevicesViewModel @Inject constructor(
     val manualIpError: StateFlow<String?> = _manualIpError.asStateFlow()
 
     init {
+        // Clear stale device selection from last session — user must explicitly connect
+        viewModelScope.launch { prefsRepository.clearSelectedDevice() }
         scan()
         // Prune stale devices every 60 seconds
         viewModelScope.launch {

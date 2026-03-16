@@ -282,7 +282,8 @@ fun AppNavGraph(navController: NavHostController) {
     if (showPlayerSheet && hasActiveSession) {
         ModalBottomSheet(
             onDismissRequest = { showPlayerSheet = false },
-            sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = false)
+            sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = false),
+            containerColor = navBarSurfaceColor
         ) {
             Column(
                 modifier = Modifier
@@ -295,6 +296,7 @@ fun AppNavGraph(navController: NavHostController) {
                 Text(
                     castUiState.currentTitle.ifBlank { "Now Casting" },
                     style = MaterialTheme.typography.titleMedium,
+                    color = MaterialTheme.colorScheme.onSurface,
                     maxLines = 2, overflow = TextOverflow.Ellipsis
                 )
                 selectedDevice?.let {
@@ -381,7 +383,7 @@ fun AppNavGraph(navController: NavHostController) {
 
     // ---- Connection info sheet ----
     if (showConnectionSheet) {
-        ModalBottomSheet(onDismissRequest = { showConnectionSheet = false }) {
+        ModalBottomSheet(onDismissRequest = { showConnectionSheet = false }, containerColor = navBarSurfaceColor) {
             Column(
                 modifier = Modifier
                     .fillMaxWidth()

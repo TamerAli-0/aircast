@@ -119,7 +119,31 @@ class CastViewModel @Inject constructor(
             kotlinx.coroutines.withContext(Dispatchers.Main) {
                 if (reachable) {
                     _selectedDevice.value = device
-                    _uiState.value = _uiState.value.copy(error = null)
+                    // For Chromecast devices, establish Cast session via MediaRouter
+                    if (device.protocol == CastProtocol.CHROMECAST) {
+                        val routeSelected = castSessionManager.connectToDevice(device.ipAddress, device.name)
+                        Log.wtf(TAG, "selectDevice: Chromecast route selected=$routeSelected")
+                        if (routeSelected) {
+                            _uiState.value = _uiState.value.copy(error = "Connecting to ${device.name}...")
+                            // Wait for session to actually start, then update UI
+                            viewModelScope.launch {
+                                for (i in 1..15) { // 15 seconds max wait
+                                    delay(1_000)
+                                    if (castSessionManager.isConnected.value) {
+                                        val friendlyName = castSessionManager.connectedDeviceName.value ?: device.name
+                                        Log.wtf(TAG, "selectDevice: Cast session confirmed! TV: $friendlyName")
+                                        _selectedDevice.value = device.copy(name = friendlyName)
+                                        _uiState.value = _uiState.value.copy(error = null)
+                                        return@launch
+                                    }
+                                }
+                                // Timeout
+                                _uiState.value = _uiState.value.copy(error = "Connection timed out")
+                            }
+                        }
+                    } else {
+                        _uiState.value = _uiState.value.copy(error = null)
+                    }
                     Log.wtf(TAG, "selectDevice: connected to ${device.name}")
                 } else {
                     _selectedDevice.value = null
@@ -162,8 +186,22 @@ class CastViewModel @Inject constructor(
         if (castAvailable) {
             connectToService()
         }
-        // Don't auto-restore saved device — user must explicitly select from Devices tab
-        // Old code restored with port=0 and wrong protocol, causing fake "connected" state
+        // Observe Cast session state — update UI when session starts/ends
+        viewModelScope.launch {
+            castSessionManager.isConnected.collect { connected ->
+                val deviceName = castSessionManager.connectedDeviceName.value
+                if (connected && deviceName != null) {
+                    Log.wtf(TAG, "Cast session CONNECTED: $deviceName")
+                    _uiState.value = _uiState.value.copy(error = null)
+                    // Update selected device name to friendly name from Cast session
+                    _selectedDevice.value?.let { dev ->
+                        _selectedDevice.value = dev.copy(name = deviceName)
+                    }
+                } else if (!connected && _uiState.value.error?.startsWith("Connecting") == true) {
+                    _uiState.value = _uiState.value.copy(error = "Connection failed")
+                }
+            }
+        }
     }
 
     private fun connectToService() {

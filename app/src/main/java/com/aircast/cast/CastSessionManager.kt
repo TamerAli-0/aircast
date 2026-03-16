@@ -68,6 +68,9 @@ class CastSessionManager @Inject constructor(
         override fun onSessionSuspended(session: CastSession, reason: Int) {}
     }
 
+    private var mediaRouter: androidx.mediarouter.media.MediaRouter? = null
+    private var routeSelector: androidx.mediarouter.media.MediaRouteSelector? = null
+
     fun initialize() {
         if (!castRepository.castAvailable) {
             Log.wtf(TAG, "initialize: Cast SDK not available, skipping")
@@ -76,6 +79,18 @@ class CastSessionManager @Inject constructor(
         try {
             castContext = CastContext.getSharedInstance(context)
             castContext?.sessionManager?.addSessionManagerListener(sessionListener, CastSession::class.java)
+
+            // Set up MediaRouter for route selection
+            mediaRouter = androidx.mediarouter.media.MediaRouter.getInstance(context)
+            routeSelector = androidx.mediarouter.media.MediaRouteSelector.Builder()
+                .addControlCategory(
+                    com.google.android.gms.cast.CastMediaControlIntent.categoryForCast(
+                        com.google.android.gms.cast.CastMediaControlIntent.DEFAULT_MEDIA_RECEIVER_APPLICATION_ID
+                    )
+                )
+                .addControlCategory(androidx.mediarouter.media.MediaControlIntent.CATEGORY_REMOTE_PLAYBACK)
+                .build()
+
             val current = castContext?.sessionManager?.currentCastSession
             _isConnected.value = current?.isConnected == true
             _connectedDeviceName.value = current?.castDevice?.friendlyName
@@ -83,6 +98,50 @@ class CastSessionManager @Inject constructor(
         } catch (e: Exception) {
             Log.wtf(TAG, "initialize: FAILED — ${e.message}")
         }
+    }
+
+    /**
+     * Connect to a Chromecast device by selecting its MediaRouter route.
+     * This triggers the Cast SDK to establish a session automatically.
+     */
+    fun connectToDevice(deviceIp: String, deviceName: String): Boolean {
+        val router = mediaRouter ?: run {
+            Log.wtf(TAG, "connectToDevice: MediaRouter not initialized")
+            return false
+        }
+        val selector = routeSelector ?: return false
+
+        // Find the route matching this device's IP/name
+        val route = router.routes.firstOrNull { route ->
+            !route.isDefault && !route.isBluetooth &&
+            route.matchesSelector(selector) &&
+            (route.name.contains(deviceName.split("-").firstOrNull() ?: "", ignoreCase = true) ||
+             route.description?.contains(deviceIp) == true)
+        }
+
+        if (route != null) {
+            Log.wtf(TAG, "connectToDevice: selecting route '${route.name}' for $deviceName")
+            route.select()
+            return true
+        } else {
+            // Try matching by listing all available routes
+            val allRoutes = router.routes.filter { !it.isDefault && !it.isBluetooth && it.matchesSelector(selector) }
+            Log.wtf(TAG, "connectToDevice: no route matched for $deviceName ($deviceIp). Available: ${allRoutes.map { it.name }}")
+            // If only one Chromecast route, select it
+            if (allRoutes.size == 1) {
+                Log.wtf(TAG, "connectToDevice: only one route available, selecting '${allRoutes[0].name}'")
+                allRoutes[0].select()
+                return true
+            }
+            return false
+        }
+    }
+
+    fun disconnect() {
+        Log.wtf(TAG, "disconnect")
+        castContext?.sessionManager?.endCurrentSession(true)
+        _isConnected.value = false
+        _connectedDeviceName.value = null
     }
 
     /**

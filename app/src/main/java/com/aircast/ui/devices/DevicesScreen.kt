@@ -16,6 +16,7 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Add
+import androidx.compose.material.icons.filled.Speaker
 import androidx.compose.material.icons.filled.Tv
 import androidx.compose.material.icons.filled.Wifi
 import androidx.compose.material.icons.filled.WifiOff
@@ -126,24 +127,30 @@ fun DevicesScreen(
                         modifier = Modifier.fillMaxSize(),
                         contentAlignment = Alignment.Center
                     ) {
+                        val isSpeakerTab = typeFilter == DeviceTypeFilter.SPEAKERS
                         Column(
                             horizontalAlignment = Alignment.CenterHorizontally,
                             verticalArrangement = Arrangement.spacedBy(12.dp)
                         ) {
                             Icon(
-                                imageVector = Icons.Default.Tv,
+                                imageVector = if (isSpeakerTab) Icons.Default.Speaker else Icons.Default.Tv,
                                 contentDescription = null,
                                 modifier = Modifier.size(72.dp),
                                 tint = MaterialTheme.colorScheme.primary.copy(alpha = 0.4f)
                             )
                             Text(
-                                text = if (scanState == ScanState.FAILED) "Scan failed" else "No devices found",
+                                text = if (scanState == ScanState.FAILED) "Scan failed"
+                                       else if (isSpeakerTab) "No speakers found"
+                                       else "No devices found",
                                 style = MaterialTheme.typography.titleMedium,
                                 color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.6f),
                                 textAlign = TextAlign.Center
                             )
                             Text(
-                                text = "Make sure your TV and phone are on\nthe same Wi-Fi network",
+                                text = if (isSpeakerTab)
+                                    "Make sure your speaker and phone are on\nthe same Wi-Fi network"
+                                else
+                                    "Make sure your TV and phone are on\nthe same Wi-Fi network",
                                 style = MaterialTheme.typography.bodySmall,
                                 color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.4f),
                                 textAlign = TextAlign.Center
