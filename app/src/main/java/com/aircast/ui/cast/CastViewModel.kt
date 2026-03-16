@@ -372,10 +372,13 @@ class CastViewModel @Inject constructor(
     }
 
     /** Poll Chromecast position/duration via CastSessionManager */
+    private var chromecastPollingJob: kotlinx.coroutines.Job? = null
+
     private fun startChromecastPolling() {
-        viewModelScope.launch {
+        chromecastPollingJob?.cancel()
+        chromecastPollingJob = viewModelScope.launch {
             while (true) {
-                if (castSessionManager.isConnected.value) {
+                if (castSessionManager.isConnected.value && _uiState.value.currentUrl.isNotEmpty()) {
                     _uiState.value = _uiState.value.copy(
                         positionMs = castSessionManager.getPositionMs(),
                         durationMs = castSessionManager.getDurationMs(),
@@ -383,7 +386,6 @@ class CastViewModel @Inject constructor(
                         isSessionActive = true
                     )
                 } else {
-                    _uiState.value = _uiState.value.copy(isSessionActive = false, isPlaying = false)
                     break
                 }
                 delay(1_000)
@@ -521,6 +523,8 @@ class CastViewModel @Inject constructor(
             viewModelScope.launch { historyDao.updateProgress(url, pos) }
         }
         sleepTimerManager.cancel()
+        chromecastPollingJob?.cancel()
+        chromecastPollingJob = null
         if (castSessionManager.isConnected.value) castSessionManager.stop()
         else activeProtocol().stop()
         _uiState.value = CastUiState()
