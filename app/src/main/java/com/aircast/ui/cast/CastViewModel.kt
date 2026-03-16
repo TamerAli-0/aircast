@@ -54,7 +54,8 @@ class CastViewModel @Inject constructor(
     private val historyDao: HistoryDao,
     private val sleepTimerManager: SleepTimerManager,
     private val queueManager: QueueManager,
-    private val queueRepository: QueueRepository
+    private val queueRepository: QueueRepository,
+    private val prefsRepository: com.aircast.data.datastore.PreferencesRepository
 ) : ViewModel() {
 
     /** True if Play Services (Cast SDK) is available on this device. */
@@ -108,6 +109,24 @@ class CastViewModel @Inject constructor(
     init {
         if (castAvailable) {
             connectToService()
+        }
+        // Restore previously selected device from DataStore on launch
+        viewModelScope.launch {
+            prefsRepository.selectedDeviceId.collect { savedId ->
+                if (savedId != null && _selectedDevice.value == null) {
+                    val address = prefsRepository.getSelectedDeviceAddress()
+                    val name = prefsRepository.getSelectedDeviceName()
+                    if (address != null) {
+                        _selectedDevice.value = CastDevice(
+                            id = savedId,
+                            name = name ?: "Saved Device",
+                            ipAddress = address,
+                            port = 0,
+                            protocol = CastProtocol.DLNA // Default; will be overridden when device is discovered
+                        )
+                    }
+                }
+            }
         }
     }
 
@@ -206,7 +225,10 @@ class CastViewModel @Inject constructor(
                 dlnaProtocol.play(device, url, title)
                 _uiState.value = _uiState.value.copy(
                     currentUrl = url,
-                    currentTitle = title
+                    currentTitle = title,
+                    isSessionActive = dlnaProtocol.isSessionActive.value,
+                    isPlaying = dlnaProtocol.isSessionActive.value,
+                    error = null
                 )
             }
             return
@@ -251,26 +273,40 @@ class CastViewModel @Inject constructor(
     /**
      * 1-second tick keeping positionMs/durationMs fresh and volumeLevel in sync.
      * Called from connectToService() after MediaController is built.
+     * Also polls DLNA state when a DLNA session is active.
      */
     private fun startPositionTick(controller: MediaController) {
         viewModelScope.launch {
             while (true) {
-                if (_uiState.value.isSessionActive) {
+                if (dlnaProtocol.isSessionActive.value) {
+                    // DLNA path — poll position/duration from UPnPCast
+                    try {
+                        val state = com.yinnho.upnpcast.DLNACast.getState()
+                        val progress = com.yinnho.upnpcast.DLNACast.getProgress()
+                        val posMs = progress?.first ?: 0L
+                        val durMs = progress?.second ?: 0L
+                        _uiState.value = _uiState.value.copy(
+                            positionMs = posMs.coerceAtLeast(0L),
+                            durationMs = durMs.coerceAtLeast(0L),
+                            isSessionActive = state.isConnected,
+                            isPlaying = state.isPlaying
+                        )
+                        val dlnaVol = dlnaProtocol.getVolume()
+                        if (dlnaVol != null) {
+                            _uiState.value = _uiState.value.copy(volumeLevel = dlnaVol)
+                        }
+                    } catch (_: Exception) {
+                        // DLNA state poll can fail — continue
+                    }
+                } else if (_uiState.value.isSessionActive) {
+                    // Chromecast path
                     _uiState.value = _uiState.value.copy(
                         positionMs = controller.currentPosition.coerceAtLeast(0L),
                         durationMs = controller.duration.coerceAtLeast(0L)
                     )
-                    // Sync volume from Chromecast
                     val vol = chromecastProtocol.getVolume()
                     if (vol != null) {
                         _uiState.value = _uiState.value.copy(volumeLevel = vol)
-                    }
-                }
-                // Sync volume from DLNA if active
-                if (dlnaProtocol.isSessionActive.value) {
-                    val dlnaVol = dlnaProtocol.getVolume()
-                    if (dlnaVol != null) {
-                        _uiState.value = _uiState.value.copy(volumeLevel = dlnaVol)
                     }
                 }
                 delay(1_000)

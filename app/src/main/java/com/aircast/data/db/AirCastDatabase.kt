@@ -17,9 +17,12 @@ import com.aircast.domain.model.IptvPlaylistEntity
         IptvChannelEntity::class,
         EpgProgramEntity::class
     ],
-    version = 2,
+    version = 3,
     exportSchema = true,
-    autoMigrations = [AutoMigration(from = 1, to = 2)]
+    autoMigrations = [
+        AutoMigration(from = 1, to = 2),
+        AutoMigration(from = 2, to = 3)
+    ]
 )
 abstract class AirCastDatabase : RoomDatabase() {
     abstract fun historyDao(): HistoryDao

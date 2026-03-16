@@ -4,7 +4,10 @@ import androidx.room.Entity
 import androidx.room.PrimaryKey
 import java.util.UUID
 
-@Entity(tableName = "history")
+@Entity(
+    tableName = "history",
+    indices = [androidx.room.Index(value = ["videoUrl"], unique = false)]
+)
 data class HistoryEntry(
     @PrimaryKey val id: String = UUID.randomUUID().toString(),
     val pageUrl: String,

@@ -11,7 +11,7 @@ import com.aircast.domain.model.SubtitleStyle
 import com.aircast.subtitle.SubtitleRepository
 import com.aircast.subtitle.SubtitleSearchResult
 import com.aircast.subtitle.SubtitleSyncEngine
-import com.google.android.gms.cast.framework.CastContext
+import com.aircast.cast.CastRepository
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.FlowPreview
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -37,7 +37,8 @@ data class SubtitleUiState(
 class SubtitleViewModel @Inject constructor(
     private val subtitleRepository: SubtitleRepository,
     private val subtitleChannel: SubtitleChannel,
-    private val preferencesRepository: PreferencesRepository
+    private val preferencesRepository: PreferencesRepository,
+    private val castRepository: CastRepository
 ) : ViewModel() {
 
     private val _uiState = MutableStateFlow(SubtitleUiState())
@@ -134,7 +135,8 @@ class SubtitleViewModel @Inject constructor(
     }
 
     private fun sendStyleToReceiver(style: SubtitleStyle) {
-        val session = CastContext.getSharedInstance()?.sessionManager?.currentCastSession ?: return
+        val session = castRepository.getCastContext()
+            ?.sessionManager?.currentCastSession ?: return
         val msg = subtitleChannel.buildStyleJson(
             fontSize = style.fontSizeSp,
             color = style.colorHex,
@@ -149,7 +151,8 @@ class SubtitleViewModel @Inject constructor(
     }
 
     private fun sendSubtitleText(text: String) {
-        val session = CastContext.getSharedInstance()?.sessionManager?.currentCastSession ?: return
+        val session = castRepository.getCastContext()
+            ?.sessionManager?.currentCastSession ?: return
         val msg = if (text.isEmpty()) subtitleChannel.buildClearJson()
                   else subtitleChannel.buildTextJson(text)
         try {

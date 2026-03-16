@@ -377,7 +377,11 @@ fun SettingsScreen() {
                                     }
                                     Spacer(modifier = Modifier.height(12.dp))
                                     Button(
-                                        onClick = { viewModel.purchasePremium(context as Activity) },
+                                        onClick = {
+                                            val activity = context as? Activity
+                                                ?: (context as? android.content.ContextWrapper)?.baseContext as? Activity
+                                            if (activity != null) viewModel.purchasePremium(activity)
+                                        },
                                         modifier = Modifier.fillMaxWidth()
                                     ) {
                                         Icon(

@@ -31,4 +31,14 @@ interface HistoryDao {
         progressMs: Long,
         ts: Long = System.currentTimeMillis()
     )
+
+    @Query("SELECT * FROM history WHERE pageUrl = :url AND videoUrl = '' LIMIT 1")
+    suspend fun findByPageUrl(url: String): HistoryEntry?
+
+    @Query("UPDATE history SET title = :title, lastWatchedAt = :ts WHERE pageUrl = :url AND videoUrl = ''")
+    suspend fun updatePageVisit(
+        url: String,
+        title: String,
+        ts: Long = System.currentTimeMillis()
+    )
 }

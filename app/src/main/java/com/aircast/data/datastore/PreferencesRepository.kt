@@ -9,6 +9,7 @@ import androidx.datastore.preferences.core.stringPreferencesKey
 import com.aircast.domain.model.SubtitleStyle
 import com.aircast.ui.theme.ThemeVariant
 import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.map
 import javax.inject.Inject
 import javax.inject.Singleton
@@ -56,6 +57,14 @@ class PreferencesRepository @Inject constructor(
     val selectedDeviceName: Flow<String?> = dataStore.data.map { prefs ->
         prefs[SELECTED_DEVICE_NAME_KEY]
     }
+
+    /** One-shot read for device address — used during CastViewModel init */
+    suspend fun getSelectedDeviceAddress(): String? =
+        dataStore.data.map { it[SELECTED_DEVICE_ADDRESS_KEY] }.first()
+
+    /** One-shot read for device name — used during CastViewModel init */
+    suspend fun getSelectedDeviceName(): String? =
+        dataStore.data.map { it[SELECTED_DEVICE_NAME_KEY] }.first()
 
     suspend fun setSelectedDevice(id: String, address: String, name: String) {
         dataStore.edit { prefs ->

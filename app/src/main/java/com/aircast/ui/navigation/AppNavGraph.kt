@@ -73,7 +73,10 @@ fun AppNavGraph(navController: NavHostController) {
             popExitTransition = { fadeOut(animationSpec = tween(180)) }
         ) {
             composable<BrowserRoute> { BrowserScreen(tier = subscriptionTier, navController = navController) }
-            composable<DevicesRoute> { DevicesScreen() }
+            composable<DevicesRoute> {
+                val castViewModel: CastViewModel = hiltViewModel()
+                DevicesScreen(onDeviceSelected = { device -> castViewModel.selectDevice(device) })
+            }
             composable<QueueRoute> { QueueScreen() }
             composable<LibraryRoute> {
                 val castViewModel: CastViewModel = hiltViewModel()

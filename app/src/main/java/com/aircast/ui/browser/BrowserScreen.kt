@@ -102,6 +102,7 @@ fun BrowserScreen(
     }
 
     val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
+    var showVideoPickerSheet by remember { mutableStateOf(false) }
 
     Box(modifier = Modifier.fillMaxSize()) {
         Column(modifier = Modifier.fillMaxSize()) {
@@ -161,11 +162,22 @@ fun BrowserScreen(
                     )
                 }
 
-                // MediaRouteButton for Chromecast device picker
-                if (castAvailable) {
-                    androidx.media3.cast.MediaRouteButton(
-                        modifier = Modifier.size(24.dp)
-                    )
+                // Cast route button — navigates to Devices tab
+                if (castAvailable && navController != null) {
+                    IconButton(onClick = {
+                        navController.navigate(com.aircast.ui.navigation.DevicesRoute) {
+                            popUpTo(com.aircast.ui.navigation.BrowserRoute) { saveState = true }
+                            launchSingleTop = true
+                            restoreState = true
+                        }
+                    }) {
+                        Icon(
+                            imageVector = Icons.Default.Cast,
+                            contentDescription = "Devices",
+                            tint = MaterialTheme.colorScheme.onSurface,
+                            modifier = Modifier.size(24.dp)
+                        )
+                    }
                 }
             }
 
@@ -362,10 +374,14 @@ fun BrowserScreen(
             Box {
                 FloatingActionButton(
                     onClick = {
-                        val videoUrl = uiState.detectedVideoUrls.firstOrNull()
-                            ?: return@FloatingActionButton
-                        val title = uiState.currentTitle.ifBlank { videoUrl }
-                        castViewModel.castUrl(videoUrl, title)
+                        if (uiState.detectedVideoUrls.size == 1) {
+                            val videoUrl = uiState.detectedVideoUrls.first()
+                            val title = uiState.currentTitle.ifBlank { videoUrl }
+                            castViewModel.castUrl(videoUrl, title)
+                            navController?.navigate(com.aircast.ui.navigation.CastControlRoute)
+                        } else {
+                            showVideoPickerSheet = true
+                        }
                     },
                     containerColor = MaterialTheme.colorScheme.primary
                 ) {
@@ -381,6 +397,53 @@ fun BrowserScreen(
                     ) {
                         Text("${uiState.detectedVideoUrls.size}")
                     }
+                }
+            }
+        }
+    }
+
+    // Video picker bottom sheet — shown when multiple videos detected
+    if (showVideoPickerSheet) {
+        ModalBottomSheet(
+            onDismissRequest = { showVideoPickerSheet = false },
+            sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
+        ) {
+            Text(
+                text = "Choose video to cast",
+                style = MaterialTheme.typography.titleMedium,
+                modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp)
+            )
+            LazyColumn(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .navigationBarsPadding()
+            ) {
+                items(uiState.detectedVideoUrls) { videoUrl ->
+                    ListItem(
+                        headlineContent = {
+                            Text(
+                                text = videoUrl.substringAfterLast('/').substringBefore('?')
+                                    .ifBlank { videoUrl },
+                                maxLines = 1,
+                                overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis
+                            )
+                        },
+                        supportingContent = {
+                            Text(
+                                text = videoUrl,
+                                maxLines = 1,
+                                overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis,
+                                style = MaterialTheme.typography.bodySmall,
+                                color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.6f)
+                            )
+                        },
+                        modifier = Modifier.clickable {
+                            showVideoPickerSheet = false
+                            val title = uiState.currentTitle.ifBlank { videoUrl }
+                            castViewModel.castUrl(videoUrl, title)
+                            navController?.navigate(com.aircast.ui.navigation.CastControlRoute)
+                        }
+                    )
                 }
             }
         }

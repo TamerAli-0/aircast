@@ -58,7 +58,8 @@ import dev.chrisbanes.haze.hazeEffect
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun DevicesScreen(
-    viewModel: DevicesViewModel = hiltViewModel()
+    viewModel: DevicesViewModel = hiltViewModel(),
+    onDeviceSelected: (CastDevice?) -> Unit = {}
 ) {
     val devices by viewModel.devices.collectAsStateWithLifecycle()
     val scanState by viewModel.scanState.collectAsStateWithLifecycle()
@@ -174,8 +175,10 @@ fun DevicesScreen(
                             onClick = {
                                 if (device.id == selectedDeviceId) {
                                     viewModel.deselectDevice()
+                                    onDeviceSelected(null)
                                 } else {
                                     viewModel.selectDevice(device)
+                                    onDeviceSelected(device)
                                 }
                             }
                         )
