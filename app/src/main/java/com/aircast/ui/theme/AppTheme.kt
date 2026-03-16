@@ -2,14 +2,6 @@ package com.aircast.ui.theme
 
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.CompositionLocalProvider
-import androidx.compose.runtime.compositionLocalOf
-import androidx.compose.runtime.remember
-import dev.chrisbanes.haze.HazeState
-
-val LocalHazeState = compositionLocalOf<HazeState> {
-    error("No HazeState provided — wrap with AirCastTheme")
-}
 
 @Composable
 fun AirCastTheme(
@@ -22,12 +14,9 @@ fun AirCastTheme(
         ThemeVariant.AMBER_FIRE -> AmberFireColors
         ThemeVariant.NEON_MINT -> NeonMintColors
     }
-    val hazeState = remember { HazeState() }
-    CompositionLocalProvider(LocalHazeState provides hazeState) {
-        MaterialTheme(
-            colorScheme = colorScheme,
-            typography = AirCastTypography,
-            content = content
-        )
-    }
+    MaterialTheme(
+        colorScheme = colorScheme,
+        typography = AirCastTypography,
+        content = content
+    )
 }

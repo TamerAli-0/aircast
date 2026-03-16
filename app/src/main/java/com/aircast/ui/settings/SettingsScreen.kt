@@ -60,11 +60,9 @@ import coil3.compose.AsyncImage
 import com.aircast.billing.SubscriptionTier
 import com.aircast.data.auth.AuthState
 import com.aircast.ui.theme.GlassCard
-import com.aircast.ui.theme.LocalHazeState
 import com.aircast.ui.theme.ThemeVariant
 import com.aircast.ui.theme.displayName
 import com.aircast.ui.theme.primaryColor
-import dev.chrisbanes.haze.hazeSource
 import kotlinx.coroutines.launch
 
 private val allThemeVariants = listOf(
@@ -81,7 +79,6 @@ fun SettingsScreen() {
     val authState by viewModel.authState.collectAsStateWithLifecycle()
     val subscriptionTier by viewModel.subscriptionTier.collectAsStateWithLifecycle()
     val signInError by viewModel.signInError.collectAsStateWithLifecycle()
-    val hazeState = LocalHazeState.current
     val snackbarHostState = remember { SnackbarHostState() }
     val scope = rememberCoroutineScope()
     var themePickerExpanded by remember { mutableStateOf(false) }
@@ -111,9 +108,7 @@ fun SettingsScreen() {
             )
 
             LazyColumn(
-                modifier = Modifier
-                    .fillMaxSize()
-                    .hazeSource(hazeState)
+                modifier = Modifier.fillMaxSize()
             ) {
                 // Appearance section
                 item {

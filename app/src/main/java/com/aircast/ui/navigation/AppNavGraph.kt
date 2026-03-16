@@ -46,17 +46,12 @@ import com.aircast.ui.main.MainViewModel
 import com.aircast.ui.queue.QueueScreen
 import com.aircast.ui.settings.SettingsScreen
 import com.aircast.ui.spotify.SpotifyScreen
-import com.aircast.ui.theme.LocalHazeState
-import dev.chrisbanes.haze.HazeTint
-import dev.chrisbanes.haze.hazeEffect
-import dev.chrisbanes.haze.hazeSource
 
 @Composable
 fun AppNavGraph(navController: NavHostController) {
     val mainViewModel: MainViewModel = hiltViewModel()
     val navBackStackEntry by navController.currentBackStackEntryAsState()
     val currentDestination = navBackStackEntry?.destination
-    val hazeState = LocalHazeState.current
     val navBarSurfaceColor = MaterialTheme.colorScheme.surface
     val navBarPrimaryColor = MaterialTheme.colorScheme.primary
     val subscriptionTier by mainViewModel.subscriptionTier.collectAsStateWithLifecycle()

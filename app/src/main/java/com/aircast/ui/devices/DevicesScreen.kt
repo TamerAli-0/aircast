@@ -16,7 +16,6 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Add
-import androidx.compose.material.icons.filled.Refresh
 import androidx.compose.material.icons.filled.Tv
 import androidx.compose.material.icons.filled.Wifi
 import androidx.compose.material.icons.filled.WifiOff
@@ -28,11 +27,11 @@ import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.FloatingActionButton
 import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.pulltorefresh.PullToRefreshBox
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -42,7 +41,6 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
@@ -51,9 +49,6 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.aircast.data.discovery.ScanState
 import com.aircast.domain.model.CastDevice
 import com.aircast.domain.model.CastProtocol
-import com.aircast.ui.theme.LocalHazeState
-import dev.chrisbanes.haze.HazeTint
-import dev.chrisbanes.haze.hazeEffect
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -92,10 +87,6 @@ fun DevicesScreen(
                 )
                 if (scanState == ScanState.SCANNING) {
                     CircularProgressIndicator(modifier = Modifier.size(24.dp), strokeWidth = 2.dp)
-                } else {
-                    IconButton(onClick = { viewModel.scan() }) {
-                        Icon(Icons.Default.Refresh, contentDescription = "Scan again")
-                    }
                 }
             }
 
@@ -123,65 +114,69 @@ fun DevicesScreen(
                 }
             }
 
-            // Device list or empty state
-            if (devices.isEmpty() && scanState != ScanState.SCANNING) {
-                // Empty state
-                Box(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .weight(1f),
-                    contentAlignment = Alignment.Center
-                ) {
-                    Column(
-                        horizontalAlignment = Alignment.CenterHorizontally,
-                        verticalArrangement = Arrangement.spacedBy(12.dp)
+            // Device list or empty state — wrapped in pull-to-refresh
+            PullToRefreshBox(
+                isRefreshing = scanState == ScanState.SCANNING,
+                onRefresh = { viewModel.scan() },
+                modifier = Modifier.weight(1f)
+            ) {
+                if (devices.isEmpty() && scanState != ScanState.SCANNING) {
+                    // Empty state
+                    Box(
+                        modifier = Modifier.fillMaxSize(),
+                        contentAlignment = Alignment.Center
                     ) {
-                        Icon(
-                            imageVector = Icons.Default.Tv,
-                            contentDescription = null,
-                            modifier = Modifier.size(72.dp),
-                            tint = MaterialTheme.colorScheme.primary.copy(alpha = 0.4f)
-                        )
-                        Text(
-                            text = if (scanState == ScanState.FAILED) "Scan failed" else "No devices found",
-                            style = MaterialTheme.typography.titleMedium,
-                            color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.6f),
-                            textAlign = TextAlign.Center
-                        )
-                        Text(
-                            text = "Make sure your TV and phone are on\nthe same Wi-Fi network",
-                            style = MaterialTheme.typography.bodySmall,
-                            color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.4f),
-                            textAlign = TextAlign.Center
-                        )
-                        OutlinedButton(onClick = { viewModel.scan() }) {
-                            Text("Scan again")
-                        }
-                        TextButton(onClick = { showManualIpSheet = true }) {
-                            Text("Can't find your device? Enter IP manually")
+                        Column(
+                            horizontalAlignment = Alignment.CenterHorizontally,
+                            verticalArrangement = Arrangement.spacedBy(12.dp)
+                        ) {
+                            Icon(
+                                imageVector = Icons.Default.Tv,
+                                contentDescription = null,
+                                modifier = Modifier.size(72.dp),
+                                tint = MaterialTheme.colorScheme.primary.copy(alpha = 0.4f)
+                            )
+                            Text(
+                                text = if (scanState == ScanState.FAILED) "Scan failed" else "No devices found",
+                                style = MaterialTheme.typography.titleMedium,
+                                color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.6f),
+                                textAlign = TextAlign.Center
+                            )
+                            Text(
+                                text = "Make sure your TV and phone are on\nthe same Wi-Fi network",
+                                style = MaterialTheme.typography.bodySmall,
+                                color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.4f),
+                                textAlign = TextAlign.Center
+                            )
+                            OutlinedButton(onClick = { viewModel.scan() }) {
+                                Text("Scan again")
+                            }
+                            TextButton(onClick = { showManualIpSheet = true }) {
+                                Text("Can't find your device? Enter IP manually")
+                            }
                         }
                     }
-                }
-            } else {
-                LazyColumn(
-                    modifier = Modifier.weight(1f),
-                    verticalArrangement = Arrangement.spacedBy(8.dp),
-                    contentPadding = PaddingValues(bottom = 80.dp)  // FAB clearance
-                ) {
-                    items(devices, key = { it.id }) { device ->
-                        DeviceCard(
-                            device = device,
-                            isSelected = device.id == selectedDeviceId,
-                            onClick = {
-                                if (device.id == selectedDeviceId) {
-                                    viewModel.deselectDevice()
-                                    onDeviceSelected(null)
-                                } else {
-                                    viewModel.selectDevice(device)
-                                    onDeviceSelected(device)
+                } else {
+                    LazyColumn(
+                        modifier = Modifier.fillMaxSize(),
+                        verticalArrangement = Arrangement.spacedBy(8.dp),
+                        contentPadding = PaddingValues(bottom = 80.dp)  // FAB clearance
+                    ) {
+                        items(devices, key = { it.id }) { device ->
+                            DeviceCard(
+                                device = device,
+                                isSelected = device.id == selectedDeviceId,
+                                onClick = {
+                                    if (device.id == selectedDeviceId) {
+                                        viewModel.deselectDevice()
+                                        onDeviceSelected(null)
+                                    } else {
+                                        viewModel.selectDevice(device)
+                                        onDeviceSelected(device)
+                                    }
                                 }
-                            }
-                        )
+                            )
+                        }
                     }
                 }
             }
@@ -272,16 +267,13 @@ private fun DeviceCard(
     isSelected: Boolean,
     onClick: () -> Unit
 ) {
-    val hazeState = LocalHazeState.current
     val surfaceColor = MaterialTheme.colorScheme.surface
     val primaryColor = MaterialTheme.colorScheme.primary
 
     Card(
         onClick = onClick,
-        modifier = Modifier
-            .fillMaxWidth()
-            ,
-        colors = CardDefaults.cardColors(containerColor = Color.Transparent),
+        modifier = Modifier.fillMaxWidth(),
+        colors = CardDefaults.cardColors(containerColor = surfaceColor.copy(alpha = 0.85f)),
         shape = RoundedCornerShape(16.dp),
         border = if (isSelected) BorderStroke(2.dp, primaryColor) else null
     ) {

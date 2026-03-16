@@ -52,10 +52,6 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.palette.graphics.Palette
 import com.aircast.spotify.SpotifyState
 import com.aircast.spotify.SpotifyViewModel
-import dev.chrisbanes.haze.HazeState
-import dev.chrisbanes.haze.HazeTint
-import dev.chrisbanes.haze.hazeEffect
-import dev.chrisbanes.haze.hazeSource
 
 @Composable
 fun SpotifyScreen(
@@ -172,9 +168,6 @@ private fun SpotifyNowPlaying(
     onDisconnect: () -> Unit
 ) {
     val track = state.track
-    val screenHaze = remember { HazeState() }
-    val surfaceColor = MaterialTheme.colorScheme.surface
-    val primaryColor = MaterialTheme.colorScheme.primary
 
     // Palette color from artwork
     var dominantColor by remember { mutableFloatStateOf(0f) }
@@ -249,8 +242,7 @@ private fun SpotifyNowPlaying(
                 modifier = Modifier
                     .fillMaxWidth(0.75f)
                     .aspectRatio(1f)
-                    .clip(RoundedCornerShape(16.dp))
-                    .hazeSource(screenHaze),
+                    .clip(RoundedCornerShape(16.dp)),
                 contentAlignment = Alignment.Center
             ) {
                 if (artwork != null) {

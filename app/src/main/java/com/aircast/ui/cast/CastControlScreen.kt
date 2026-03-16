@@ -64,10 +64,6 @@ import com.aircast.ui.navigation.RemoteRoute
 import com.aircast.ui.subtitles.SubtitlePanel
 import com.aircast.ui.subtitles.SubtitleViewModel
 import androidx.palette.graphics.Palette
-import dev.chrisbanes.haze.HazeState
-import dev.chrisbanes.haze.HazeTint
-import dev.chrisbanes.haze.hazeEffect
-import dev.chrisbanes.haze.hazeSource
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -111,9 +107,6 @@ fun CastControlScreen(
         label = "bgColor"
     )
 
-    // Screen-local HazeState: AsyncImage is the source, bottom panel is the effect consumer
-    val screenHazeState = remember { HazeState() }
-
     val surfaceColor = MaterialTheme.colorScheme.surface
     val primaryColor = MaterialTheme.colorScheme.primary
 
@@ -135,7 +128,7 @@ fun CastControlScreen(
     // Root Box — 4 layers stacked
     Box(modifier = Modifier.fillMaxSize()) {
 
-        // Layer 1 — Animated background color + artwork (hazeSource for bottom panel blur)
+        // Layer 1 — Animated background color + artwork
         Box(
             modifier = Modifier
                 .fillMaxSize()
@@ -148,9 +141,7 @@ fun CastControlScreen(
                     .build(),
                 contentDescription = null,
                 contentScale = ContentScale.Crop,
-                modifier = Modifier
-                    .fillMaxSize()
-                    .hazeSource(screenHazeState),
+                modifier = Modifier.fillMaxSize(),
                 onSuccess = { state ->
                     try {
                         val bmp = (state.result.image as? BitmapImage)?.bitmap
@@ -204,7 +195,7 @@ fun CastControlScreen(
                     .weight(1f)
             )
 
-            // Layer 4 — Bottom glass controls panel (hazeEffect consuming screenHazeState)
+            // Layer 4 — Bottom glass controls panel
             Box(
                 modifier = Modifier
                     .fillMaxWidth()
