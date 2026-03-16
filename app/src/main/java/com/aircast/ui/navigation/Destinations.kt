@@ -19,3 +19,6 @@ object SettingsRoute
 
 @Serializable
 object CastControlRoute
+
+@Serializable
+data object RemoteRoute
