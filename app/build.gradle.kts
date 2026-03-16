@@ -50,6 +50,14 @@ android {
             "CAST_APP_ID",
             "\"${localProps.getProperty("CAST_APP_ID", "CC1AD845")}\""
         )
+        // TODO: Create free OpenSubtitles account at opensubtitles.com → Settings → API Consumer
+        // Then set OPENSUBTITLES_API_KEY=your_key in local.properties
+        // Free tier: 40 searches/10s, 20 downloads/day
+        buildConfigField(
+            "String",
+            "OPENSUBTITLES_API_KEY",
+            "\"${localProps.getProperty("OPENSUBTITLES_API_KEY", "")}\""
+        )
     }
 
     buildTypes {
