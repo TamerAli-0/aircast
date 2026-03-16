@@ -9,7 +9,10 @@ import androidx.room.Room
 import com.aircast.data.datastore.PreferencesRepository
 import com.aircast.data.db.AirCastDatabase
 import com.aircast.data.db.BookmarkDao
+import com.aircast.data.db.EpgProgramDao
 import com.aircast.data.db.HistoryDao
+import com.aircast.data.db.IptvChannelDao
+import com.aircast.data.db.IptvPlaylistDao
 import dagger.Module
 import dagger.Provides
 import dagger.hilt.InstallIn
@@ -34,6 +37,18 @@ object AppModule {
     @Provides
     @Singleton
     fun provideBookmarkDao(db: AirCastDatabase): BookmarkDao = db.bookmarkDao()
+
+    @Provides
+    @Singleton
+    fun provideIptvPlaylistDao(db: AirCastDatabase): IptvPlaylistDao = db.iptvPlaylistDao()
+
+    @Provides
+    @Singleton
+    fun provideIptvChannelDao(db: AirCastDatabase): IptvChannelDao = db.iptvChannelDao()
+
+    @Provides
+    @Singleton
+    fun provideEpgProgramDao(db: AirCastDatabase): EpgProgramDao = db.epgProgramDao()
 
     @Provides
     @Singleton
