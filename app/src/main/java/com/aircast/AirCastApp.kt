@@ -16,10 +16,15 @@ class AirCastApp : Application() {
     @Inject
     lateinit var billingRepository: BillingRepository
 
+    @Inject
+    lateinit var castSessionManager: com.aircast.cast.CastSessionManager
+
     override fun onCreate() {
         super.onCreate()
         // Initialize UPnPCast for DLNA discovery (must be before any DLNACast.search() call)
         DLNACast.init(this)
+        // Initialize Cast session manager (listens for Chromecast sessions)
+        castSessionManager.initialize()
         // AdMob disabled — JS engine competes with WebView for RAM on low-end devices
         // Re-enable when monetizing with real ad unit IDs
         // CoroutineScope(Dispatchers.IO).launch {

@@ -50,32 +50,32 @@ class DlnaProtocol @Inject constructor(
 
     override suspend fun play(device: CastDevice, url: String, title: String) {
         lastError = null
-        Log.e(TAG, "play() device=${device.name} ip=${device.ipAddress} url=${url.take(100)}")
+        Log.wtf(TAG, "play() device=${device.name} ip=${device.ipAddress} url=${url.take(100)}")
 
         val upnpDevice = discoverySource.getDeviceByIp(device.ipAddress)
             ?: run {
-                Log.e(TAG, "Cache miss for ${device.ipAddress}, searching 3s...")
-                val found = DLNACast.search(timeout = 3_000)
-                Log.e(TAG, "Search found ${found.size} devices: ${found.map { it.name }}")
+                Log.wtf(TAG, "Cache miss for ${device.ipAddress}, searching 3s...")
+                val found = DLNACast.search(timeout = 5_000)
+                Log.wtf(TAG, "Search found ${found.size} devices: ${found.map { it.name }}")
                 found.firstOrNull { it.address.startsWith(device.ipAddress) }
             }
 
         if (upnpDevice == null) {
             lastError = "Can't reach ${device.name} — make sure TV is on and on the same WiFi"
-            Log.e(TAG, "Device not found: ${device.ipAddress}")
+            Log.wtf(TAG, "Device not found: ${device.ipAddress}")
             _isSessionActive.value = false
             return
         }
 
-        Log.e(TAG, "Casting to ${upnpDevice.name} at ${upnpDevice.address}")
+        Log.wtf(TAG, "Casting to ${upnpDevice.name} at ${upnpDevice.address}")
         val success = try {
             DLNACast.castToDevice(upnpDevice, url, title)
         } catch (e: Exception) {
-            Log.e(TAG, "castToDevice threw", e)
+            Log.wtf(TAG, "castToDevice threw", e)
             lastError = "Cast failed: ${e.message?.take(80)}"
             false
         }
-        Log.e(TAG, "castToDevice result: $success")
+        Log.wtf(TAG, "castToDevice result: $success")
 
         if (!success && lastError == null) {
             lastError = if (url.startsWith("https://", ignoreCase = true)) {

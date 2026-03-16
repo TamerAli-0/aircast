@@ -73,7 +73,7 @@ class BrowserViewModel @Inject constructor(
     fun onVideoDetected(url: String) {
         val current = _uiState.value.detectedVideoUrls
         if (url !in current) {
-            Log.e(TAG, "Video detected: ${url.take(100)}")
+            Log.wtf(TAG, "Video detected: ${url.take(100)}")
             _uiState.value = _uiState.value.copy(detectedVideoUrls = current + url)
         }
     }

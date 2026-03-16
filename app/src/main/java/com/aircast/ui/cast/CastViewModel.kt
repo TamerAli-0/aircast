@@ -13,6 +13,7 @@ import androidx.media3.session.SessionToken
 import com.aircast.cast.AirPlayProtocol
 import com.aircast.cast.CastPlaybackService
 import com.aircast.cast.CastRepository
+import com.aircast.cast.CastSessionManager
 import com.aircast.cast.ChromecastProtocol
 import com.aircast.cast.DlnaProtocol
 import com.aircast.cast.ICastProtocol
@@ -57,6 +58,7 @@ data class CastUiState(
 class CastViewModel @Inject constructor(
     @ApplicationContext private val context: Context,
     val castRepository: CastRepository,
+    private val castSessionManager: CastSessionManager,
     private val chromecastProtocol: ChromecastProtocol,
     private val dlnaProtocol: DlnaProtocol,
     private val airPlayProtocol: AirPlayProtocol,
@@ -88,12 +90,12 @@ class CastViewModel @Inject constructor(
 
     fun selectDevice(device: CastDevice?) {
         if (device == null) {
-            Log.e(TAG, "selectDevice: disconnecting")
+            Log.wtf(TAG, "selectDevice: disconnecting")
             _selectedDevice.value = null
             _uiState.value = _uiState.value.copy(error = null)
             return
         }
-        Log.e(TAG, "selectDevice: ${device.name} ${device.ipAddress}:${device.port} ${device.protocol}")
+        Log.wtf(TAG, "selectDevice: ${device.name} ${device.ipAddress}:${device.port} ${device.protocol}")
         // Verify device is actually reachable before showing "connected"
         _uiState.value = _uiState.value.copy(error = "Connecting to ${device.name}...")
         viewModelScope.launch(Dispatchers.IO) {
@@ -111,14 +113,14 @@ class CastViewModel @Inject constructor(
                     true
                 } else true
             } catch (e: Exception) {
-                Log.e(TAG, "selectDevice: unreachable ${device.ipAddress} — ${e.message}")
+                Log.wtf(TAG, "selectDevice: unreachable ${device.ipAddress} — ${e.message}")
                 false
             }
             kotlinx.coroutines.withContext(Dispatchers.Main) {
                 if (reachable) {
                     _selectedDevice.value = device
                     _uiState.value = _uiState.value.copy(error = null)
-                    Log.e(TAG, "selectDevice: connected to ${device.name}")
+                    Log.wtf(TAG, "selectDevice: connected to ${device.name}")
                 } else {
                     _selectedDevice.value = null
                     _uiState.value = _uiState.value.copy(
@@ -156,7 +158,7 @@ class CastViewModel @Inject constructor(
     private var controllerFuture: ListenableFuture<MediaController>? = null
 
     init {
-        Log.e(TAG, "init: castAvailable=$castAvailable")
+        Log.wtf(TAG, "init: castAvailable=$castAvailable player=${_player.value}")
         if (castAvailable) {
             connectToService()
         }
@@ -165,7 +167,7 @@ class CastViewModel @Inject constructor(
     }
 
     private fun connectToService() {
-        Log.e(TAG, "connectToService: building MediaController...")
+        Log.wtf(TAG, "connectToService: building MediaController...")
         val token = SessionToken(
             context,
             ComponentName(context, CastPlaybackService::class.java)
@@ -176,6 +178,7 @@ class CastViewModel @Inject constructor(
             {
                 try {
                     val controller = future.get()
+                    Log.wtf(TAG, "connectToService: SUCCESS — MediaController bound, player ready")
                     _player.value = controller
                     chromecastProtocol.setPlayer(controller)
                     observePlayerState(controller)
@@ -183,6 +186,7 @@ class CastViewModel @Inject constructor(
                     queueManager.onAdvance = { url, title -> castUrl(url, title) }
                     startPositionTick(controller)
                 } catch (e: Exception) {
+                    Log.wtf(TAG, "connectToService: FAILED — ${e.javaClass.simpleName}: ${e.message}")
                     // Service failed to bind (GMS missing, service crash, etc.)
                     // App continues without Chromecast — DLNA still works.
                     _uiState.value = _uiState.value.copy(
@@ -238,7 +242,7 @@ class CastViewModel @Inject constructor(
      */
     fun castUrl(url: String, title: String, pageTitle: String = title) {
         val device = _selectedDevice.value
-        Log.e(TAG, "castUrl: device=${device?.name} protocol=${device?.protocol} url=${url.take(80)}")
+        Log.wtf(TAG, "castUrl: device=${device?.name} protocol=${device?.protocol} url=${url.take(80)}")
 
         // Record or resume history
         viewModelScope.launch {
@@ -290,33 +294,34 @@ class CastViewModel @Inject constructor(
             }
             return
         }
-        // Chromecast path — player must be non-null (service bound)
-        val p = _player.value
-        if (p == null) {
-            Log.e(TAG, "castUrl: player is null — Cast service not bound. Falling back to DLNA.")
-            viewModelScope.launch {
-                dlnaProtocol.play(device ?: return@launch, url, title)
-                _uiState.value = _uiState.value.copy(
-                    currentUrl = url,
-                    currentTitle = title,
-                    isSessionActive = dlnaProtocol.isSessionActive.value,
-                    isPlaying = dlnaProtocol.isSessionActive.value,
-                    error = dlnaProtocol.lastError
-                )
-            }
+        // Chromecast path — use CastSessionManager (RemoteMediaClient) if connected
+        if (castSessionManager.isConnected.value) {
+            Log.wtf(TAG, "castUrl: using Chromecast via RemoteMediaClient")
+            val success = castSessionManager.castVideo(videoUrl = url, title = title)
+            _uiState.value = _uiState.value.copy(
+                currentUrl = url,
+                currentTitle = title,
+                isSessionActive = success,
+                isPlaying = success,
+                error = if (success) null else "Cast failed — TV didn't accept the stream"
+            )
+            if (success) startChromecastPolling()
             return
         }
-        val mediaItem = MediaItem.Builder()
-            .setUri(url)
-            .setMediaMetadata(
-                MediaMetadata.Builder()
-                    .setTitle(title)
-                    .build()
+
+        // Not connected to Chromecast — fall back to DLNA
+        Log.wtf(TAG, "castUrl: no Cast session, falling back to DLNA for ${device?.name}")
+        viewModelScope.launch {
+            _uiState.value = _uiState.value.copy(error = "Casting via DLNA...")
+            dlnaProtocol.play(device ?: return@launch, url, title)
+            _uiState.value = _uiState.value.copy(
+                currentUrl = url,
+                currentTitle = title,
+                isSessionActive = dlnaProtocol.isSessionActive.value,
+                isPlaying = dlnaProtocol.isSessionActive.value,
+                error = dlnaProtocol.lastError
             )
-            .build()
-        p.setMediaItem(mediaItem)
-        p.prepare()
-        p.play()
+        }
         _uiState.value = _uiState.value.copy(
             currentUrl = url,
             currentTitle = title,
@@ -326,6 +331,26 @@ class CastViewModel @Inject constructor(
 
         // Auto-subtitle: search and load in background — never blocks casting
         triggerAutoSubtitles(pageTitle, url)
+    }
+
+    /** Poll Chromecast position/duration via CastSessionManager */
+    private fun startChromecastPolling() {
+        viewModelScope.launch {
+            while (true) {
+                if (castSessionManager.isConnected.value) {
+                    _uiState.value = _uiState.value.copy(
+                        positionMs = castSessionManager.getPositionMs(),
+                        durationMs = castSessionManager.getDurationMs(),
+                        isPlaying = castSessionManager.isPlaying(),
+                        isSessionActive = true
+                    )
+                } else {
+                    _uiState.value = _uiState.value.copy(isSessionActive = false, isPlaying = false)
+                    break
+                }
+                delay(1_000)
+            }
+        }
     }
 
     private fun triggerAutoSubtitles(pageTitle: String, videoUrl: String) {
@@ -438,17 +463,28 @@ class CastViewModel @Inject constructor(
         else -> chromecastProtocol
     }
 
-    fun pause() = activeProtocol().pause()
-    fun resume() = activeProtocol().resume()
-    fun seekTo(positionMs: Long) = activeProtocol().seekTo(positionMs)
+    fun pause() {
+        if (castSessionManager.isConnected.value) castSessionManager.pause()
+        else activeProtocol().pause()
+    }
+    fun resume() {
+        if (castSessionManager.isConnected.value) castSessionManager.play()
+        else activeProtocol().resume()
+    }
+    fun seekTo(positionMs: Long) {
+        if (castSessionManager.isConnected.value) castSessionManager.seekTo(positionMs)
+        else activeProtocol().seekTo(positionMs)
+    }
     fun stop() {
         val url = _uiState.value.currentUrl
-        val pos = _player.value?.currentPosition ?: 0L
+        val pos = if (castSessionManager.isConnected.value) castSessionManager.getPositionMs()
+                  else _player.value?.currentPosition ?: 0L
         if (url.isNotEmpty() && pos > 5_000L) {
             viewModelScope.launch { historyDao.updateProgress(url, pos) }
         }
         sleepTimerManager.cancel()
-        activeProtocol().stop()
+        if (castSessionManager.isConnected.value) castSessionManager.stop()
+        else activeProtocol().stop()
         _uiState.value = CastUiState()
     }
 
