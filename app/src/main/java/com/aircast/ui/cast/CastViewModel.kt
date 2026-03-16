@@ -19,6 +19,8 @@ import com.aircast.data.db.HistoryDao
 import com.aircast.domain.model.CastDevice
 import com.aircast.domain.model.CastProtocol
 import com.aircast.domain.model.HistoryEntry
+import com.aircast.queue.QueueManager
+import com.aircast.queue.QueueRepository
 import com.aircast.queue.SleepTimerManager
 import com.google.common.util.concurrent.ListenableFuture
 import dagger.hilt.android.lifecycle.HiltViewModel
@@ -47,7 +49,9 @@ class CastViewModel @Inject constructor(
     private val chromecastProtocol: ChromecastProtocol,
     private val dlnaProtocol: DlnaProtocol,
     private val historyDao: HistoryDao,
-    private val sleepTimerManager: SleepTimerManager
+    private val sleepTimerManager: SleepTimerManager,
+    private val queueManager: QueueManager,
+    private val queueRepository: QueueRepository
 ) : ViewModel() {
 
     /** True if Play Services (Cast SDK) is available on this device. */
@@ -117,6 +121,8 @@ class CastViewModel @Inject constructor(
                 _player.value = controller
                 chromecastProtocol.setPlayer(controller)
                 observePlayerState(controller)
+                queueManager.attach(controller)
+                queueManager.onAdvance = { url, title -> castUrl(url, title) }
             },
             ContextCompat.getMainExecutor(context)
         )
@@ -209,6 +215,16 @@ class CastViewModel @Inject constructor(
             currentUrl = url,
             currentTitle = title,
             error = null
+        )
+    }
+
+    /** Add a video to the play queue. The next item auto-loads when current video ends. */
+    fun addToQueue(url: String, title: String) {
+        queueRepository.add(
+            com.aircast.domain.model.MediaItem(
+                url = url,
+                title = title
+            )
         )
     }
 

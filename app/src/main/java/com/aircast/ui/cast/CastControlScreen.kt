@@ -13,21 +13,29 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.AddToQueue
 import androidx.compose.material.icons.filled.ArrowBack
 import androidx.compose.material.icons.filled.Cast
 import androidx.compose.material.icons.filled.Pause
 import androidx.compose.material.icons.filled.PlayArrow
 import androidx.compose.material.icons.filled.Stop
+import androidx.compose.material.icons.filled.Timer
+import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.Badge
+import androidx.compose.material3.DropdownMenu
+import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Slider
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
@@ -47,6 +55,8 @@ fun CastControlScreen(
     viewModel: CastViewModel = hiltViewModel()
 ) {
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
+    val resumeEntry by viewModel.resumeEntry.collectAsStateWithLifecycle()
+    val sleepRemaining by viewModel.sleepTimerRemaining.collectAsStateWithLifecycle()
 
     // Seek bar slider position — local state so dragging feels responsive.
     // Syncs from uiState.positionMs while not being dragged.
@@ -55,6 +65,23 @@ fun CastControlScreen(
         if (uiState.durationMs > 0) {
             sliderPosition = uiState.positionMs.toFloat() / uiState.durationMs.toFloat()
         }
+    }
+
+    var showTimerMenu by remember { mutableStateOf(false) }
+
+    // Resume dialog — shown when user casts a previously watched video (progress > 5s)
+    resumeEntry?.let { entry ->
+        AlertDialog(
+            onDismissRequest = { viewModel.dismissResume() },
+            title = { Text("Resume?") },
+            text = { Text("Continue from ${formatMs(entry.progressMs)}?") },
+            confirmButton = {
+                TextButton(onClick = { viewModel.acceptResume() }) { Text("Resume") }
+            },
+            dismissButton = {
+                TextButton(onClick = { viewModel.dismissResume() }) { Text("Start over") }
+            }
+        )
     }
 
     GlassSurface(
@@ -69,7 +96,7 @@ fun CastControlScreen(
                 .padding(horizontal = 24.dp, vertical = 16.dp),
             horizontalAlignment = Alignment.CenterHorizontally
         ) {
-            // Top bar — back + title
+            // Top bar — back + title + sleep timer
             Row(
                 modifier = Modifier.fillMaxWidth(),
                 verticalAlignment = Alignment.CenterVertically
@@ -88,8 +115,47 @@ fun CastControlScreen(
                     modifier = Modifier.weight(1f),
                     textAlign = TextAlign.Center
                 )
-                // Spacer to balance the back button
-                Spacer(modifier = Modifier.size(48.dp))
+                // Sleep timer button — cancels if running, shows menu if not
+                Box {
+                    IconButton(onClick = {
+                        if (sleepRemaining != null) {
+                            viewModel.cancelSleepTimer()
+                        } else {
+                            showTimerMenu = true
+                        }
+                    }) {
+                        Icon(
+                            Icons.Default.Timer,
+                            contentDescription = "Sleep timer",
+                            tint = if (sleepRemaining != null)
+                                MaterialTheme.colorScheme.primary
+                            else
+                                MaterialTheme.colorScheme.onSurface
+                        )
+                    }
+                    sleepRemaining?.let { remaining ->
+                        Badge(
+                            modifier = Modifier.align(Alignment.TopEnd)
+                        ) {
+                            Text(formatMs(remaining))
+                        }
+                    }
+                    DropdownMenu(
+                        expanded = showTimerMenu,
+                        onDismissRequest = { showTimerMenu = false }
+                    ) {
+                        listOf(15L to "15 min", 30L to "30 min", 45L to "45 min", 60L to "60 min")
+                            .forEach { (mins, label) ->
+                                DropdownMenuItem(
+                                    text = { Text(label) },
+                                    onClick = {
+                                        viewModel.startSleepTimer(mins * 60_000L)
+                                        showTimerMenu = false
+                                    }
+                                )
+                            }
+                    }
+                }
             }
 
             Spacer(modifier = Modifier.height(48.dp))
@@ -195,6 +261,25 @@ fun CastControlScreen(
                             MaterialTheme.colorScheme.onSurface.copy(alpha = 0.38f)
                     )
                 }
+
+                // Add to queue — queues current URL so it plays again after current session ends
+                IconButton(
+                    onClick = {
+                        viewModel.addToQueue(uiState.currentUrl, uiState.currentTitle)
+                    },
+                    enabled = uiState.currentUrl.isNotEmpty(),
+                    modifier = Modifier.size(48.dp)
+                ) {
+                    Icon(
+                        imageVector = Icons.Default.AddToQueue,
+                        contentDescription = "Add to queue",
+                        modifier = Modifier.size(28.dp),
+                        tint = if (uiState.currentUrl.isNotEmpty())
+                            MaterialTheme.colorScheme.onSurface
+                        else
+                            MaterialTheme.colorScheme.onSurface.copy(alpha = 0.38f)
+                    )
+                }
             }
 
             // Error display
@@ -212,10 +297,12 @@ fun CastControlScreen(
     }
 }
 
-/** Format milliseconds as m:ss */
+/** Format milliseconds as [h:]m:ss */
 private fun formatMs(ms: Long): String {
-    val totalSec = ms / 1000
-    val min = totalSec / 60
-    val sec = totalSec % 60
-    return "%d:%02d".format(min, sec)
+    val totalSeconds = ms / 1_000
+    val hours = totalSeconds / 3600
+    val minutes = (totalSeconds % 3600) / 60
+    val seconds = totalSeconds % 60
+    return if (hours > 0) String.format("%d:%02d:%02d", hours, minutes, seconds)
+    else String.format("%d:%02d", minutes, seconds)
 }
