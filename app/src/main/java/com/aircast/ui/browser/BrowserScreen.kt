@@ -6,6 +6,10 @@ import androidx.webkit.WebViewCompat
 import androidx.webkit.WebViewFeature
 import com.aircast.app.R
 import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.slideInVertically
+import androidx.compose.animation.slideOutVertically
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -23,11 +27,14 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.automirrored.filled.ArrowForward
-import androidx.compose.material.icons.filled.BookmarkBorder
 import androidx.compose.material.icons.filled.Bookmark
+import androidx.compose.material.icons.filled.BookmarkBorder
+import androidx.compose.material.icons.filled.Cast
 import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.Refresh
+import androidx.compose.material3.Badge
 import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.FloatingActionButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.LinearProgressIndicator
@@ -339,7 +346,44 @@ fun BrowserScreen(
             }
         }
 
-        // TODO(05-03): FloatingCastBar anchored to BottomEnd
+        // Floating Cast FAB — slides in from bottom when video URLs are detected on the page
+        AnimatedVisibility(
+            visible = uiState.detectedVideoUrls.isNotEmpty(),
+            enter = slideInVertically { it } + fadeIn(),
+            exit = slideOutVertically { it } + fadeOut(),
+            modifier = Modifier
+                .align(Alignment.BottomEnd)
+                .padding(
+                    end = 16.dp,
+                    bottom = if (tier == SubscriptionTier.FREE) 72.dp else 16.dp
+                    // 72dp clears AdBannerView height (~50dp) + 16dp padding
+                )
+        ) {
+            Box {
+                FloatingActionButton(
+                    onClick = {
+                        val videoUrl = uiState.detectedVideoUrls.firstOrNull()
+                            ?: return@FloatingActionButton
+                        val title = uiState.currentTitle.ifBlank { videoUrl }
+                        castViewModel.castUrl(videoUrl, title)
+                    },
+                    containerColor = MaterialTheme.colorScheme.primary
+                ) {
+                    Icon(
+                        imageVector = Icons.Default.Cast,
+                        contentDescription = "Cast detected video"
+                    )
+                }
+                // Badge showing count when more than one video detected
+                if (uiState.detectedVideoUrls.size > 1) {
+                    Badge(
+                        modifier = Modifier.align(Alignment.TopEnd)
+                    ) {
+                        Text("${uiState.detectedVideoUrls.size}")
+                    }
+                }
+            }
+        }
     }
 
     // ---- Bookmarks bottom sheet ----
