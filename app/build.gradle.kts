@@ -1,3 +1,5 @@
+import java.util.Properties
+
 plugins {
     id("com.android.application")
     id("org.jetbrains.kotlin.android")
@@ -6,6 +8,11 @@ plugins {
     id("org.jetbrains.kotlin.plugin.serialization")
     id("org.jetbrains.kotlin.plugin.compose")
 }
+
+// Load local.properties for secret keys (GOOGLE_WEB_CLIENT_ID etc.)
+val localProps = Properties()
+val localPropsFile = rootProject.file("local.properties")
+if (localPropsFile.exists()) localProps.load(localPropsFile.inputStream())
 
 android {
     namespace = "com.aircast.app"
@@ -22,6 +29,20 @@ android {
         vectorDrawables {
             useSupportLibrary = true
         }
+
+        // TODO: Set GOOGLE_WEB_CLIENT_ID in local.properties before testing sign-in
+        // Get it from: Google Cloud Console → APIs & Services → Credentials → OAuth client ID → Web application
+        buildConfigField(
+            "String",
+            "GOOGLE_WEB_CLIENT_ID",
+            "\"${localProps.getProperty("GOOGLE_WEB_CLIENT_ID", "PLACEHOLDER_NOT_SET")}\""
+        )
+        // TODO: Register this product ID in Play Console → Monetize → Products → Subscriptions
+        buildConfigField(
+            "String",
+            "BILLING_PRODUCT_ID_PREMIUM_MONTHLY",
+            "\"premium_monthly\""
+        )
     }
 
     buildTypes {
@@ -45,6 +66,7 @@ android {
 
     buildFeatures {
         compose = true
+        buildConfig = true
     }
 
     packaging {
