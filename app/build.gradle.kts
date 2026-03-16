@@ -139,6 +139,9 @@ dependencies {
     // Coil (stub for Phase 2)
     implementation(libs.coil.compose)
 
+    // WebKit
+    implementation(libs.webkit)
+
     // AndroidX Core
     implementation(libs.core.ktx)
     implementation(libs.lifecycle.runtime.ktx)

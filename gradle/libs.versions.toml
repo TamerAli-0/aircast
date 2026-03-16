@@ -21,6 +21,7 @@ leakcanary = "2.14"
 coreKtx = "1.13.1"
 lifecycleRuntimeKtx = "2.8.7"
 activityCompose = "1.9.3"
+webkit = "1.12.1"
 
 [libraries]
 # Hilt
@@ -82,6 +83,9 @@ coil-compose = { group = "io.coil-kt.coil3", name = "coil-compose", version.ref 
 
 # LeakCanary
 leakcanary = { group = "com.squareup.leakcanary", name = "leakcanary-android", version.ref = "leakcanary" }
+
+# WebKit
+webkit = { group = "androidx.webkit", name = "webkit", version.ref = "webkit" }
 
 # AndroidX Core
 core-ktx = { group = "androidx.core", name = "core-ktx", version.ref = "coreKtx" }
