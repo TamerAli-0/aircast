@@ -6,5 +6,7 @@ data class CastDevice(
     val ipAddress: String,
     val port: Int,
     val protocol: CastProtocol,
+    val isOnline: Boolean = true,
+    val lastSeen: Long = System.currentTimeMillis(),
     val isConnected: Boolean = false
 )
