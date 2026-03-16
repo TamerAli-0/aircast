@@ -1,8 +1,11 @@
 package com.aircast.ui.navigation
 
+import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
-import androidx.compose.animation.core.tween
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.QueueMusic
@@ -11,13 +14,17 @@ import androidx.compose.material.icons.filled.Settings
 import androidx.compose.material.icons.filled.Tv
 import androidx.compose.material.icons.filled.VideoLibrary
 import androidx.compose.material3.Icon
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.NavigationBar
 import androidx.compose.material3.NavigationBarItem
-import androidx.compose.material3.Scaffold
+import androidx.compose.material3.NavigationBarItemDefaults
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.unit.dp
 import androidx.navigation.NavDestination.Companion.hasRoute
 import androidx.navigation.NavHostController
 import androidx.navigation.compose.NavHost
@@ -28,82 +35,30 @@ import com.aircast.ui.devices.DevicesScreen
 import com.aircast.ui.library.LibraryScreen
 import com.aircast.ui.queue.QueueScreen
 import com.aircast.ui.settings.SettingsScreen
+import com.aircast.ui.theme.LocalHazeState
+import dev.chrisbanes.haze.HazeTint
+import dev.chrisbanes.haze.hazeEffect
+import dev.chrisbanes.haze.hazeSource
 
 @Composable
 fun AppNavGraph(navController: NavHostController) {
     val navBackStackEntry by navController.currentBackStackEntryAsState()
     val currentDestination = navBackStackEntry?.destination
+    val hazeState = LocalHazeState.current
+    val navBarSurfaceColor = MaterialTheme.colorScheme.surface
+    val navBarPrimaryColor = MaterialTheme.colorScheme.primary
 
-    Scaffold(
-        bottomBar = {
-            NavigationBar {
-                NavigationBarItem(
-                    selected = currentDestination?.hasRoute<BrowserRoute>() == true,
-                    onClick = {
-                        navController.navigate(BrowserRoute) {
-                            popUpTo(BrowserRoute) { saveState = true }
-                            launchSingleTop = true
-                            restoreState = true
-                        }
-                    },
-                    icon = { Icon(Icons.Default.Search, contentDescription = "Browser") },
-                    label = { Text("Browser") }
-                )
-                NavigationBarItem(
-                    selected = currentDestination?.hasRoute<DevicesRoute>() == true,
-                    onClick = {
-                        navController.navigate(DevicesRoute) {
-                            popUpTo(BrowserRoute) { saveState = true }
-                            launchSingleTop = true
-                            restoreState = true
-                        }
-                    },
-                    icon = { Icon(Icons.Default.Tv, contentDescription = "Devices") },
-                    label = { Text("Devices") }
-                )
-                NavigationBarItem(
-                    selected = currentDestination?.hasRoute<QueueRoute>() == true,
-                    onClick = {
-                        navController.navigate(QueueRoute) {
-                            popUpTo(BrowserRoute) { saveState = true }
-                            launchSingleTop = true
-                            restoreState = true
-                        }
-                    },
-                    icon = { Icon(Icons.Default.QueueMusic, contentDescription = "Queue") },
-                    label = { Text("Queue") }
-                )
-                NavigationBarItem(
-                    selected = currentDestination?.hasRoute<LibraryRoute>() == true,
-                    onClick = {
-                        navController.navigate(LibraryRoute) {
-                            popUpTo(BrowserRoute) { saveState = true }
-                            launchSingleTop = true
-                            restoreState = true
-                        }
-                    },
-                    icon = { Icon(Icons.Default.VideoLibrary, contentDescription = "Library") },
-                    label = { Text("Library") }
-                )
-                NavigationBarItem(
-                    selected = currentDestination?.hasRoute<SettingsRoute>() == true,
-                    onClick = {
-                        navController.navigate(SettingsRoute) {
-                            popUpTo(BrowserRoute) { saveState = true }
-                            launchSingleTop = true
-                            restoreState = true
-                        }
-                    },
-                    icon = { Icon(Icons.Default.Settings, contentDescription = "Settings") },
-                    label = { Text("Settings") }
-                )
-            }
-        }
-    ) { innerPadding ->
+    Box(modifier = Modifier.fillMaxSize()) {
+        // Main content area — this is the hazeSource that the nav bar blurs
         NavHost(
             navController = navController,
             startDestination = BrowserRoute,
-            modifier = Modifier.padding(innerPadding),
+            modifier = Modifier
+                .fillMaxSize()
+                .hazeSource(hazeState)
+                // Pad bottom so content is not hidden behind the nav bar
+                .padding(bottom = 80.dp)
+                .navigationBarsPadding(),
             enterTransition = { fadeIn(animationSpec = tween(220)) },
             exitTransition = { fadeOut(animationSpec = tween(180)) },
             popEnterTransition = { fadeIn(animationSpec = tween(220)) },
@@ -114,6 +69,118 @@ fun AppNavGraph(navController: NavHostController) {
             composable<QueueRoute> { QueueScreen() }
             composable<LibraryRoute> { LibraryScreen() }
             composable<SettingsRoute> { SettingsScreen() }
+        }
+
+        // Nav bar floats over content with frosted glass effect
+        NavigationBar(
+            modifier = Modifier
+                .align(Alignment.BottomCenter)
+                .hazeEffect(state = hazeState) {
+                    blurRadius = 20.dp
+                    tints = listOf(
+                        HazeTint(navBarSurfaceColor.copy(alpha = 0.6f)),
+                        HazeTint(navBarPrimaryColor.copy(alpha = 0.05f))
+                    )
+                    noiseFactor = 0.08f
+                },
+            containerColor = Color.Transparent,
+            tonalElevation = 0.dp
+        ) {
+            NavigationBarItem(
+                selected = currentDestination?.hasRoute<BrowserRoute>() == true,
+                onClick = {
+                    navController.navigate(BrowserRoute) {
+                        popUpTo(BrowserRoute) { saveState = true }
+                        launchSingleTop = true
+                        restoreState = true
+                    }
+                },
+                icon = { Icon(Icons.Default.Search, contentDescription = "Browser") },
+                label = { Text("Browser") },
+                colors = NavigationBarItemDefaults.colors(
+                    selectedIconColor = MaterialTheme.colorScheme.primary,
+                    selectedTextColor = MaterialTheme.colorScheme.primary,
+                    unselectedIconColor = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.6f),
+                    unselectedTextColor = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.6f),
+                    indicatorColor = MaterialTheme.colorScheme.primary.copy(alpha = 0.15f)
+                )
+            )
+            NavigationBarItem(
+                selected = currentDestination?.hasRoute<DevicesRoute>() == true,
+                onClick = {
+                    navController.navigate(DevicesRoute) {
+                        popUpTo(BrowserRoute) { saveState = true }
+                        launchSingleTop = true
+                        restoreState = true
+                    }
+                },
+                icon = { Icon(Icons.Default.Tv, contentDescription = "Devices") },
+                label = { Text("Devices") },
+                colors = NavigationBarItemDefaults.colors(
+                    selectedIconColor = MaterialTheme.colorScheme.primary,
+                    selectedTextColor = MaterialTheme.colorScheme.primary,
+                    unselectedIconColor = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.6f),
+                    unselectedTextColor = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.6f),
+                    indicatorColor = MaterialTheme.colorScheme.primary.copy(alpha = 0.15f)
+                )
+            )
+            NavigationBarItem(
+                selected = currentDestination?.hasRoute<QueueRoute>() == true,
+                onClick = {
+                    navController.navigate(QueueRoute) {
+                        popUpTo(BrowserRoute) { saveState = true }
+                        launchSingleTop = true
+                        restoreState = true
+                    }
+                },
+                icon = { Icon(Icons.Default.QueueMusic, contentDescription = "Queue") },
+                label = { Text("Queue") },
+                colors = NavigationBarItemDefaults.colors(
+                    selectedIconColor = MaterialTheme.colorScheme.primary,
+                    selectedTextColor = MaterialTheme.colorScheme.primary,
+                    unselectedIconColor = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.6f),
+                    unselectedTextColor = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.6f),
+                    indicatorColor = MaterialTheme.colorScheme.primary.copy(alpha = 0.15f)
+                )
+            )
+            NavigationBarItem(
+                selected = currentDestination?.hasRoute<LibraryRoute>() == true,
+                onClick = {
+                    navController.navigate(LibraryRoute) {
+                        popUpTo(BrowserRoute) { saveState = true }
+                        launchSingleTop = true
+                        restoreState = true
+                    }
+                },
+                icon = { Icon(Icons.Default.VideoLibrary, contentDescription = "Library") },
+                label = { Text("Library") },
+                colors = NavigationBarItemDefaults.colors(
+                    selectedIconColor = MaterialTheme.colorScheme.primary,
+                    selectedTextColor = MaterialTheme.colorScheme.primary,
+                    unselectedIconColor = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.6f),
+                    unselectedTextColor = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.6f),
+                    indicatorColor = MaterialTheme.colorScheme.primary.copy(alpha = 0.15f)
+                )
+            )
+            NavigationBarItem(
+                selected = currentDestination?.hasRoute<SettingsRoute>() == true,
+                onClick = {
+                    navController.navigate(SettingsRoute) {
+                        popUpTo(BrowserRoute) { saveState = true }
+                        launchSingleTop = true
+                        restoreState = true
+                    }
+                },
+                icon = { Icon(Icons.Default.Settings, contentDescription = "Settings") },
+                label = { Text("Settings") },
+                colors = NavigationBarItemDefaults.colors(
+                    selectedIconColor = MaterialTheme.colorScheme.primary,
+                    selectedTextColor = MaterialTheme.colorScheme.primary,
+                    unselectedIconColor = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.6f),
+                    unselectedTextColor = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.6f),
+                    indicatorColor = MaterialTheme.colorScheme.primary.copy(alpha = 0.15f)
+                )
+            )
         }
     }
 }

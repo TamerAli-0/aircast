@@ -103,6 +103,27 @@ internal val AmberFireColors = darkColorScheme(
     surfaceContainerHighest = Color(0xFF2C2000)
 )
 
+/**
+ * Returns the primary color for a given ThemeVariant.
+ * Used for rendering theme picker swatches without hardcoding colors outside ColorSchemes.kt.
+ */
+fun ThemeVariant.primaryColor(): androidx.compose.ui.graphics.Color = when (this) {
+    ThemeVariant.ELECTRIC_CYAN -> ElectricCyanColors.primary
+    ThemeVariant.VIOLET_PULSE -> VioletPulseColors.primary
+    ThemeVariant.AMBER_FIRE -> AmberFireColors.primary
+    ThemeVariant.NEON_MINT -> NeonMintColors.primary
+}
+
+/**
+ * Human-readable display name for each theme variant.
+ */
+fun ThemeVariant.displayName(): String = when (this) {
+    ThemeVariant.ELECTRIC_CYAN -> "Electric Cyan"
+    ThemeVariant.VIOLET_PULSE -> "Violet Pulse"
+    ThemeVariant.AMBER_FIRE -> "Amber Fire"
+    ThemeVariant.NEON_MINT -> "Neon Mint"
+}
+
 internal val NeonMintColors = darkColorScheme(
     background = Color(0xFF060F0A),
     surface = Color(0xFF0D1A13),
