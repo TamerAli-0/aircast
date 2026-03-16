@@ -1,8 +1,11 @@
 package com.aircast.ui.navigation
 
+import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
+import androidx.compose.animation.slideInVertically
+import androidx.compose.animation.slideOutVertically
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -32,25 +35,22 @@ import androidx.compose.material.icons.filled.Settings
 import androidx.compose.material.icons.filled.Stop
 import androidx.compose.material.icons.filled.Tv
 import androidx.compose.material.icons.filled.VideoLibrary
-import androidx.compose.material3.BottomSheetScaffold
 import androidx.compose.material3.Button
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.NavigationBar
 import androidx.compose.material3.NavigationBarItem
 import androidx.compose.material3.NavigationBarItemDefaults
 import androidx.compose.material3.OutlinedButton
-import androidx.compose.material3.SheetValue
 import androidx.compose.material3.Text
-import androidx.compose.material3.rememberBottomSheetScaffoldState
-import androidx.compose.material3.rememberStandardBottomSheetState
+import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -74,9 +74,7 @@ import com.aircast.ui.main.MainViewModel
 import com.aircast.ui.queue.QueueScreen
 import com.aircast.ui.settings.SettingsScreen
 import com.aircast.ui.spotify.SpotifyScreen
-import kotlinx.coroutines.launch
 
-/** Clean up raw mDNS names: "MiTV-AFKR0-5f0681fa..." → "MiTV-AFKR0" */
 private fun cleanDeviceName(name: String): String {
     if (name.length > 20 && name.contains("-")) {
         val parts = name.split("-")
@@ -95,193 +93,293 @@ fun AppNavGraph(navController: NavHostController) {
     val navBackStackEntry by navController.currentBackStackEntryAsState()
     val currentDestination = navBackStackEntry?.destination
     val subscriptionTier by mainViewModel.subscriptionTier.collectAsStateWithLifecycle()
-    val scope = rememberCoroutineScope()
 
     val navBarSurfaceColor = MaterialTheme.colorScheme.surface
     val primaryColor = MaterialTheme.colorScheme.primary
 
     var showConnectionSheet by remember { mutableStateOf(false) }
+    var showPlayerSheet by remember { mutableStateOf(false) }
 
-    // System nav bar inset
     val navBarInsetDp = with(androidx.compose.ui.platform.LocalDensity.current) {
         WindowInsets.navigationBars.getBottom(this).toDp()
     }
 
-    // Bottom sheet: 0 when nothing playing, 56dp mini player when casting
     val hasActiveSession = castUiState.isSessionActive || castUiState.currentUrl.isNotEmpty()
-    val peekHeight = if (hasActiveSession) (56.dp + 80.dp + navBarInsetDp) else (80.dp + navBarInsetDp)
 
-    val sheetState = rememberBottomSheetScaffoldState(
-        bottomSheetState = rememberStandardBottomSheetState(
-            initialValue = SheetValue.PartiallyExpanded
-        )
-    )
+    // Bottom padding: nav bar (80dp) + mini player if active (56dp) + system nav bar
+    val bottomPadding = 80.dp + navBarInsetDp + (if (hasActiveSession) 56.dp else 0.dp)
 
-    BottomSheetScaffold(
-        scaffoldState = sheetState,
-        sheetPeekHeight = peekHeight,
-        sheetContainerColor = navBarSurfaceColor.copy(alpha = 0.97f),
-        sheetDragHandle = null,
-        sheetContent = {
-            Column(modifier = Modifier.fillMaxWidth()) {
-                // ---- Mini player bar (always visible when casting) ----
-                if (hasActiveSession) {
-                    Row(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .height(56.dp)
-                            .background(primaryColor.copy(alpha = 0.1f))
-                            .clickable {
-                                scope.launch {
-                                    if (sheetState.bottomSheetState.currentValue == SheetValue.PartiallyExpanded) {
-                                        sheetState.bottomSheetState.expand()
-                                    }
-                                }
-                            }
-                            .padding(horizontal = 16.dp),
-                        verticalAlignment = Alignment.CenterVertically
-                    ) {
-                        Icon(Icons.Default.CastConnected, null,
-                            modifier = Modifier.size(20.dp), tint = primaryColor)
-                        Spacer(Modifier.size(12.dp))
-                        Column(modifier = Modifier.weight(1f)) {
-                            Text(
-                                castUiState.currentTitle.ifBlank { "Casting..." },
-                                style = MaterialTheme.typography.bodySmall,
-                                maxLines = 1, overflow = TextOverflow.Ellipsis
-                            )
-                            selectedDevice?.let {
-                                Text(
-                                    cleanDeviceName(it.name),
-                                    style = MaterialTheme.typography.labelSmall,
-                                    color = primaryColor.copy(alpha = 0.7f),
-                                    maxLines = 1
-                                )
-                            }
-                        }
-                        // Quick controls
-                        androidx.compose.material3.IconButton(
-                            onClick = { castViewModel.seekRelative(-10_000L) },
-                            modifier = Modifier.size(32.dp)
-                        ) {
-                            Icon(Icons.Default.FastRewind, "-10s", modifier = Modifier.size(18.dp))
-                        }
-                        androidx.compose.material3.IconButton(
-                            onClick = {
-                                if (castUiState.isPlaying) castViewModel.pause()
-                                else castViewModel.resume()
-                            },
-                            modifier = Modifier.size(36.dp)
-                        ) {
-                            Icon(
-                                if (castUiState.isPlaying) Icons.Default.Pause else Icons.Default.PlayArrow,
-                                "Play/Pause", modifier = Modifier.size(24.dp), tint = primaryColor
-                            )
-                        }
-                        androidx.compose.material3.IconButton(
-                            onClick = { castViewModel.seekRelative(10_000L) },
-                            modifier = Modifier.size(32.dp)
-                        ) {
-                            Icon(Icons.Default.FastForward, "+10s", modifier = Modifier.size(18.dp))
-                        }
-                        androidx.compose.material3.IconButton(
-                            onClick = { castViewModel.stop() },
-                            modifier = Modifier.size(32.dp)
-                        ) {
-                            Icon(Icons.Default.Stop, "Stop", modifier = Modifier.size(18.dp),
-                                tint = MaterialTheme.colorScheme.error)
-                        }
+    Box(
+        modifier = Modifier
+            .fillMaxSize()
+            .background(MaterialTheme.colorScheme.background)
+    ) {
+        // ---- Main content ----
+        NavHost(
+            navController = navController,
+            startDestination = BrowserRoute,
+            modifier = Modifier
+                .fillMaxSize()
+                .statusBarsPadding()
+                .padding(bottom = bottomPadding),
+            enterTransition = { fadeIn(animationSpec = tween(220)) },
+            exitTransition = { fadeOut(animationSpec = tween(180)) },
+            popEnterTransition = { fadeIn(animationSpec = tween(220)) },
+            popExitTransition = { fadeOut(animationSpec = tween(180)) }
+        ) {
+            composable<BrowserRoute> { BrowserScreen(tier = subscriptionTier, navController = navController) }
+            composable<DevicesRoute> {
+                DevicesScreen(onDeviceSelected = { device -> castViewModel.selectDevice(device) })
+            }
+            composable<QueueRoute> { QueueScreen() }
+            composable<LibraryRoute> {
+                LibraryScreen(
+                    castViewModel = castViewModel,
+                    onCastUrl = { url, title -> castViewModel.castUrl(url, title) }
+                )
+            }
+            composable<SettingsRoute> { SettingsScreen() }
+            composable<CastControlRoute> { CastControlScreen(navController = navController) }
+            composable<RemoteRoute> { RemoteScreen(navController = navController) }
+            composable<SpotifyRoute> { SpotifyScreen() }
+        }
+
+        // ---- Mini player bar (above nav bar, only when casting) ----
+        AnimatedVisibility(
+            visible = hasActiveSession,
+            enter = slideInVertically { it } + fadeIn(),
+            exit = slideOutVertically { it } + fadeOut(),
+            modifier = Modifier
+                .align(Alignment.BottomCenter)
+                .padding(bottom = 80.dp + navBarInsetDp)
+        ) {
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .height(56.dp)
+                    .background(navBarSurfaceColor.copy(alpha = 0.95f))
+                    .clickable { showPlayerSheet = true }
+                    .padding(horizontal = 12.dp),
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Icon(Icons.Default.CastConnected, null,
+                    modifier = Modifier.size(20.dp), tint = primaryColor)
+                Spacer(Modifier.size(10.dp))
+                Column(modifier = Modifier.weight(1f)) {
+                    Text(
+                        castUiState.currentTitle.ifBlank { "Casting..." },
+                        style = MaterialTheme.typography.bodySmall,
+                        maxLines = 1, overflow = TextOverflow.Ellipsis
+                    )
+                    selectedDevice?.let {
+                        Text(
+                            cleanDeviceName(it.name),
+                            style = MaterialTheme.typography.labelSmall,
+                            color = primaryColor.copy(alpha = 0.7f)
+                        )
                     }
                 }
-
-                // ---- Nav bar ----
-                NavigationBar(
-                    containerColor = navBarSurfaceColor.copy(alpha = 0.92f),
-                    tonalElevation = 0.dp
+                IconButton(onClick = { castViewModel.seekRelative(-10_000L) }, modifier = Modifier.size(32.dp)) {
+                    Icon(Icons.Default.FastRewind, "-10s", modifier = Modifier.size(18.dp))
+                }
+                IconButton(
+                    onClick = { if (castUiState.isPlaying) castViewModel.pause() else castViewModel.resume() },
+                    modifier = Modifier.size(36.dp)
                 ) {
-                    val navColors = NavigationBarItemDefaults.colors(
-                        selectedIconColor = primaryColor,
-                        selectedTextColor = primaryColor,
-                        unselectedIconColor = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.6f),
-                        unselectedTextColor = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.6f),
-                        indicatorColor = primaryColor.copy(alpha = 0.15f)
-                    )
-                    NavigationBarItem(
-                        selected = currentDestination?.hasRoute<BrowserRoute>() == true,
-                        onClick = { navController.navigate(BrowserRoute) { popUpTo(BrowserRoute) { saveState = true }; launchSingleTop = true; restoreState = true } },
-                        icon = { Icon(Icons.Default.Search, "Browser") },
-                        label = { Text("Browser") }, colors = navColors
-                    )
-                    NavigationBarItem(
-                        selected = currentDestination?.hasRoute<DevicesRoute>() == true,
-                        onClick = { navController.navigate(DevicesRoute) { popUpTo(BrowserRoute) { saveState = true }; launchSingleTop = true; restoreState = true } },
-                        icon = { Icon(Icons.Default.Tv, "Devices") },
-                        label = { Text("Devices") }, colors = navColors
-                    )
-                    NavigationBarItem(
-                        selected = currentDestination?.hasRoute<QueueRoute>() == true,
-                        onClick = { navController.navigate(QueueRoute) { popUpTo(BrowserRoute) { saveState = true }; launchSingleTop = true; restoreState = true } },
-                        icon = { Icon(Icons.Default.QueueMusic, "Queue") },
-                        label = { Text("Queue") }, colors = navColors
-                    )
-                    NavigationBarItem(
-                        selected = currentDestination?.hasRoute<LibraryRoute>() == true,
-                        onClick = { navController.navigate(LibraryRoute) { popUpTo(BrowserRoute) { saveState = true }; launchSingleTop = true; restoreState = true } },
-                        icon = { Icon(Icons.Default.VideoLibrary, "Library") },
-                        label = { Text("Library") }, colors = navColors
-                    )
-                    NavigationBarItem(
-                        selected = currentDestination?.hasRoute<SettingsRoute>() == true,
-                        onClick = { navController.navigate(SettingsRoute) { popUpTo(BrowserRoute) { saveState = true }; launchSingleTop = true; restoreState = true } },
-                        icon = { Icon(Icons.Default.Settings, "Settings") },
-                        label = { Text("Settings") }, colors = navColors
+                    Icon(
+                        if (castUiState.isPlaying) Icons.Default.Pause else Icons.Default.PlayArrow,
+                        "Play/Pause", modifier = Modifier.size(24.dp), tint = primaryColor
                     )
                 }
-
-                // ---- Expanded player controls (shown when sheet is swiped up) ----
-                if (hasActiveSession) {
-                    CastControlScreen(navController = navController)
+                IconButton(onClick = { castViewModel.seekRelative(10_000L) }, modifier = Modifier.size(32.dp)) {
+                    Icon(Icons.Default.FastForward, "+10s", modifier = Modifier.size(18.dp))
+                }
+                IconButton(onClick = { castViewModel.stop() }, modifier = Modifier.size(32.dp)) {
+                    Icon(Icons.Default.Stop, "Stop", modifier = Modifier.size(18.dp),
+                        tint = MaterialTheme.colorScheme.error)
                 }
             }
         }
-    ) { innerPadding ->
-        // Main content
-        Box(
-            modifier = Modifier
-                .fillMaxSize()
-                .background(MaterialTheme.colorScheme.background)
-                .padding(innerPadding)
-                .statusBarsPadding()
-        ) {
-            NavHost(
-                navController = navController,
-                startDestination = BrowserRoute,
-                modifier = Modifier.fillMaxSize(),
-                enterTransition = { fadeIn(animationSpec = tween(220)) },
-                exitTransition = { fadeOut(animationSpec = tween(180)) },
-                popEnterTransition = { fadeIn(animationSpec = tween(220)) },
-                popExitTransition = { fadeOut(animationSpec = tween(180)) }
+
+        // ---- Connected device chip (when device selected but NOT casting) ----
+        if (selectedDevice != null && !hasActiveSession) {
+            Row(
+                modifier = Modifier
+                    .align(Alignment.BottomCenter)
+                    .padding(bottom = 80.dp + navBarInsetDp + 4.dp)
+                    .background(primaryColor.copy(alpha = 0.15f), RoundedCornerShape(16.dp))
+                    .clickable { showConnectionSheet = true }
+                    .padding(horizontal = 12.dp, vertical = 4.dp),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(6.dp)
             ) {
-                composable<BrowserRoute> { BrowserScreen(tier = subscriptionTier, navController = navController) }
-                composable<DevicesRoute> {
-                    DevicesScreen(onDeviceSelected = { device -> castViewModel.selectDevice(device) })
-                }
-                composable<QueueRoute> { QueueScreen() }
-                composable<LibraryRoute> {
-                    LibraryScreen(
-                        castViewModel = castViewModel,
-                        onCastUrl = { url, title -> castViewModel.castUrl(url, title) }
+                Icon(Icons.Default.Tv, null, modifier = Modifier.size(14.dp), tint = primaryColor)
+                Text(
+                    cleanDeviceName(selectedDevice!!.name),
+                    style = MaterialTheme.typography.labelSmall, color = primaryColor, maxLines = 1
+                )
+            }
+        }
+
+        // ---- Nav bar (always at bottom) ----
+        NavigationBar(
+            modifier = Modifier
+                .align(Alignment.BottomCenter)
+                .navigationBarsPadding(),
+            containerColor = navBarSurfaceColor.copy(alpha = 0.92f),
+            tonalElevation = 0.dp
+        ) {
+            val navColors = NavigationBarItemDefaults.colors(
+                selectedIconColor = primaryColor,
+                selectedTextColor = primaryColor,
+                unselectedIconColor = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.6f),
+                unselectedTextColor = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.6f),
+                indicatorColor = primaryColor.copy(alpha = 0.15f)
+            )
+            NavigationBarItem(
+                selected = currentDestination?.hasRoute<BrowserRoute>() == true,
+                onClick = { navController.navigate(BrowserRoute) { popUpTo(BrowserRoute) { saveState = true }; launchSingleTop = true; restoreState = true } },
+                icon = { Icon(Icons.Default.Search, "Browser") }, label = { Text("Browser") }, colors = navColors
+            )
+            NavigationBarItem(
+                selected = currentDestination?.hasRoute<DevicesRoute>() == true,
+                onClick = { navController.navigate(DevicesRoute) { popUpTo(BrowserRoute) { saveState = true }; launchSingleTop = true; restoreState = true } },
+                icon = { Icon(Icons.Default.Tv, "Devices") }, label = { Text("Devices") }, colors = navColors
+            )
+            NavigationBarItem(
+                selected = currentDestination?.hasRoute<QueueRoute>() == true,
+                onClick = { navController.navigate(QueueRoute) { popUpTo(BrowserRoute) { saveState = true }; launchSingleTop = true; restoreState = true } },
+                icon = { Icon(Icons.Default.QueueMusic, "Queue") }, label = { Text("Queue") }, colors = navColors
+            )
+            NavigationBarItem(
+                selected = currentDestination?.hasRoute<LibraryRoute>() == true,
+                onClick = { navController.navigate(LibraryRoute) { popUpTo(BrowserRoute) { saveState = true }; launchSingleTop = true; restoreState = true } },
+                icon = { Icon(Icons.Default.VideoLibrary, "Library") }, label = { Text("Library") }, colors = navColors
+            )
+            NavigationBarItem(
+                selected = currentDestination?.hasRoute<SettingsRoute>() == true,
+                onClick = { navController.navigate(SettingsRoute) { popUpTo(BrowserRoute) { saveState = true }; launchSingleTop = true; restoreState = true } },
+                icon = { Icon(Icons.Default.Settings, "Settings") }, label = { Text("Settings") }, colors = navColors
+            )
+        }
+
+        // ---- Error display (connecting/error messages) ----
+        castUiState.error?.let { error ->
+            Text(
+                text = error,
+                style = MaterialTheme.typography.labelSmall,
+                color = if (error.startsWith("Connecting")) primaryColor else MaterialTheme.colorScheme.error,
+                modifier = Modifier
+                    .align(Alignment.BottomCenter)
+                    .padding(bottom = bottomPadding + 4.dp)
+                    .background(navBarSurfaceColor.copy(alpha = 0.9f), RoundedCornerShape(8.dp))
+                    .padding(horizontal = 12.dp, vertical = 4.dp)
+            )
+        }
+    }
+
+    // ---- Player controls sheet (tap mini player to open) ----
+    if (showPlayerSheet && hasActiveSession) {
+        ModalBottomSheet(
+            onDismissRequest = { showPlayerSheet = false },
+            sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = false)
+        ) {
+            Column(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(start = 16.dp, end = 16.dp, bottom = 24.dp)
+                    .navigationBarsPadding(),
+                verticalArrangement = Arrangement.spacedBy(12.dp)
+            ) {
+                // Title
+                Text(
+                    castUiState.currentTitle.ifBlank { "Now Casting" },
+                    style = MaterialTheme.typography.titleMedium,
+                    maxLines = 2, overflow = TextOverflow.Ellipsis
+                )
+                selectedDevice?.let {
+                    Text(
+                        "Casting to ${cleanDeviceName(it.name)}",
+                        style = MaterialTheme.typography.labelSmall,
+                        color = primaryColor
                     )
                 }
-                composable<SettingsRoute> { SettingsScreen() }
-                composable<CastControlRoute> { CastControlScreen(navController = navController) }
-                composable<RemoteRoute> { RemoteScreen(navController = navController) }
-                composable<SpotifyRoute> { SpotifyScreen() }
+
+                // Seek bar
+                if (castUiState.durationMs > 0) {
+                    var sliderPos by remember { mutableStateOf(0f) }
+                    androidx.compose.runtime.LaunchedEffect(castUiState.positionMs, castUiState.durationMs) {
+                        sliderPos = castUiState.positionMs.toFloat() / castUiState.durationMs.toFloat()
+                    }
+                    androidx.compose.material3.Slider(
+                        value = sliderPos,
+                        onValueChange = { sliderPos = it },
+                        onValueChangeFinished = {
+                            castViewModel.seekTo((sliderPos * castUiState.durationMs).toLong())
+                        },
+                        modifier = Modifier.fillMaxWidth()
+                    )
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.SpaceBetween
+                    ) {
+                        val pos = castUiState.positionMs / 1000
+                        val dur = castUiState.durationMs / 1000
+                        Text("${pos / 60}:%02d".format(pos % 60), style = MaterialTheme.typography.labelSmall,
+                            color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.6f))
+                        Text("${dur / 60}:%02d".format(dur % 60), style = MaterialTheme.typography.labelSmall,
+                            color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.6f))
+                    }
+                }
+
+                // Volume
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Icon(Icons.Default.Settings, "Vol", modifier = Modifier.size(16.dp),
+                        tint = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.5f))
+                    androidx.compose.material3.Slider(
+                        value = castUiState.volumeLevel,
+                        onValueChange = { castViewModel.setVolume(it) },
+                        modifier = Modifier.weight(1f)
+                    )
+                }
+
+                // Control buttons
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.SpaceEvenly,
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    IconButton(onClick = { castViewModel.seekRelative(-10_000L) }) {
+                        Icon(Icons.Default.FastRewind, "-10s", modifier = Modifier.size(28.dp))
+                    }
+                    IconButton(
+                        onClick = { if (castUiState.isPlaying) castViewModel.pause() else castViewModel.resume() },
+                        modifier = Modifier.size(56.dp)
+                    ) {
+                        Icon(
+                            if (castUiState.isPlaying) Icons.Default.Pause else Icons.Default.PlayArrow,
+                            "Play/Pause", modifier = Modifier.size(36.dp), tint = primaryColor
+                        )
+                    }
+                    IconButton(onClick = { castViewModel.seekRelative(10_000L) }) {
+                        Icon(Icons.Default.FastForward, "+10s", modifier = Modifier.size(28.dp))
+                    }
+                    IconButton(onClick = {
+                        castViewModel.stop()
+                        showPlayerSheet = false
+                    }) {
+                        Icon(Icons.Default.Stop, "Stop", modifier = Modifier.size(28.dp),
+                            tint = MaterialTheme.colorScheme.error)
+                    }
+                }
             }
         }
     }
 
-    // Connection info sheet
+    // ---- Connection info sheet ----
     if (showConnectionSheet) {
         ModalBottomSheet(onDismissRequest = { showConnectionSheet = false }) {
             Column(

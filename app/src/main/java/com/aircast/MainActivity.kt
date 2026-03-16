@@ -41,22 +41,15 @@ class MainActivity : ComponentActivity() {
             }
         }
 
-        // API 31+: set autoEnterEnabled reactively when cast session state changes.
-        // Collect in a lifecycle-aware coroutine so it stops when Activity is destroyed.
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
-            lifecycle.addObserver(object : DefaultLifecycleObserver {
-                override fun onStart(owner: LifecycleOwner) {
-                    // Re-apply params on resume in case session state changed while in background
-                    updatePipParams()
-                }
-            })
-            // Also observe the StateFlow so params update immediately when session starts/stops
-            lifecycleScope.launch {
-                castViewModel.uiState.collect { state ->
-                    updatePipParams(state.isSessionActive)
-                }
-            }
-        }
+        // PiP disabled — greyed out for now, will implement properly later
+        // if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
+        //     lifecycle.addObserver(object : DefaultLifecycleObserver {
+        //         override fun onStart(owner: LifecycleOwner) { updatePipParams() }
+        //     })
+        //     lifecycleScope.launch {
+        //         castViewModel.uiState.collect { state -> updatePipParams(state.isSessionActive) }
+        //     }
+        // }
     }
 
     /** Apply PiP params for API 31+. Safe to call multiple times. */

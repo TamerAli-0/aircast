@@ -87,8 +87,46 @@ class CastViewModel @Inject constructor(
     val sleepTimerRemaining: StateFlow<Long?> = sleepTimerManager.remainingMs
 
     fun selectDevice(device: CastDevice?) {
-        Log.e(TAG, "selectDevice: ${device?.name} ${device?.ipAddress} ${device?.protocol}")
-        _selectedDevice.value = device
+        if (device == null) {
+            Log.e(TAG, "selectDevice: disconnecting")
+            _selectedDevice.value = null
+            _uiState.value = _uiState.value.copy(error = null)
+            return
+        }
+        Log.e(TAG, "selectDevice: ${device.name} ${device.ipAddress}:${device.port} ${device.protocol}")
+        // Verify device is actually reachable before showing "connected"
+        _uiState.value = _uiState.value.copy(error = "Connecting to ${device.name}...")
+        viewModelScope.launch(Dispatchers.IO) {
+            val reachable = try {
+                // Use ICMP ping first (works regardless of port/protocol)
+                val addr = java.net.InetAddress.getByName(device.ipAddress)
+                val pingOk = addr.isReachable(3000)
+                if (!pingOk) {
+                    // Fallback: try TCP to port 8008 (Chromecast HTTP) or device port
+                    val socket = java.net.Socket()
+                    val port = if (device.protocol == CastProtocol.CHROMECAST) 8008 else
+                        if (device.port > 0) device.port else 49200
+                    socket.connect(java.net.InetSocketAddress(device.ipAddress, port), 3000)
+                    socket.close()
+                    true
+                } else true
+            } catch (e: Exception) {
+                Log.e(TAG, "selectDevice: unreachable ${device.ipAddress} — ${e.message}")
+                false
+            }
+            kotlinx.coroutines.withContext(Dispatchers.Main) {
+                if (reachable) {
+                    _selectedDevice.value = device
+                    _uiState.value = _uiState.value.copy(error = null)
+                    Log.e(TAG, "selectDevice: connected to ${device.name}")
+                } else {
+                    _selectedDevice.value = null
+                    _uiState.value = _uiState.value.copy(
+                        error = "Can't reach ${device.name} — is it on and on the same WiFi?"
+                    )
+                }
+            }
+        }
     }
 
     fun acceptResume() {
@@ -118,30 +156,16 @@ class CastViewModel @Inject constructor(
     private var controllerFuture: ListenableFuture<MediaController>? = null
 
     init {
+        Log.e(TAG, "init: castAvailable=$castAvailable")
         if (castAvailable) {
             connectToService()
         }
-        // Restore previously selected device from DataStore on launch
-        viewModelScope.launch {
-            prefsRepository.selectedDeviceId.collect { savedId ->
-                if (savedId != null && _selectedDevice.value == null) {
-                    val address = prefsRepository.getSelectedDeviceAddress()
-                    val name = prefsRepository.getSelectedDeviceName()
-                    if (address != null) {
-                        _selectedDevice.value = CastDevice(
-                            id = savedId,
-                            name = name ?: "Saved Device",
-                            ipAddress = address,
-                            port = 0,
-                            protocol = CastProtocol.DLNA // Default; will be overridden when device is discovered
-                        )
-                    }
-                }
-            }
-        }
+        // Don't auto-restore saved device — user must explicitly select from Devices tab
+        // Old code restored with port=0 and wrong protocol, causing fake "connected" state
     }
 
     private fun connectToService() {
+        Log.e(TAG, "connectToService: building MediaController...")
         val token = SessionToken(
             context,
             ComponentName(context, CastPlaybackService::class.java)
