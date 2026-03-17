@@ -3,14 +3,14 @@ gsd_state_version: 1.0
 milestone: v1.0
 milestone_name: Phases
 status: planning
-stopped_at: Completed 11-02-PLAN.md
-last_updated: "2026-03-17T03:05:26.752Z"
+stopped_at: Completed 12-01-PLAN.md
+last_updated: "2026-03-17T03:17:11.352Z"
 last_activity: 2026-03-17 — v2.0 roadmap created (phases 9-13)
 progress:
   total_phases: 16
-  completed_phases: 10
-  total_plans: 31
-  completed_plans: 30
+  completed_phases: 11
+  total_plans: 32
+  completed_plans: 31
   percent: 0
 ---
 
@@ -62,6 +62,7 @@ All 8 phases shipped. Foundation, discovery, Chromecast, DLNA, browser, subtitle
 | Phase 10-session-resilience P01 | 2 | 2 tasks | 4 files |
 | Phase 11-proxy-server P01 | 3 | 2 tasks | 2 files |
 | Phase 11-proxy-server P02 | 3 | 2 tasks | 2 files |
+| Phase 12-enhanced-video-detection P01 | 145 | 2 tasks | 3 files |
 
 ## Accumulated Context
 
@@ -135,6 +136,7 @@ Recent decisions affecting current work:
 - [Phase 11-proxy-server]: HLS manifest buffered entirely in serve() — manifests <100KB, safe to buffer; segments continue to stream through
 - [Phase 11-proxy-server]: proxyUrl() single entry point in CastViewModel — all cast protocols receive only proxy URLs, double-proxy guard via isProxyUrl()
 - [Phase 11-proxy-server]: DLNA HTTPS warning removed — proxy URL is always http://, limitation transparently solved by proxy
+- [Phase 12]: MSE disabled via undefined (not null) — typeof returns 'undefined' which passes both === undefined and \!window.MediaSource site checks; application/octet-stream treated as video only when URL extension is not a known non-video file
 
 ### CRITICAL AGP Compatibility Ceiling (01-01)
 **DO NOT upgrade** these until AGP is upgraded to 8.9.1+:
@@ -222,7 +224,7 @@ Recent decisions affecting current work:
 
 ## Session Continuity
 
-Last session: 2026-03-17T03:05:26.750Z
-Stopped at: Completed 11-02-PLAN.md
+Last session: 2026-03-17T03:17:11.349Z
+Stopped at: Completed 12-01-PLAN.md
 Resume file: None
 Next: Run `/gsd:plan-phase 9` to plan Phase 9 (Bug Fixes)
