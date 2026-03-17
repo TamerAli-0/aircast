@@ -109,7 +109,7 @@
 - [x] **PLAY-01**: In-app ExoPlayer plays video on phone when no cast device is available
 - [x] **PLAY-02**: Video rotation via `setRequestedOrientation()` in local player
 - [x] **PLAY-03**: Local player supports same formats as casting (MP4, MKV, WebM, HLS)
-- [ ] **PLAY-04**: User can switch between local playback and casting mid-video
+- [x] **PLAY-04**: User can switch between local playback and casting mid-video
 
 ### Bug Fixes & Stability
 
@@ -216,7 +216,7 @@ Updated during roadmap creation — v2.0 milestone.
 | PLAY-01 | Phase 13 | Complete |
 | PLAY-02 | Phase 13 | Complete |
 | PLAY-03 | Phase 13 | Complete |
-| PLAY-04 | Phase 13 | Pending |
+| PLAY-04 | Phase 13 | Complete |
 | DL-01 | Phase 14 | Pending |
 | DL-02 | Phase 14 | Pending |
 | DL-03 | Phase 14 | Pending |

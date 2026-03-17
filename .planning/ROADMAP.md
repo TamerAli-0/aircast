@@ -33,7 +33,7 @@ Decimal phases appear between their surrounding integers in numeric order.
 - [x] **Phase 10: Session Resilience** — Auto-reconnect after WiFi blip, Chromecast reconnection service, DLNA recovery (completed 2016-03-17)
 - [x] **Phase 11: Proxy Server** — Local HTTP proxy relays media with cookies/headers, HLS manifest relay, range request support (completed 2026-03-17)
 - [x] **Phase 12: Enhanced Video Detection** — MSE disable injection, HTTP-level Content-Type intercept, combined detection pipeline routed through proxy (completed 2026-03-17)
-- [ ] **Phase 13: Local Playback** — In-app ExoPlayer for phone playback, rotation, format support, mid-video switch to cast
+- [x] **Phase 13: Local Playback** — In-app ExoPlayer for phone playback, rotation, format support, mid-video switch to cast (completed 2026-03-17)
 
 ## Phase Details
 
@@ -207,7 +207,7 @@ Plans:
   2. While in the local player, the user can rotate the phone and the video rotates to landscape without restarting or interrupting playback
   3. MP4, MKV, WebM, and HLS streams all play in the local player without a separate format configuration step
   4. A "Cast to TV" button in the local player screen stops local playback and hands the current video position off to the cast pipeline so playback continues on the TV from where the user left off
-**Plans:** 1/2 plans executed
+**Plans:** 2/2 plans complete
 Plans:
 - [ ] 13-01-PLAN.md — LocalPlayerViewModel + LocalPlayerScreen (ExoPlayer, rotation, format support)
 - [ ] 13-02-PLAN.md — Cast handoff wiring (Play on Phone, Cast to TV, position handoff)
@@ -292,7 +292,7 @@ v1.0 complete (phases 1-8). v2.0 phases execute in order:
 | 10. Session Resilience | 1/1 | Complete   | 2016-03-17 |
 | 11. Proxy Server | 2/2 | Complete   | 2026-03-17 |
 | 12. Enhanced Video Detection | 1/1 | Complete    | 2026-03-17 |
-| 13. Local Playback | 1/2 | In Progress|  |
+| 13. Local Playback | 2/2 | Complete   | 2026-03-17 |
 | 14. Download Engine | 0/? | Not started | - |
 | 15. HLS/DASH Downloads | 0/? | Not started | - |
 | 16. Smart Ad Blocker | 0/? | Not started | - |
