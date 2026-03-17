@@ -8,6 +8,7 @@ import fi.iki.elonen.NanoHTTPD
 import okhttp3.ConnectionPool
 import okhttp3.OkHttpClient
 import okhttp3.Request
+import java.net.URI
 import java.util.UUID
 import java.util.concurrent.ConcurrentHashMap
 import java.util.concurrent.TimeUnit
@@ -166,14 +167,30 @@ class MediaProxyServer @Inject constructor(
             )
         }
 
-        val mimeType = entry.mimeType
-            ?: upstreamResponse.header("Content-Type")
-            ?: "application/octet-stream"
+        val contentType = upstreamResponse.header("Content-Type")
+        val mimeType = entry.mimeType ?: contentType ?: "application/octet-stream"
 
         val body = upstreamResponse.body
             ?: return newFixedLengthResponse(
                 Response.Status.INTERNAL_ERROR, MIME_PLAINTEXT, "Empty upstream body"
             )
+
+        // ── HLS manifest rewriting ───────────────────────────────────────────
+        // HLS manifests are small (<100KB) — safe to buffer entirely.
+        // Segment responses (1-10MB each) must stream through — handled below.
+        if (isHlsContent(contentType, entry.sourceUrl)) {
+            val manifestBody = body.string()
+            val rewritten = rewriteHlsManifest(manifestBody, entry.sourceUrl, entry.headers)
+            val hlsResp = newFixedLengthResponse(
+                Response.Status.OK,
+                "application/vnd.apple.mpegurl",
+                rewritten
+            )
+            hlsResp.addHeader("Access-Control-Allow-Origin", "*")
+            hlsResp.addHeader("Accept-Ranges", "bytes")
+            hlsResp.addHeader("Access-Control-Allow-Headers", "Range")
+            return hlsResp
+        }
 
         // ── Build NanoHTTPD response ─────────────────────────────────────────
         val resp = if (code == 206) {
@@ -197,6 +214,101 @@ class MediaProxyServer @Inject constructor(
         resp.addHeader("Access-Control-Allow-Headers", "Range")
 
         return resp
+    }
+
+    // ── HLS manifest rewriting ───────────────────────────────────────────────
+
+    /**
+     * Returns true if the response is an HLS manifest.
+     *
+     * Checks Content-Type for "mpegurl" variants (application/vnd.apple.mpegurl,
+     * audio/mpegurl, application/x-mpegurl) OR if the URL path ends with ".m3u8".
+     * Mirrors WVC's HlsPlaylistParser + BaseProxyServlet key detection pattern.
+     */
+    private fun isHlsContent(contentType: String?, url: String): Boolean {
+        if (contentType != null && contentType.lowercase().contains("mpegurl")) return true
+        val pathWithoutQuery = url.substringBefore("?").lowercase()
+        return pathWithoutQuery.endsWith(".m3u8")
+    }
+
+    /**
+     * Rewrites all segment and key URLs in an HLS manifest to proxy URLs.
+     *
+     * For each line:
+     * - `#EXT-X-KEY` with `URI="..."` → resolve key URL, register it, rewrite URI
+     * - `#EXT-X-MAP` with `URI="..."` → resolve init segment URL, register, rewrite URI
+     * - Non-comment, non-blank lines → segment URLs → resolve, register, replace
+     * - All other lines pass through unchanged
+     *
+     * Relative URLs are resolved against [sourceUrl] (the manifest's own URL)
+     * so that segment paths like `seg001.ts` or `../segments/seg001.ts` work correctly.
+     *
+     * This mirrors WVC's HlsPlaylistParser (C1415Nb0) behavior — every resource
+     * referenced by the manifest goes through the proxy with the same auth headers,
+     * so AES-128 key fetches and MPEG-TS segments all carry Cookie/Referer correctly.
+     */
+    private fun rewriteHlsManifest(
+        manifestBody: String,
+        sourceUrl: String,
+        headers: Map<String, String>
+    ): String {
+        val lines = manifestBody.lines()
+        val output = StringBuilder()
+
+        for (line in lines) {
+            when {
+                // EXT-X-KEY: rewrite URI="..." for AES-128 key fetches
+                line.startsWith("#EXT-X-KEY") && line.contains("URI=\"") -> {
+                    output.appendLine(rewriteTagUri(line, sourceUrl, headers))
+                }
+
+                // EXT-X-MAP: rewrite URI="..." for MP4 init segments (fMP4 HLS)
+                line.startsWith("#EXT-X-MAP") && line.contains("URI=\"") -> {
+                    output.appendLine(rewriteTagUri(line, sourceUrl, headers))
+                }
+
+                // Segment line: not a comment, not blank → resolve & register
+                !line.startsWith("#") && line.isNotBlank() -> {
+                    val resolvedSegUrl = try {
+                        URI(sourceUrl).resolve(line.trim()).toString()
+                    } catch (_: Exception) {
+                        line.trim() // fall back to original if resolution fails
+                    }
+                    val proxySegUrl = register(resolvedSegUrl, headers)
+                    output.appendLine(proxySegUrl)
+                }
+
+                // All other lines (EXT tags, comments, blank) pass through unchanged
+                else -> output.appendLine(line)
+            }
+        }
+
+        // Remove trailing newline added by the last appendLine
+        return output.toString().trimEnd('\n')
+    }
+
+    /**
+     * Rewrites the `URI="..."` value inside an HLS tag line (EXT-X-KEY or EXT-X-MAP).
+     * Resolves the URI against [sourceUrl], registers it as a proxy entry, and
+     * substitutes the original URI value with the new proxy URL.
+     */
+    private fun rewriteTagUri(
+        line: String,
+        sourceUrl: String,
+        headers: Map<String, String>
+    ): String {
+        val uriStart = line.indexOf("URI=\"") + 5
+        val uriEnd = line.indexOf("\"", uriStart)
+        if (uriStart < 5 || uriEnd < 0) return line
+
+        val originalUri = line.substring(uriStart, uriEnd)
+        val resolvedUri = try {
+            URI(sourceUrl).resolve(originalUri).toString()
+        } catch (_: Exception) {
+            originalUri
+        }
+        val proxyUri = register(resolvedUri, headers)
+        return line.substring(0, uriStart) + proxyUri + line.substring(uriEnd)
     }
 
     // ── Internals ────────────────────────────────────────────────────────────
