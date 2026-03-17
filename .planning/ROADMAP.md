@@ -29,7 +29,7 @@ Decimal phases appear between their surrounding integers in numeric order.
 
 ### v2.0 Phases (Current Milestone)
 
-- [ ] **Phase 9: Bug Fixes** — URL bar sync, bottom sheet controls, DLNA status display
+- [x] **Phase 9: Bug Fixes** — URL bar sync, bottom sheet controls, DLNA status display (completed 2026-03-17)
 - [ ] **Phase 10: Session Resilience** — Auto-reconnect after WiFi blip, Chromecast reconnection service, DLNA recovery
 - [ ] **Phase 11: Proxy Server** — Local HTTP proxy relays media with cookies/headers, HLS manifest relay, range request support
 - [ ] **Phase 12: Enhanced Video Detection** — MSE disable injection, HTTP-level Content-Type intercept, combined detection pipeline routed through proxy
@@ -154,7 +154,7 @@ Decimal phases appear between their surrounding integers in numeric order.
   1. Typing a URL in the browser bar while a page is loading does not lose or overwrite the user's text mid-input
   2. Tapping play/pause/seek in the bottom sheet control bar responds correctly when the cast session is in a buffering state — no frozen controls or stale state
   3. The DLNA transport status chip (Playing / Paused / Stopped) reflects the actual TV state in real time, not a stale or incorrect value
-**Plans:** 1/2 plans executed
+**Plans:** 2/2 plans complete
 Plans:
 - [ ] 09-01-PLAN.md — Fix URL bar text sync (select-all on focus, re-sync on unfocus)
 - [ ] 09-02-PLAN.md — Fix buffering controls + DLNA transport status display
@@ -218,7 +218,7 @@ v1.0 complete. v2.0 phases execute in order: 9 → 10 → 11 → 12 → 13
 | 6. Subtitles + Queue | 5/5 | COMPLETE | 2026-03-16 |
 | 7. M3U/IPTV + Local Media | 3/3 | COMPLETE | 2026-03-16 |
 | 8. Gesture Remote + Polish | 3/3 | COMPLETE | 2026-03-16 |
-| 9. Bug Fixes | 1/2 | In Progress|  |
+| 9. Bug Fixes | 2/2 | Complete   | 2026-03-17 |
 | 10. Session Resilience | 0/? | Not started | - |
 | 11. Proxy Server | 0/? | Not started | - |
 | 12. Enhanced Video Detection | 0/? | Not started | - |

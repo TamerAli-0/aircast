@@ -114,8 +114,8 @@
 ### Bug Fixes & Stability
 
 - [x] **FIX-01**: URL bar text sync fixed (no clobbering user input during navigation)
-- [ ] **FIX-02**: Bottom sheet controls respond correctly during buffering states
-- [ ] **FIX-03**: DLNA transport status displays accurate play/pause/stop state
+- [x] **FIX-02**: Bottom sheet controls respond correctly during buffering states
+- [x] **FIX-03**: DLNA transport status displays accurate play/pause/stop state
 
 ## Future Requirements
 
@@ -154,8 +154,8 @@ Updated during roadmap creation — v2.0 milestone.
 | Requirement | Phase | Status |
 |-------------|-------|--------|
 | FIX-01 | Phase 9 | Complete |
-| FIX-02 | Phase 9 | Pending |
-| FIX-03 | Phase 9 | Pending |
+| FIX-02 | Phase 9 | Complete |
+| FIX-03 | Phase 9 | Complete |
 | SESS-01 | Phase 10 | Pending |
 | SESS-02 | Phase 10 | Pending |
 | SESS-03 | Phase 10 | Pending |

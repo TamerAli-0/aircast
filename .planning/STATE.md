@@ -3,14 +3,14 @@ gsd_state_version: 1.0
 milestone: v1.0
 milestone_name: Phases
 status: planning
-stopped_at: Completed 09-01-PLAN.md
-last_updated: "2026-03-17T02:20:40.244Z"
+stopped_at: Completed 09-02-PLAN.md
+last_updated: "2026-03-17T02:22:23.043Z"
 last_activity: 2026-03-17 — v2.0 roadmap created (phases 9-13)
 progress:
   total_phases: 13
-  completed_phases: 7
+  completed_phases: 8
   total_plans: 28
-  completed_plans: 26
+  completed_plans: 27
   percent: 0
 ---
 
@@ -58,6 +58,7 @@ All 8 phases shipped. Foundation, discovery, Chromecast, DLNA, browser, subtitle
 
 *v2.0 velocity metrics will populate as plans complete*
 | Phase 09-bug-fixes P01 | 1 | 1 tasks | 1 files |
+| Phase 09-bug-fixes P02 | 2 | 2 tasks | 4 files |
 
 ## Accumulated Context
 
@@ -121,6 +122,8 @@ Recent decisions affecting current work:
 - [04-01]: DlnaProtocol uses internal CoroutineScope(SupervisorJob + Dispatchers.IO) — @Singleton protocol outlives individual ViewModels; not viewModelScope
 - [04-01]: activeProtocol() dispatch pattern — CastViewModel routes pause/resume/seekTo/stop to whichever protocol has isSessionActive == true
 - [Phase 09-bug-fixes]: 09-01: URL bar focus no longer calls onUrlTextChanged("") — preserves user text while editing; unfocus explicitly re-syncs urlText to uiState.currentUrl
+- [Phase 09-02]: DLNACast.PlaybackState.STOPPED/ERROR ends DLNA session proactively in startProgressPolling() — prevents stale session after natural video end
+- [Phase 09-02]: Buffering indicator: Box(contentAlignment=Center) wraps CircularProgressIndicator + Icon — icon shrinks to 24dp while spinner at 36dp; controls stay enabled during buffering
 
 ### CRITICAL AGP Compatibility Ceiling (01-01)
 **DO NOT upgrade** these until AGP is upgraded to 8.9.1+:
@@ -208,7 +211,7 @@ Recent decisions affecting current work:
 
 ## Session Continuity
 
-Last session: 2026-03-17T02:20:40.242Z
-Stopped at: Completed 09-01-PLAN.md
+Last session: 2026-03-17T02:22:23.039Z
+Stopped at: Completed 09-02-PLAN.md
 Resume file: None
 Next: Run `/gsd:plan-phase 9` to plan Phase 9 (Bug Fixes)
