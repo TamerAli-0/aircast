@@ -126,18 +126,43 @@ class DlnaProtocol @Inject constructor(
     private fun startProgressPolling() {
         progressJob?.cancel()
         progressJob = scope.launch {
+            var retryCount = 0
+            val maxRetries = 3
+            val backoffDelays = longArrayOf(1_000L, 2_000L, 4_000L)
+
             while (isActive) {
-                val state = DLNACast.getState()
-                if (!state.isConnected) {
-                    _isSessionActive.value = false
-                    break
+                val state = try {
+                    DLNACast.getState()
+                } catch (e: Exception) {
+                    Log.wtf(TAG, "getState() threw during poll", e)
+                    null
                 }
-                // End session if device reports stopped or error
+
+                if (state == null || !state.isConnected) {
+                    // Network failure — retry with backoff
+                    retryCount++
+                    if (retryCount > maxRetries) {
+                        Log.wtf(TAG, "DLNA session lost after $maxRetries retries — ending session")
+                        _isSessionActive.value = false
+                        break
+                    }
+                    val backoffMs = backoffDelays[retryCount.coerceAtMost(backoffDelays.size) - 1]
+                    Log.wtf(TAG, "DLNA poll failed (retry $retryCount/$maxRetries), backing off ${backoffMs}ms")
+                    delay(backoffMs)
+                    continue
+                }
+
+                // End session on intentional end states (NOT retried)
                 if (state.playbackState == DLNACast.PlaybackState.STOPPED ||
                     state.playbackState == DLNACast.PlaybackState.ERROR) {
+                    Log.wtf(TAG, "DLNA playback ${state.playbackState} — ending session")
                     _isSessionActive.value = false
                     break
                 }
+
+                // Success — reset retry counter
+                retryCount = 0
+
                 val vol = state.volume  // Int 0–100; may be 0 if device doesn't report it
                 if (vol in 1..100) cachedVolume = vol / 100f
                 delay(1_000)
