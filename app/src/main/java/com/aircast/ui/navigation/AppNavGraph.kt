@@ -68,6 +68,7 @@ import androidx.navigation.NavHostController
 import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
 import androidx.navigation.compose.currentBackStackEntryAsState
+import androidx.navigation.toRoute
 import com.aircast.ui.browser.BrowserScreen
 import com.aircast.ui.cast.CastControlScreen
 import com.aircast.ui.cast.CastViewModel
@@ -77,6 +78,7 @@ import com.aircast.ui.library.LibraryScreen
 import com.aircast.ui.main.MainViewModel
 import com.aircast.ui.queue.QueueScreen
 import com.aircast.ui.settings.SettingsScreen
+import com.aircast.ui.player.LocalPlayerScreen
 import com.aircast.ui.spotify.SpotifyScreen
 
 private fun cleanDeviceName(name: String): String {
@@ -146,6 +148,10 @@ fun AppNavGraph(navController: NavHostController) {
             composable<CastControlRoute> { CastControlScreen(navController = navController) }
             composable<RemoteRoute> { RemoteScreen(navController = navController) }
             composable<SpotifyRoute> { SpotifyScreen() }
+            composable<LocalPlayerRoute> { backStackEntry ->
+                val route = backStackEntry.toRoute<LocalPlayerRoute>()
+                LocalPlayerScreen(route = route, navController = navController)
+            }
         }
 
         // ---- Mini player bar (above nav bar, only when casting) ----

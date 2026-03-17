@@ -25,3 +25,10 @@ data object RemoteRoute
 
 @Serializable
 data object SpotifyRoute
+
+@Serializable
+data class LocalPlayerRoute(
+    val url: String,
+    val title: String,
+    val startPositionMs: Long = 0L
+)
