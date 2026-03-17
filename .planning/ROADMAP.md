@@ -194,7 +194,9 @@ Plans:
   2. A video MIME type (`video/mp4`, `video/webm`, `application/x-mpegurl`, etc.) appearing in any HTTP response Content-Type triggers detection — even if the JS bridge did not fire
   3. All three detection layers (JS bridge, HTTP intercept, MSE disable) operate simultaneously without duplicate detections or conflicts — a single Cast button appears per video
   4. The URL handed to CastViewModel when the user taps Cast is already a proxied `http://PHONE_IP:PORT/proxy/ID/` URL, not the raw source URL
-**Plans**: TBD
+**Plans:** 1 plan
+Plans:
+- [ ] 12-01-PLAN.md — MSE disable + Content-Type HEAD detection + dedup pipeline
 
 ### Phase 13: Local Playback
 **Goal**: Users without a cast device can watch detected videos directly on their phone using ExoPlayer, and can switch between phone playback and casting mid-video
@@ -286,7 +288,7 @@ v1.0 complete (phases 1-8). v2.0 phases execute in order:
 | 9. Bug Fixes | 2/2 | COMPLETE | 2016-03-17 |
 | 10. Session Resilience | 1/1 | Complete   | 2016-03-17 |
 | 11. Proxy Server | 2/2 | Complete   | 2026-03-17 |
-| 12. Enhanced Video Detection | 0/? | Not started | - |
+| 12. Enhanced Video Detection | 0/1 | Planned | - |
 | 13. Local Playback | 0/? | Not started | - |
 | 14. Download Engine | 0/? | Not started | - |
 | 15. HLS/DASH Downloads | 0/? | Not started | - |
