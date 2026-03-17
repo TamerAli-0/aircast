@@ -222,7 +222,7 @@ Plans:
   3. Interrupted download resumes from exact byte position after app restart (no re-download)
   4. Download notification shows progress with pause/cancel controls
   5. Completed downloads appear in a list with open/share actions
-**Plans:** 3 plans
+**Plans:** 1/3 plans executed
 Plans:
 - [ ] 14-01-PLAN.md — DownloadEntity + SegmentEntity Room DB schema + migration 3→4 + DI wiring
 - [ ] 14-02-PLAN.md — HttpDownloadTask (segmented OkHttp Range downloader) + DownloadRepository + DownloadService foreground service
@@ -297,7 +297,7 @@ v1.0 complete (phases 1-8). v2.0 phases execute in order:
 | 11. Proxy Server | 2/2 | Complete   | 2026-03-17 |
 | 12. Enhanced Video Detection | 1/1 | Complete    | 2026-03-17 |
 | 13. Local Playback | 2/2 | Complete    | 2026-03-17 |
-| 14. Download Engine | 0/3 | Not started | - |
+| 14. Download Engine | 1/3 | In Progress|  |
 | 15. HLS/DASH Downloads | 0/? | Not started | - |
 | 16. Smart Ad Blocker | 0/? | Not started | - |
 | 16. Per-Site Settings | 0/? | Not started | - |

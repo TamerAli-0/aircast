@@ -3,14 +3,14 @@ gsd_state_version: 1.0
 milestone: v1.0
 milestone_name: Phases
 status: planning
-stopped_at: Completed 13-02-PLAN.md
-last_updated: "2026-03-17T03:31:22.573Z"
+stopped_at: Completed 14-01-PLAN.md
+last_updated: "2026-03-17T03:42:52.535Z"
 last_activity: 2026-03-17 — v2.0 roadmap created (phases 9-13)
 progress:
   total_phases: 16
   completed_phases: 12
-  total_plans: 34
-  completed_plans: 33
+  total_plans: 37
+  completed_plans: 34
   percent: 0
 ---
 
@@ -65,6 +65,7 @@ All 8 phases shipped. Foundation, discovery, Chromecast, DLNA, browser, subtitle
 | Phase 12-enhanced-video-detection P01 | 145 | 2 tasks | 3 files |
 | Phase 13-local-playback P01 | 2 | 2 tasks | 4 files |
 | Phase 13-local-playback P02 | 4 | 2 tasks | 4 files |
+| Phase 14-download-engine P01 | 1 | 2 tasks | 5 files |
 
 ## Accumulated Context
 
@@ -143,6 +144,8 @@ Recent decisions affecting current work:
 - [Phase 13-local-playback]: Seek bar decoupled from position polling via isDragging flag — prevents thumb jitter during drag
 - [Phase 13-local-playback]: AirPlay/DLNA seekTo after handoff uses delay(2000)+seekTo pattern — both have ICastProtocol.seekTo available
 - [Phase 13-local-playback]: stopForLocalPlayback() reads _uiState.value.positionMs as fallback for non-Chromecast sessions — DLNA/AirPlay update positionMs via position tick
+- [Phase 14-download-engine]: AutoMigration(3->4) used with no MigrationSpec — additive-only schema change, Room handles automatically
+- [Phase 14-download-engine]: SegmentEntity.CASCADE on downloadId — deleting a download automatically removes all its segments
 
 ### CRITICAL AGP Compatibility Ceiling (01-01)
 **DO NOT upgrade** these until AGP is upgraded to 8.9.1+:
@@ -230,7 +233,7 @@ Recent decisions affecting current work:
 
 ## Session Continuity
 
-Last session: 2026-03-17T03:31:12.977Z
-Stopped at: Completed 13-02-PLAN.md
+Last session: 2026-03-17T03:42:52.532Z
+Stopped at: Completed 14-01-PLAN.md
 Resume file: None
 Next: Run `/gsd:plan-phase 9` to plan Phase 9 (Bug Fixes)
