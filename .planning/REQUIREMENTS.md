@@ -100,9 +100,9 @@
 
 ### Session Resilience
 
-- [ ] **SESS-01**: Cast session reconnects automatically after WiFi blip or brief disconnect
-- [ ] **SESS-02**: `setEnableReconnectionService(true)` enabled for Chromecast sessions
-- [ ] **SESS-03**: DLNA polling recovers gracefully from temporary network loss
+- [x] **SESS-01**: Cast session reconnects automatically after WiFi blip or brief disconnect
+- [x] **SESS-02**: `setEnableReconnectionService(true)` enabled for Chromecast sessions
+- [x] **SESS-03**: DLNA polling recovers gracefully from temporary network loss
 
 ### Local Playback
 
@@ -116,6 +116,58 @@
 - [x] **FIX-01**: URL bar text sync fixed (no clobbering user input during navigation)
 - [x] **FIX-02**: Bottom sheet controls respond correctly during buffering states
 - [x] **FIX-03**: DLNA transport status displays accurate play/pause/stop state
+
+### Download Engine
+
+- [ ] **DL-01**: User can download any detected video/audio with a single tap from the Cast button menu
+- [ ] **DL-02**: Downloads split into 1-32 segments with byte-range requests for maximum speed
+- [ ] **DL-03**: Download progress shows per-segment status, speed (bytes/sec), and ETA
+- [ ] **DL-04**: Interrupted downloads resume from exact byte position (per-segment state in Room DB)
+- [ ] **DL-05**: User can pause, resume, cancel, and retry downloads
+- [ ] **DL-06**: Download notification with progress bar and pause/cancel controls
+- [ ] **DL-07**: User can choose download folder via SAF folder picker
+- [ ] **DL-08**: Completed downloads appear in a download list with file size, date, and open/share actions
+
+### HLS/DASH Downloads
+
+- [ ] **HLSDL-01**: HLS streams download all .ts segments and merge to single MP4 file
+- [ ] **HLSDL-02**: HLS AES-128 encrypted segments decrypted using key from #EXT-X-KEY
+- [ ] **HLSDL-03**: DASH MPD manifests parsed to extract segment URLs and media representations
+- [ ] **HLSDL-04**: User can select quality/resolution before downloading HLS/DASH streams
+- [ ] **HLSDL-05**: Segment download progress visible (e.g., "segment 45/120")
+
+### Social Media Extractors
+
+- [ ] **SOCIAL-01**: Instagram video/reel URLs detected and downloadable from post pages
+- [ ] **SOCIAL-02**: Facebook video URLs extracted from public video pages
+- [ ] **SOCIAL-03**: TikTok video URLs extracted (watermark-free when possible)
+- [ ] **SOCIAL-04**: Twitter/X video URLs extracted from tweet pages
+- [ ] **SOCIAL-05**: Vimeo video URLs extracted with quality selection from config endpoint
+
+### Smart Ad Blocker
+
+- [ ] **ADBLK-01**: Domain-based ad blocking via shouldInterceptRequest filter list
+- [ ] **ADBLK-02**: Cosmetic CSS filters injected to hide ad DOM elements visually
+- [ ] **ADBLK-03**: Popup/redirect blocker prevents ad-triggered navigation
+- [ ] **ADBLK-04**: User can toggle ad blocker on/off per site
+- [ ] **ADBLK-05**: Ad blocker does not break legitimate site JS, video players, or navigation
+
+### Per-Site Settings & Header Caching
+
+- [ ] **SITE-01**: All request headers cached from shouldInterceptRequest per URL (ConcurrentHashMap)
+- [ ] **SITE-02**: Cached headers replayed through proxy when casting or downloading
+- [ ] **SITE-03**: User can set custom user agent per domain
+- [ ] **SITE-04**: Per-site download thread count configurable (for rate-limited sites)
+- [ ] **SITE-05**: Per-site cookie handling (auto-attach session cookies from WebView)
+
+### ConnectSDK Migration
+
+- [ ] **CSDK-01**: ConnectSDK replaces UPnPCast for DLNA — more robust DIDL-Lite metadata
+- [ ] **CSDK-02**: Roku device discovery and casting via ConnectSDK
+- [ ] **CSDK-03**: Amazon Fire TV discovery and casting via ConnectSDK
+- [ ] **CSDK-04**: LG WebOS native API support via ConnectSDK (replaces generic DLNA for LG TVs)
+- [ ] **CSDK-05**: Samsung Smart TV support via DIAL protocol
+- [ ] **CSDK-06**: Device picker shows protocol badge per device (Chromecast/DLNA/Roku/Fire TV/WebOS)
 
 ## Future Requirements
 
@@ -131,10 +183,12 @@
 - **ADV-02**: Multi-screen casting — cast different content to 2+ TVs simultaneously
 - **ADV-03**: SMB/NAS file browsing and casting
 
-### Advanced Subtitles
+### Advanced Features
 
 - **ASUB-01**: VobSub (image-based) subtitle support
 - **ASUB-02**: Subtitle burn-in for DLNA devices (local FFmpeg transcode)
+- **TORR-01**: Torrent downloads via jlibtorrent (BitTorrent protocol)
+- **GRAB-01**: Website grabber — download all resources from a page
 
 ## Out of Scope
 
@@ -156,9 +210,9 @@ Updated during roadmap creation — v2.0 milestone.
 | FIX-01 | Phase 9 | Complete |
 | FIX-02 | Phase 9 | Complete |
 | FIX-03 | Phase 9 | Complete |
-| SESS-01 | Phase 10 | Pending |
-| SESS-02 | Phase 10 | Pending |
-| SESS-03 | Phase 10 | Pending |
+| SESS-01 | Phase 10 | Complete |
+| SESS-02 | Phase 10 | Complete |
+| SESS-03 | Phase 10 | Complete |
 | PROXY-01 | Phase 11 | Pending |
 | PROXY-02 | Phase 11 | Pending |
 | PROXY-03 | Phase 11 | Pending |
@@ -171,12 +225,46 @@ Updated during roadmap creation — v2.0 milestone.
 | PLAY-02 | Phase 13 | Pending |
 | PLAY-03 | Phase 13 | Pending |
 | PLAY-04 | Phase 13 | Pending |
+| DL-01 | Phase 14 | Pending |
+| DL-02 | Phase 14 | Pending |
+| DL-03 | Phase 14 | Pending |
+| DL-04 | Phase 14 | Pending |
+| DL-05 | Phase 14 | Pending |
+| DL-06 | Phase 14 | Pending |
+| DL-07 | Phase 14 | Pending |
+| DL-08 | Phase 14 | Pending |
+| HLSDL-01 | Phase 15 | Pending |
+| HLSDL-02 | Phase 15 | Pending |
+| HLSDL-03 | Phase 15 | Pending |
+| HLSDL-04 | Phase 15 | Pending |
+| HLSDL-05 | Phase 15 | Pending |
+| SOCIAL-01 | Phase 16 | Pending |
+| SOCIAL-02 | Phase 16 | Pending |
+| SOCIAL-03 | Phase 16 | Pending |
+| SOCIAL-04 | Phase 16 | Pending |
+| SOCIAL-05 | Phase 16 | Pending |
+| ADBLK-01 | Phase 17 | Pending |
+| ADBLK-02 | Phase 17 | Pending |
+| ADBLK-03 | Phase 17 | Pending |
+| ADBLK-04 | Phase 17 | Pending |
+| ADBLK-05 | Phase 17 | Pending |
+| SITE-01 | Phase 18 | Pending |
+| SITE-02 | Phase 18 | Pending |
+| SITE-03 | Phase 18 | Pending |
+| SITE-04 | Phase 18 | Pending |
+| SITE-05 | Phase 18 | Pending |
+| CSDK-01 | Phase 19 | Pending |
+| CSDK-02 | Phase 19 | Pending |
+| CSDK-03 | Phase 19 | Pending |
+| CSDK-04 | Phase 19 | Pending |
+| CSDK-05 | Phase 19 | Pending |
+| CSDK-06 | Phase 19 | Pending |
 
 **Coverage:**
-- v2 requirements: 18 total
-- Mapped to phases: 18
+- v2 requirements: 52 total
+- Mapped to phases: 52
 - Unmapped: 0
 
 ---
 *Requirements defined: 2026-03-16*
-*Last updated: 2026-03-17 after v2.0 roadmap creation (phases 9-13)*
+*Last updated: 2026-03-17 after v2.0 expansion (phases 9-19, informed by WVC + 1DM RE)*

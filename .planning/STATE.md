@@ -3,14 +3,14 @@ gsd_state_version: 1.0
 milestone: v1.0
 milestone_name: Phases
 status: planning
-stopped_at: Completed 09-02-PLAN.md
-last_updated: "2026-03-17T02:22:23.043Z"
+stopped_at: Completed 10-01-PLAN.md
+last_updated: "2026-03-17T02:43:10.293Z"
 last_activity: 2026-03-17 — v2.0 roadmap created (phases 9-13)
 progress:
-  total_phases: 13
-  completed_phases: 8
-  total_plans: 28
-  completed_plans: 27
+  total_phases: 19
+  completed_phases: 9
+  total_plans: 29
+  completed_plans: 28
   percent: 0
 ---
 
@@ -59,6 +59,7 @@ All 8 phases shipped. Foundation, discovery, Chromecast, DLNA, browser, subtitle
 *v2.0 velocity metrics will populate as plans complete*
 | Phase 09-bug-fixes P01 | 1 | 1 tasks | 1 files |
 | Phase 09-bug-fixes P02 | 2 | 2 tasks | 4 files |
+| Phase 10-session-resilience P01 | 2 | 2 tasks | 4 files |
 
 ## Accumulated Context
 
@@ -124,6 +125,9 @@ Recent decisions affecting current work:
 - [Phase 09-bug-fixes]: 09-01: URL bar focus no longer calls onUrlTextChanged("") — preserves user text while editing; unfocus explicitly re-syncs urlText to uiState.currentUrl
 - [Phase 09-02]: DLNACast.PlaybackState.STOPPED/ERROR ends DLNA session proactively in startProgressPolling() — prevents stale session after natural video end
 - [Phase 09-02]: Buffering indicator: Box(contentAlignment=Center) wraps CircularProgressIndicator + Icon — icon shrinks to 24dp while spinner at 36dp; controls stay enabled during buffering
+- [Phase 10-01]: setEnableReconnectionService(true) added to CastOptions.Builder — single SDK call enabling Cast framework built-in reconnection for WiFi blips and process death
+- [Phase 10-01]: isSuspended StateFlow: set true on onSessionSuspended, NOT clearing isConnected — session preserved so CastViewModel shows 'Reconnecting...' not 'Connection failed'
+- [Phase 10-01]: DLNA retry is consecutive-only: retryCount resets on each successful poll so intermittent blips don't accumulate; STOPPED/ERROR still end immediately (intentional states)
 
 ### CRITICAL AGP Compatibility Ceiling (01-01)
 **DO NOT upgrade** these until AGP is upgraded to 8.9.1+:
@@ -211,7 +215,7 @@ Recent decisions affecting current work:
 
 ## Session Continuity
 
-Last session: 2026-03-17T02:22:23.039Z
-Stopped at: Completed 09-02-PLAN.md
+Last session: 2026-03-17T02:43:10.290Z
+Stopped at: Completed 10-01-PLAN.md
 Resume file: None
 Next: Run `/gsd:plan-phase 9` to plan Phase 9 (Bug Fixes)

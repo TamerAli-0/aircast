@@ -30,7 +30,7 @@ Decimal phases appear between their surrounding integers in numeric order.
 ### v2.0 Phases (Current Milestone)
 
 - [x] **Phase 9: Bug Fixes** — URL bar sync, bottom sheet controls, DLNA status display (completed 2026-03-17)
-- [ ] **Phase 10: Session Resilience** — Auto-reconnect after WiFi blip, Chromecast reconnection service, DLNA recovery
+- [x] **Phase 10: Session Resilience** — Auto-reconnect after WiFi blip, Chromecast reconnection service, DLNA recovery (completed 2026-03-17)
 - [ ] **Phase 11: Proxy Server** — Local HTTP proxy relays media with cookies/headers, HLS manifest relay, range request support
 - [ ] **Phase 12: Enhanced Video Detection** — MSE disable injection, HTTP-level Content-Type intercept, combined detection pipeline routed through proxy
 - [ ] **Phase 13: Local Playback** — In-app ExoPlayer for phone playback, rotation, format support, mid-video switch to cast
@@ -167,7 +167,7 @@ Plans:
   1. A Chromecast session that drops due to a brief WiFi interruption reconnects automatically and resumes playback without user interaction
   2. Chromecast reconnection service is enabled so the cast session can be rejoined from the notification even after the app process is killed
   3. DLNA polling continues gracefully through a temporary network loss — the session recovers and polling resumes when connectivity returns, with no crash or permanent disconnect
-**Plans:** 1 plan
+**Plans:** 1/1 plans complete
 Plans:
 - [ ] 10-01-PLAN.md — Chromecast reconnection service + suspended state tracking, DLNA polling retry with exponential backoff
 
@@ -293,7 +293,7 @@ v1.0 complete (phases 1-8). v2.0 phases execute in order:
 | 7. M3U/IPTV + Local Media | 3/3 | COMPLETE | 2026-03-16 |
 | 8. Gesture Remote + Polish | 3/3 | COMPLETE | 2026-03-16 |
 | 9. Bug Fixes | 2/2 | COMPLETE | 2026-03-17 |
-| 10. Session Resilience | 0/1 | Not started | - |
+| 10. Session Resilience | 1/1 | Complete   | 2026-03-17 |
 | 11. Proxy Server | 0/? | Not started | - |
 | 12. Enhanced Video Detection | 0/? | Not started | - |
 | 13. Local Playback | 0/? | Not started | - |
