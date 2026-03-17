@@ -119,14 +119,14 @@
 
 ### Download Engine
 
-- [ ] **DL-01**: User can download any detected video/audio with a single tap from the Cast button menu
+- [x] **DL-01**: User can download any detected video/audio with a single tap from the Cast button menu
 - [x] **DL-02**: Downloads split into 1-32 segments with byte-range requests for maximum speed
 - [x] **DL-03**: Download progress shows per-segment status, speed (bytes/sec), and ETA
 - [x] **DL-04**: Interrupted downloads resume from exact byte position (per-segment state in Room DB)
 - [x] **DL-05**: User can pause, resume, cancel, and retry downloads
 - [x] **DL-06**: Download notification with progress bar and pause/cancel controls
-- [ ] **DL-07**: User can choose download folder via SAF folder picker
-- [ ] **DL-08**: Completed downloads appear in a download list with file size, date, and open/share actions
+- [x] **DL-07**: User can choose download folder via SAF folder picker
+- [x] **DL-08**: Completed downloads appear in a download list with file size, date, and open/share actions
 
 ### HLS/DASH Downloads
 
@@ -217,14 +217,14 @@ Updated during roadmap creation — v2.0 milestone.
 | PLAY-02 | Phase 13 | Complete |
 | PLAY-03 | Phase 13 | Complete |
 | PLAY-04 | Phase 13 | Complete |
-| DL-01 | Phase 14 | Pending |
+| DL-01 | Phase 14 | Complete |
 | DL-02 | Phase 14 | Complete |
 | DL-03 | Phase 14 | Complete |
 | DL-04 | Phase 14 | Complete |
 | DL-05 | Phase 14 | Complete |
 | DL-06 | Phase 14 | Complete |
-| DL-07 | Phase 14 | Pending |
-| DL-08 | Phase 14 | Pending |
+| DL-07 | Phase 14 | Complete |
+| DL-08 | Phase 14 | Complete |
 | HLSDL-01 | Phase 15 | Pending |
 | HLSDL-02 | Phase 15 | Pending |
 | HLSDL-03 | Phase 15 | Pending |

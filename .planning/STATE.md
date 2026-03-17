@@ -3,14 +3,14 @@ gsd_state_version: 1.0
 milestone: v1.0
 milestone_name: Phases
 status: planning
-stopped_at: Completed 14-02-PLAN.md
-last_updated: "2026-03-17T03:48:44.801Z"
+stopped_at: Completed 14-03-PLAN.md
+last_updated: "2026-03-17T03:54:16.182Z"
 last_activity: 2026-03-17 — v2.0 roadmap created (phases 9-13)
 progress:
   total_phases: 16
-  completed_phases: 12
+  completed_phases: 13
   total_plans: 37
-  completed_plans: 35
+  completed_plans: 36
   percent: 0
 ---
 
@@ -67,6 +67,7 @@ All 8 phases shipped. Foundation, discovery, Chromecast, DLNA, browser, subtitle
 | Phase 13-local-playback P02 | 4 | 2 tasks | 4 files |
 | Phase 14-download-engine P01 | 1 | 2 tasks | 5 files |
 | Phase 14-download-engine P02 | 3 | 2 tasks | 5 files |
+| Phase 14-download-engine P03 | 3 | 2 tasks | 5 files |
 
 ## Accumulated Context
 
@@ -150,6 +151,8 @@ Recent decisions affecting current work:
 - [Phase 14-download-engine]: Call.await() extension defined inline in HttpDownloadTask — no okhttp3-coroutines dependency needed
 - [Phase 14-download-engine]: DownloadService reads dao.getAllDownloads() Flow directly (not repository) for notification — decouples notification lifecycle from job tracking
 - [Phase 14-download-engine]: pause() resets DOWNLOADING segments to PENDING so resume recalculates Range start from persisted downloadedBytes
+- [Phase 14-download-engine]: Download dialog state hoisted to VideoPickerSheet scope — AlertDialog must be at root level to overlay ModalBottomSheet
+- [Phase 14-download-engine]: DownloadsScreen self-injects DownloadViewModel via hiltViewModel() — no prop drilling from LibraryScreen
 
 ### CRITICAL AGP Compatibility Ceiling (01-01)
 **DO NOT upgrade** these until AGP is upgraded to 8.9.1+:
@@ -237,7 +240,7 @@ Recent decisions affecting current work:
 
 ## Session Continuity
 
-Last session: 2026-03-17T03:48:44.798Z
-Stopped at: Completed 14-02-PLAN.md
+Last session: 2026-03-17T03:54:16.179Z
+Stopped at: Completed 14-03-PLAN.md
 Resume file: None
 Next: Run `/gsd:plan-phase 9` to plan Phase 9 (Bug Fixes)
