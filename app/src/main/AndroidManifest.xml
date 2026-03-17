@@ -8,6 +8,8 @@
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE" />
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE_MEDIA_PLAYBACK" />
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE_MEDIA_PROJECTION" />
+    <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
+    <uses-permission android:name="android.permission.FOREGROUND_SERVICE_DATA_SYNC" />
     <!-- API 26-32: read external storage for local media browsing -->
     <uses-permission android:name="android.permission.READ_EXTERNAL_STORAGE"
         android:maxSdkVersion="32" />
@@ -82,6 +84,12 @@
         <service
             android:name="com.aircast.audiocapture.AudioCaptureService"
             android:foregroundServiceType="mediaProjection"
+            android:exported="false" />
+
+        <!-- Download engine foreground service — dataSync type required for Android 14+ file downloads -->
+        <service
+            android:name="com.aircast.download.DownloadService"
+            android:foregroundServiceType="dataSync"
             android:exported="false" />
 
 

@@ -14,6 +14,7 @@ import com.aircast.data.db.EpgProgramDao
 import com.aircast.data.db.HistoryDao
 import com.aircast.data.db.IptvChannelDao
 import com.aircast.data.db.IptvPlaylistDao
+import com.aircast.download.DownloadRepository
 import dagger.Module
 import dagger.Provides
 import dagger.hilt.InstallIn
@@ -70,4 +71,12 @@ object AppModule {
     @Provides
     @Singleton
     fun provideOkHttpClient(): OkHttpClient = OkHttpClient.Builder().build()
+
+    @Provides
+    @Singleton
+    fun provideDownloadRepository(
+        dao: DownloadDao,
+        okHttpClient: OkHttpClient,
+        @ApplicationContext context: Context
+    ): DownloadRepository = DownloadRepository(dao, okHttpClient, context)
 }
