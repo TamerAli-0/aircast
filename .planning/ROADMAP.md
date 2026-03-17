@@ -319,4 +319,4 @@ v1.0 complete (phases 1-8). v2.0 phases execute in order:
 | 15. HLS/DASH Downloads | 3/3 | COMPLETE | 2026-03-17 |
 | 16. Smart Ad Blocker | 3/3 | COMPLETE | 2026-03-17 |
 | 17. Per-Site Settings | 3/3 | Complete    | 2026-03-17 |
-| 18. ConnectSDK Migration | 2/4 | In Progress|  |
+| 18. ConnectSDK Migration | 3/4 | In Progress|  |

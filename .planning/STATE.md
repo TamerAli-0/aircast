@@ -3,14 +3,14 @@ gsd_state_version: 1.0
 milestone: v1.0
 milestone_name: Phases
 status: planning
-stopped_at: Completed 18-02-PLAN.md
-last_updated: "2026-03-17T05:16:01.802Z"
+stopped_at: Completed 18-03-PLAN.md
+last_updated: "2026-03-17T05:27:38.858Z"
 last_activity: 2026-03-17 — v2.0 roadmap created (phases 9-13)
 progress:
   total_phases: 18
   completed_phases: 16
   total_plans: 50
-  completed_plans: 47
+  completed_plans: 48
   percent: 0
 ---
 
@@ -79,6 +79,7 @@ All 8 phases shipped. Foundation, discovery, Chromecast, DLNA, browser, subtitle
 | Phase 17-per-site-settings P02 | 255 | 2 tasks | 4 files |
 | Phase 18-connectsdk-migration P01 | 9m 6s | 3 tasks | 6 files |
 | Phase 18-connectsdk-migration P02 | 5 min | 2 tasks | 2 files |
+| Phase 18-connectsdk-migration P03 | 10m 40s | 2 tasks | 9 files |
 
 ## Accumulated Context
 
@@ -188,6 +189,9 @@ Recent decisions affecting current work:
 - [Phase 18-connectsdk-migration]: MultiCastManager.protocolFor() new enum branches fall back to dlnaProtocol — full implementations in Plans 18-02..18-06
 - [Phase 18-connectsdk-migration]: ConnectableDevice typed getters (getMediaPlayer/getMediaControl/getVolumeControl) used instead of getCapability(Class) — v2.0.0 AAR has no such generic method
 - [Phase 18-connectsdk-migration]: MediaInfo.Builder uses setTitle+setDescription only — setImages() not in v2.0.0 builder API
+- [Phase 18-connectsdk-migration]: SsdpDiscoverySource deleted alongside DlnaProtocol — imported DLNACast which no longer compiles after UPnPCast removal; ConnectSDKDiscoverySource is its full replacement
+- [Phase 18-connectsdk-migration]: awaitCancellation() replaces while(isActive) loop in DeviceDiscoveryRepository.startScan() — structured concurrency; child jobs cancelled when parent cancelled
+- [Phase 18-connectsdk-migration]: PlaybackPositionTracker DLNA branch replaced with connectSdkProtocol stub positionMs=0 — MediaControl.getPosition() is async callback-based; deferred to future plan
 
 ### CRITICAL AGP Compatibility Ceiling (01-01)
 **DO NOT upgrade** these until AGP is upgraded to 8.9.1+:
@@ -275,7 +279,7 @@ Recent decisions affecting current work:
 
 ## Session Continuity
 
-Last session: 2026-03-17T05:16:01.799Z
-Stopped at: Completed 18-02-PLAN.md
+Last session: 2026-03-17T05:27:38.854Z
+Stopped at: Completed 18-03-PLAN.md
 Resume file: None
 Next: Run `/gsd:plan-phase 9` to plan Phase 9 (Bug Fixes)
