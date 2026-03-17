@@ -154,7 +154,7 @@ Decimal phases appear between their surrounding integers in numeric order.
   1. Typing a URL in the browser bar while a page is loading does not lose or overwrite the user's text mid-input
   2. Tapping play/pause/seek in the bottom sheet control bar responds correctly when the cast session is in a buffering state — no frozen controls or stale state
   3. The DLNA transport status chip (Playing / Paused / Stopped) reflects the actual TV state in real time, not a stale or incorrect value
-**Plans:** 2 plans
+**Plans:** 1/2 plans executed
 Plans:
 - [ ] 09-01-PLAN.md — Fix URL bar text sync (select-all on focus, re-sync on unfocus)
 - [ ] 09-02-PLAN.md — Fix buffering controls + DLNA transport status display
@@ -218,7 +218,7 @@ v1.0 complete. v2.0 phases execute in order: 9 → 10 → 11 → 12 → 13
 | 6. Subtitles + Queue | 5/5 | COMPLETE | 2026-03-16 |
 | 7. M3U/IPTV + Local Media | 3/3 | COMPLETE | 2026-03-16 |
 | 8. Gesture Remote + Polish | 3/3 | COMPLETE | 2026-03-16 |
-| 9. Bug Fixes | 0/2 | Not started | - |
+| 9. Bug Fixes | 1/2 | In Progress|  |
 | 10. Session Resilience | 0/? | Not started | - |
 | 11. Proxy Server | 0/? | Not started | - |
 | 12. Enhanced Video Detection | 0/? | Not started | - |

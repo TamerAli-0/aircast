@@ -1,43 +1,63 @@
+---
+gsd_state_version: 1.0
+milestone: v1.0
+milestone_name: Phases
+status: planning
+stopped_at: Completed 09-01-PLAN.md
+last_updated: "2026-03-17T02:20:40.244Z"
+last_activity: 2026-03-17 — v2.0 roadmap created (phases 9-13)
+progress:
+  total_phases: 13
+  completed_phases: 7
+  total_plans: 28
+  completed_plans: 26
+  percent: 0
+---
+
 # Project State
 
 ## Project Reference
 
-See: .planning/PROJECT.md (updated 2026-03-16)
+See: .planning/PROJECT.md (updated 2026-03-17)
 
 **Core value:** User finds any video or audio on the internet and casts it to their TV in under 3 taps — with the smoothest, most premium-feeling casting experience on Android.
-**Current focus:** Phase 1 complete — Phase 2 (Casting) next
+**Current focus:** v2.0 — Stability & Casting Pipeline (Phases 9-13)
 
 ## Current Position
 
-Phase: 8 of 8 (Gesture Remote Polish) — COMPLETE
-Plan: 3 of 3 in phase 08 (08-01, 08-02, 08-03 complete)
-Status: Phase complete — all 8 phases done
-Last activity: 2026-03-16 — Completed 08-03-PLAN.md (Ambient Now Playing, artwork blur, Palette color, GestureTouchpad embedded)
+Phase: 9 — Bug Fixes (not started)
+Plan: —
+Status: Roadmap defined, ready to plan Phase 9
+Last activity: 2026-03-17 — v2.0 roadmap created (phases 9-13)
 
-Progress: [██████████] 100% (all phases complete)
+Progress: [░░░░░░░░░░] 0% (v2.0)
+
+## v1.0 Completed (Phases 1-8)
+
+All 8 phases shipped. Foundation, discovery, Chromecast, DLNA, browser, subtitles, queue, IPTV/local media, gesture remote + ambient Now Playing.
 
 ## Performance Metrics
 
-**Velocity:**
-- Total plans completed: 4
-- Average duration: 12.5 min
-- Total execution time: 50 min
+**Velocity (v1.0):**
+- Total plans completed: 26
+- Average duration: ~10-15 min/plan
+- Total execution time: ~50-90 min (estimated across all phases)
 
-**By Phase:**
+**By Phase (v1.0):**
 
-| Phase | Plans | Total | Avg/Plan |
-|-------|-------|-------|----------|
-| 01-foundation | 3/3 COMPLETE | 44 min | 14.7 min |
-| 02-device-discovery | 4/4 COMPLETE | 32 min | 8 min |
-| 03-chromecast-foreground-service | 1/? in progress | 12 min | - |
-| 04-dlna-protocol | 1/1 COMPLETE | 3 min | 3 min |
-| 05-browser-video-detection | 1/3+ in progress | 6 min | - |
+| Phase | Plans | Status |
+|-------|-------|--------|
+| 01-foundation | 3/3 | COMPLETE |
+| 02-device-discovery | 5/5 | COMPLETE |
+| 03-chromecast-foreground-service | 3/3 | COMPLETE |
+| 04-dlna-protocol | 1/1 | COMPLETE |
+| 05-browser-video-detection | 3/3 | COMPLETE |
+| 06-subtitles-queue | 5/5 | COMPLETE |
+| 07-m3u-iptv-local-media | 3/3 | COMPLETE |
+| 08-gesture-remote-polish | 3/3 | COMPLETE |
 
-**Recent Trend:**
-- Last 5 plans: 6 min, 9 min, 3 min, 6 min
-- Trend: Accelerating (established patterns reduce per-plan time)
-
-*Updated after each plan completion*
+*v2.0 velocity metrics will populate as plans complete*
+| Phase 09-bug-fixes P01 | 1 | 1 tasks | 1 files |
 
 ## Accumulated Context
 
@@ -51,6 +71,11 @@ Recent decisions affecting current work:
 - [Roadmap]: Custom Cast receiver WebApp built in Phase 6 — required for subtitle style/position control on TV
 - [Roadmap]: Chromecast before DLNA — better SDK, proves ICastProtocol abstraction before adding second protocol
 - [Roadmap]: DLNA multicast retry (500ms/2s/5s) + manual IP fallback mandatory in Phase 2 — not optional
+
+- [v2.0 Roadmap]: NanoHTTPD chosen for proxy server (Phase 11) — already in project (SubtitleFileServer), single-file embeddable, lighter than Jetty
+- [v2.0 Roadmap]: Phase 9 bug fixes ship before any v2 infrastructure — stabilize existing pipeline before adding proxy/detection layers
+- [v2.0 Roadmap]: DETECT-04 depends on Phase 11 proxy being live — detection pipeline routes through proxy, so proxy must exist first
+- [v2.0 Roadmap]: Phase 13 local playback is independent of proxy/detection — ships last per WVC analysis priority ranking, not because of technical dependency
 
 - [01-01]: Kotlin upgraded to 2.2.21 (from 2.0.21) — billing-ktx 8.3.0 + play-services-ads 25.0.0 + okhttp 5.0.0 use Kotlin 2.2 metadata, incompatible with 2.0.x KSP
 - [01-01]: KSP upgraded to 2.2.21-2.0.5 — must match Kotlin version exactly
@@ -95,6 +120,7 @@ Recent decisions affecting current work:
 - [04-01]: DLNACast.Device is a nested class (DLNACast.Device) not top-level com.yinnho.upnpcast.Device — deviceCache and getDeviceByIp typed as DLNACast.Device
 - [04-01]: DlnaProtocol uses internal CoroutineScope(SupervisorJob + Dispatchers.IO) — @Singleton protocol outlives individual ViewModels; not viewModelScope
 - [04-01]: activeProtocol() dispatch pattern — CastViewModel routes pause/resume/seekTo/stop to whichever protocol has isSessionActive == true
+- [Phase 09-bug-fixes]: 09-01: URL bar focus no longer calls onUrlTextChanged("") — preserves user text while editing; unfocus explicitly re-syncs urlText to uiState.currentUrl
 
 ### CRITICAL AGP Compatibility Ceiling (01-01)
 **DO NOT upgrade** these until AGP is upgraded to 8.9.1+:
@@ -171,19 +197,18 @@ Recent decisions affecting current work:
 - User action needed: Play Console setup for billing sandbox (BillingClient connects without it, tier shows FREE correctly, only purchase flow needs it)
 - User action needed: Cast Developer Console registration (cast.google.com/u/0/publish/, $5 one-time fee) → set `CAST_APP_ID=YOUR_ID` in `local.properties` to use custom receiver; until then CC1AD845 default receiver is used (no subtitle overlay on TV)
 - User action needed: OpenSubtitles API key — create free account at opensubtitles.com → Settings → API Consumer → set `OPENSUBTITLES_API_KEY=your_key` in `local.properties`; without key subtitle search is disabled (local file loading still works)
+- Device testing needed: Full v1.0 regression test before v2.0 work begins (cast a video, subtitle overlay, queue auto-advance, gesture remote, ambient Now Playing)
 
 ### Blockers/Concerns
 
 - [Phase 5 flag]: JS injection failure modes are site-specific — needs 20-site test corpus validation before Phase 5 sign-off
 - [Phase 6 flag]: DLNA subtitle burn-in has no confirmed Android pattern — may ship as "phone-side only" for v1 if infeasible
 - [Phase 3 flag]: Test CastContext init on AOSP/GMS-less device before release (Amazon Fire, Chinese phones)
+- [Phase 11 flag]: NanoHTTPD proxy must handle concurrent requests (multiple HLS segment fetches in flight simultaneously) — thread safety is critical
 
 ## Session Continuity
 
-Last session: 2026-03-16
-Stopped at: 08-03-PLAN.md complete — Ambient Now Playing CastControlScreen with artwork blur, Palette animation, GestureTouchpad, Remote button
-Resume file: .planning/phases/08-gesture-remote-polish/08-03-SUMMARY.md
-Next: All phases complete — v1 ready for device testing and release prep
-Pending user action: Cast Developer Console registration ($5 fee) → set CAST_APP_ID in local.properties → enables custom receiver on TV
-Pending user action: Device testing for Phase 6 features (history resume, sleep timer, subtitle pipeline, queue auto-advance)
-Pending user action: Device test for Phase 8 — cast a video and verify ambient Now Playing UI, gesture touchpad, and Remote screen navigation
+Last session: 2026-03-17T02:20:40.242Z
+Stopped at: Completed 09-01-PLAN.md
+Resume file: None
+Next: Run `/gsd:plan-phase 9` to plan Phase 9 (Bug Fixes)
