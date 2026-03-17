@@ -1,23 +1,39 @@
 package com.aircast.ui.browser
 
 import android.net.Uri
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Download
 import androidx.compose.material.icons.filled.PhoneAndroid
+import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.Button
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.ListItem
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalBottomSheet
+import androidx.compose.material3.OutlinedButton
+import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.Slider
 import androidx.compose.material3.Text
 import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
@@ -30,8 +46,14 @@ fun VideoPickerSheet(
     onCast: (videoUrl: String, title: String) -> Unit,
     onDismiss: () -> Unit,
     hasDevice: Boolean = true,
-    onPlayLocal: ((videoUrl: String, title: String) -> Unit)? = null
+    onPlayLocal: ((videoUrl: String, title: String) -> Unit)? = null,
+    onDownload: ((url: String, filename: String, segmentCount: Int, folderUri: String) -> Unit)? = null
 ) {
+    // Download dialog state lifted to sheet scope so it overlays the bottom sheet
+    var showDownloadDialog by remember { mutableStateOf(false) }
+    var pendingUrl by remember { mutableStateOf("") }
+    var pendingTitle by remember { mutableStateOf("") }
+
     ModalBottomSheet(
         onDismissRequest = onDismiss,
         sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
@@ -106,9 +128,108 @@ fun VideoPickerSheet(
                         }
                     )
                 }
+                if (onDownload != null) {
+                    ListItem(
+                        headlineContent = {
+                            Text("Download", color = MaterialTheme.colorScheme.onSurface)
+                        },
+                        leadingContent = {
+                            Icon(Icons.Default.Download, contentDescription = null,
+                                tint = MaterialTheme.colorScheme.primary)
+                        },
+                        supportingContent = {
+                            Text(subtitle, maxLines = 1, overflow = TextOverflow.Ellipsis,
+                                style = MaterialTheme.typography.bodySmall,
+                                color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.5f))
+                        },
+                        modifier = Modifier.clickable {
+                            pendingUrl = videoUrl
+                            pendingTitle = pageTitle.ifBlank { label }
+                            showDownloadDialog = true
+                        }
+                    )
+                }
             }
         }
     }
+
+    if (showDownloadDialog && onDownload != null) {
+        val suggestedFilename = pendingTitle
+            .ifBlank { Uri.parse(pendingUrl).lastPathSegment ?: "download" }
+            .let { if (it.contains('.')) it else "$it.mp4" }
+
+        DownloadDialog(
+            url = pendingUrl,
+            suggestedFilename = suggestedFilename,
+            onConfirm = { filename, segmentCount, folderUri ->
+                showDownloadDialog = false
+                onDismiss()
+                onDownload(pendingUrl, filename, segmentCount, folderUri)
+            },
+            onDismiss = { showDownloadDialog = false }
+        )
+    }
+}
+
+@Composable
+internal fun DownloadDialog(
+    url: String,
+    suggestedFilename: String,
+    onConfirm: (filename: String, segmentCount: Int, folderUri: String) -> Unit,
+    onDismiss: () -> Unit
+) {
+    var filename by remember { mutableStateOf(suggestedFilename) }
+    var segmentCount by remember { mutableIntStateOf(8) }
+    var folderUri by remember { mutableStateOf("") }
+    val folderPicker = rememberLauncherForActivityResult(
+        ActivityResultContracts.OpenDocumentTree()
+    ) { uri -> if (uri != null) folderUri = uri.toString() }
+
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        title = { Text("Download") },
+        text = {
+            Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                OutlinedTextField(
+                    value = filename,
+                    onValueChange = { filename = it },
+                    label = { Text("Filename") },
+                    singleLine = true,
+                    modifier = Modifier.fillMaxWidth()
+                )
+                Text("Segments: $segmentCount", style = MaterialTheme.typography.bodySmall)
+                Slider(
+                    value = segmentCount.toFloat(),
+                    onValueChange = { segmentCount = it.toInt() },
+                    valueRange = 1f..32f,
+                    steps = 30
+                )
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Text(
+                        if (folderUri.isEmpty()) "Default folder" else "Custom folder",
+                        style = MaterialTheme.typography.bodySmall,
+                        modifier = Modifier.weight(1f)
+                    )
+                    OutlinedButton(onClick = { folderPicker.launch(null) }) {
+                        Text("Choose folder")
+                    }
+                }
+            }
+        },
+        confirmButton = {
+            Button(
+                onClick = { onConfirm(filename, segmentCount, folderUri) },
+                enabled = filename.isNotBlank()
+            ) { Text("Download") }
+        },
+        dismissButton = {
+            OutlinedButton(onClick = onDismiss) { Text("Cancel") }
+        }
+    )
 }
 
 internal fun labelVideoUrl(url: String): Pair<String, String> {

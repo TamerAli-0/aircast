@@ -21,6 +21,7 @@ import com.aircast.ui.cast.CastViewModel
 import com.aircast.util.formatMs
 import com.aircast.ui.iptv.IptvScreen
 import com.aircast.ui.localmedia.LocalMediaScreen
+import com.aircast.ui.downloads.DownloadsScreen
 import com.aircast.ui.smb.SmbScreen
 import com.aircast.ui.spotify.SpotifyScreen
 
@@ -31,7 +32,7 @@ fun LibraryScreen(
 ) {
     val history by castViewModel.historyFlow.collectAsStateWithLifecycle(initialValue = emptyList())
     var selectedTab by remember { mutableIntStateOf(0) }
-    val tabs = listOf("History", "IPTV", "Local", "Spotify", "NAS")
+    val tabs = listOf("History", "IPTV", "Local", "Spotify", "NAS", "Downloads")
 
     Column(modifier = Modifier.fillMaxSize()) {
         ScrollableTabRow(selectedTabIndex = selectedTab, edgePadding = 0.dp) {
@@ -56,6 +57,7 @@ fun LibraryScreen(
             )
             3 -> SpotifyScreen()
             4 -> SmbScreen(onCastUrl = onCastUrl)
+            5 -> DownloadsScreen()
         }
     }
 }

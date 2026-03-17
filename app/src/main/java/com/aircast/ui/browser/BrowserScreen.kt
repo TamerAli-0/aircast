@@ -77,9 +77,12 @@ import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.navigation.NavController
 import coil3.compose.AsyncImage
+import android.content.Intent
 import com.aircast.billing.SubscriptionTier
 import com.aircast.domain.model.CastDevice
+import com.aircast.download.DownloadService
 import com.aircast.ui.cast.CastViewModel
+import com.aircast.ui.downloads.DownloadViewModel
 import com.aircast.ui.navigation.LocalPlayerRoute
 
 private const val CHROME_MOBILE_USER_AGENT =
@@ -112,7 +115,8 @@ fun BrowserScreen(
     tier: SubscriptionTier = SubscriptionTier.FREE,
     navController: NavController? = null,
     castViewModel: CastViewModel = hiltViewModel(),
-    viewModel: BrowserViewModel = hiltViewModel()
+    viewModel: BrowserViewModel = hiltViewModel(),
+    downloadViewModel: DownloadViewModel = hiltViewModel()
 ) {
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
     val bookmarks by viewModel.bookmarks.collectAsStateWithLifecycle(initialValue = emptyList())
@@ -251,6 +255,10 @@ fun BrowserScreen(
             hasDevice = selectedDevice != null,
             onPlayLocal = { url, title ->
                 navController?.navigate(LocalPlayerRoute(url, title))
+            },
+            onDownload = { url, filename, segmentCount, folderUri ->
+                downloadViewModel.enqueue(url, filename, "video/mp4", segmentCount, folderUri)
+                context.startService(Intent(context, DownloadService::class.java))
             }
         )
     }
