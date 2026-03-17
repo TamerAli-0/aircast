@@ -33,6 +33,9 @@ class CastSessionManager @Inject constructor(
     private val _isConnected = MutableStateFlow(false)
     val isConnected: StateFlow<Boolean> = _isConnected
 
+    private val _isSuspended = MutableStateFlow(false)
+    val isSuspended: StateFlow<Boolean> = _isSuspended
+
     private val _connectedDeviceName = MutableStateFlow<String?>(null)
     val connectedDeviceName: StateFlow<String?> = _connectedDeviceName
 
@@ -49,12 +52,14 @@ class CastSessionManager @Inject constructor(
         override fun onSessionEnded(session: CastSession, error: Int) {
             Log.wtf(TAG, "Session ENDED: error=$error")
             _isConnected.value = false
+            _isSuspended.value = false
             _connectedDeviceName.value = null
         }
 
         override fun onSessionResumed(session: CastSession, wasSuspended: Boolean) {
-            Log.wtf(TAG, "Session RESUMED: ${session.castDevice?.friendlyName}")
+            Log.wtf(TAG, "Session RESUMED: ${session.castDevice?.friendlyName} wasSuspended=$wasSuspended")
             _isConnected.value = true
+            _isSuspended.value = false
             _connectedDeviceName.value = session.castDevice?.friendlyName
         }
 
@@ -70,7 +75,11 @@ class CastSessionManager @Inject constructor(
         override fun onSessionEnding(session: CastSession) {}
         override fun onSessionResuming(session: CastSession, sessionId: String) {}
         override fun onSessionResumeFailed(session: CastSession, error: Int) {}
-        override fun onSessionSuspended(session: CastSession, reason: Int) {}
+        override fun onSessionSuspended(session: CastSession, reason: Int) {
+            Log.wtf(TAG, "Session SUSPENDED: reason=$reason")
+            _isSuspended.value = true
+            // Do NOT set _isConnected = false — session may recover
+        }
     }
 
     private var mediaRouter: MediaRouter? = null

@@ -10,6 +10,7 @@ class CastOptionsProvider : OptionsProvider {
     override fun getCastOptions(context: Context): CastOptions =
         CastOptions.Builder()
             .setReceiverApplicationId(BuildConfig.CAST_APP_ID)
+            .setEnableReconnectionService(true)
             .build()
 
     override fun getAdditionalSessionProviders(context: Context): List<SessionProvider> =

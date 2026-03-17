@@ -183,8 +183,18 @@ class CastViewModel @Inject constructor(
                     _selectedDevice.value?.let { dev ->
                         _selectedDevice.value = dev.copy(name = deviceName)
                     }
-                } else if (!connected && _uiState.value.error?.startsWith("Connecting") == true) {
+                } else if (!connected && !castSessionManager.isSuspended.value &&
+                           _uiState.value.error?.startsWith("Connecting") == true) {
                     _uiState.value = _uiState.value.copy(error = "Connection failed")
+                }
+            }
+        }
+        viewModelScope.launch {
+            castSessionManager.isSuspended.collect { suspended ->
+                if (suspended && _uiState.value.isSessionActive) {
+                    _uiState.value = _uiState.value.copy(
+                        error = "Reconnecting..."
+                    )
                 }
             }
         }
