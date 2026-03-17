@@ -40,6 +40,7 @@ import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.ContentCopy
 import androidx.compose.material.icons.filled.Edit
 import androidx.compose.material.icons.filled.Refresh
+import androidx.compose.material.icons.filled.Security
 import androidx.compose.material.icons.filled.Share
 import androidx.compose.material3.Badge
 import androidx.compose.material3.ExperimentalMaterial3Api
@@ -164,7 +165,9 @@ fun BrowserScreen(
                     if (bookmarks.any { it.url == uiState.currentUrl }) viewModel.removeBookmark(uiState.currentUrl)
                     else viewModel.bookmarkCurrentPage()
                 },
-                onCastClick = { showDevicePickerSheet = true }
+                onCastClick = { showDevicePickerSheet = true },
+                adBlockEnabled = uiState.adBlockEnabled,
+                onAdBlockToggle = { viewModel.toggleAdBlock() }
             )
 
             SiteInfoCard(
@@ -209,7 +212,7 @@ fun BrowserScreen(
                 onPageChanged = onPageChanged,
                 onLoadingChanged = onLoadingChanged,
                 onVideoDetected = onVideoDetected,
-                adBlockEnabled = true,
+                adBlockEnabled = uiState.adBlockEnabled,
                 modifier = Modifier.weight(1f)
             )
 
@@ -291,7 +294,9 @@ private fun BrowserToolbar(
     onForward: () -> Unit,
     onRefresh: () -> Unit,
     onBookmarkToggle: () -> Unit,
-    onCastClick: () -> Unit
+    onCastClick: () -> Unit,
+    adBlockEnabled: Boolean,
+    onAdBlockToggle: () -> Unit
 ) {
     val focusRequester = remember { FocusRequester() }
     val focusManager = LocalFocusManager.current
@@ -364,6 +369,16 @@ private fun BrowserToolbar(
                 modifier = Modifier.size(20.dp),
                 tint = if (isConnected) MaterialTheme.colorScheme.primary
                        else MaterialTheme.colorScheme.onSurface.copy(alpha = 0.5f))
+        }
+
+        IconButton(onClick = onAdBlockToggle, modifier = Modifier.size(36.dp)) {
+            Icon(
+                imageVector = Icons.Filled.Security,
+                contentDescription = if (adBlockEnabled) "Ad blocker on — tap to disable for this site" else "Ad blocker off — tap to enable",
+                modifier = Modifier.size(20.dp),
+                tint = if (adBlockEnabled) MaterialTheme.colorScheme.primary
+                       else MaterialTheme.colorScheme.onSurface.copy(alpha = 0.4f)
+            )
         }
     }
 }
