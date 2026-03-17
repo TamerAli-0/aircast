@@ -320,8 +320,15 @@ private fun DeviceCard(
                     modifier = Modifier.size(32.dp)
                 )
                 Column {
+                    // Clean raw mDNS names for display
+                    val displayName = device.name.let { n ->
+                        if (n.length > 20 && n.contains("-")) {
+                            val parts = n.split("-")
+                            if (parts.size >= 2) "${parts[0]}-${parts[1]}" else n.take(20)
+                        } else n
+                    }
                     Text(
-                        text = device.name,
+                        text = displayName,
                         style = MaterialTheme.typography.titleSmall,
                         color = if (isSelected) primaryColor
                                 else MaterialTheme.colorScheme.onSurface

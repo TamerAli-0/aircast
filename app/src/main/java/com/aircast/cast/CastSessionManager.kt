@@ -212,16 +212,66 @@ class CastSessionManager @Inject constructor(
 
         Log.wtf(TAG, "castVideo: loading $resolvedContentType to ${_connectedDeviceName.value}: ${videoUrl.take(80)}")
 
+        // Register callback for real-time status updates
+        registerMediaCallback()
+
         client.load(loadRequest).addStatusListener { /* fire and forget */ }
         return true
     }
 
-    fun pause() { remoteMediaClient?.pause() }
-    fun play() { remoteMediaClient?.play() }
-    fun seekTo(positionMs: Long) { remoteMediaClient?.seek(positionMs) }
-    fun stop() { remoteMediaClient?.stop() }
+    fun pause() {
+        val c = remoteMediaClient
+        Log.wtf(TAG, "pause: client=${if (c != null) "OK" else "NULL"}")
+        c?.pause()
+    }
+    fun play() {
+        val c = remoteMediaClient
+        Log.wtf(TAG, "play: client=${if (c != null) "OK" else "NULL"}")
+        c?.play()
+    }
+    fun seekTo(positionMs: Long) {
+        val c = remoteMediaClient
+        Log.wtf(TAG, "seekTo: $positionMs client=${if (c != null) "OK" else "NULL"}")
+        c?.seek(positionMs)
+    }
+    fun stop() {
+        val c = remoteMediaClient
+        Log.wtf(TAG, "stop: client=${if (c != null) "OK" else "NULL"}")
+        c?.stop()
+    }
 
-    fun getPositionMs(): Long = remoteMediaClient?.approximateStreamPosition ?: 0L
-    fun getDurationMs(): Long = remoteMediaClient?.mediaStatus?.mediaInfo?.streamDuration ?: 0L
-    fun isPlaying(): Boolean = remoteMediaClient?.isPlaying == true
+    // Real-time playback state — updated via callback, no polling needed
+    private val _isPlaying = MutableStateFlow(false)
+    val isPlayingFlow: StateFlow<Boolean> = _isPlaying
+
+    private val _positionMs = MutableStateFlow(0L)
+    val positionMsFlow: StateFlow<Long> = _positionMs
+
+    private val _durationMs = MutableStateFlow(0L)
+    val durationMsFlow: StateFlow<Long> = _durationMs
+
+    private val mediaCallback = object : RemoteMediaClient.Callback() {
+        override fun onStatusUpdated() {
+            val client = remoteMediaClient ?: return
+            _isPlaying.value = client.isPlaying
+            _positionMs.value = client.approximateStreamPosition
+            _durationMs.value = client.mediaStatus?.mediaInfo?.streamDuration ?: 0L
+        }
+
+        override fun onMediaError(error: com.google.android.gms.cast.MediaError) {
+            Log.wtf(TAG, "Media error: ${error.reason} ${error.detailedErrorCode}")
+        }
+    }
+
+    fun registerMediaCallback() {
+        remoteMediaClient?.registerCallback(mediaCallback)
+    }
+
+    fun unregisterMediaCallback() {
+        remoteMediaClient?.unregisterCallback(mediaCallback)
+    }
+
+    fun getPositionMs(): Long = remoteMediaClient?.approximateStreamPosition ?: _positionMs.value
+    fun getDurationMs(): Long = remoteMediaClient?.mediaStatus?.mediaInfo?.streamDuration ?: _durationMs.value
+    fun isPlaying(): Boolean = remoteMediaClient?.isPlaying ?: _isPlaying.value
 }

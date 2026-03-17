@@ -371,18 +371,26 @@ class CastViewModel @Inject constructor(
         triggerAutoSubtitles(pageTitle, url)
     }
 
-    /** Poll Chromecast position/duration via CastSessionManager */
+    /** Poll Chromecast position/duration — uses callback-driven state + 1s position refresh */
     private var chromecastPollingJob: kotlinx.coroutines.Job? = null
 
     private fun startChromecastPolling() {
         chromecastPollingJob?.cancel()
         chromecastPollingJob = viewModelScope.launch {
+            // Collect play state changes in real-time from callback
+            launch {
+                castSessionManager.isPlayingFlow.collect { playing ->
+                    if (_uiState.value.currentUrl.isNotEmpty()) {
+                        _uiState.value = _uiState.value.copy(isPlaying = playing, isSessionActive = true)
+                    }
+                }
+            }
+            // Refresh position every second (approximateStreamPosition updates locally)
             while (true) {
                 if (castSessionManager.isConnected.value && _uiState.value.currentUrl.isNotEmpty()) {
                     _uiState.value = _uiState.value.copy(
                         positionMs = castSessionManager.getPositionMs(),
                         durationMs = castSessionManager.getDurationMs(),
-                        isPlaying = castSessionManager.isPlaying(),
                         isSessionActive = true
                     )
                 } else {
