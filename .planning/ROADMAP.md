@@ -259,10 +259,11 @@ Plans:
 - [ ] 16-02-PLAN.md — Wire AdBlockEngine into BrowserWebViewClient (domain block + CSS injection + popup block)
 - [ ] 16-03-PLAN.md — Per-site toggle: DataStore persistence + ViewModel state + shield icon in toolbar
 
-### Phase 16: Per-Site Settings & Header Caching
+### Phase 17: Per-Site Settings & Header Caching
 **Goal**: The app intelligently adapts to each site — caching headers for proxy relay, allowing custom user agents, and respecting per-site rate limits
 **Depends on**: Phase 11 (proxy server uses cached headers)
 **Requirements**: SITE-01, SITE-02, SITE-03, SITE-04, SITE-05
+**Note**: SITE-01 (header caching) and SITE-02 (proxy replay) shipped in Phase 11. Plans cover SITE-03, SITE-04, SITE-05.
 **Success Criteria** (what must be TRUE):
   1. All HTTP request headers from browser are cached per URL and available to proxy/download engine
   2. Casting through proxy replays original browser cookies/referer/auth headers automatically
@@ -271,11 +272,11 @@ Plans:
   5. Session cookies from WebView auto-attach to proxy and download requests
 **Plans**: 3 plans
 Plans:
-- [ ] 15-01-PLAN.md — HlsDownloadTask (segment download, AES-128 decrypt, merge)
-- [ ] 15-02-PLAN.md — DashDownloadTask (MPD parse, segment download, merge)
-- [ ] 15-03-PLAN.md — DownloadRepository routing + quality picker UI + segment progress display
+- [ ] 17-01-PLAN.md — SiteSettingsEntity + SiteSettingsDao + Room v4→v5 migration + SiteSettingsRepository + DI wiring
+- [ ] 17-02-PLAN.md — Custom UA: bookmark long-press → Site Settings sheet + BrowserWebViewClient UA application (SITE-03)
+- [ ] 17-03-PLAN.md — Per-site thread count in DownloadDialog + cookie auto-attach in DownloadRepository (SITE-04, SITE-05)
 
-### Phase 16: ConnectSDK Migration
+### Phase 18: ConnectSDK Migration
 **Goal**: AirCast discovers and casts to every major smart TV and streaming device — Chromecast, DLNA, Roku, Fire TV, LG WebOS, Samsung — all through one unified protocol layer
 **Depends on**: Phase 9 (stable cast pipeline)
 **Requirements**: CSDK-01, CSDK-02, CSDK-03, CSDK-04, CSDK-05, CSDK-06
@@ -286,35 +287,31 @@ Plans:
   4. LG WebOS TVs use native WebOS API instead of generic DLNA
   5. Samsung TVs discoverable via DIAL protocol
   6. Device picker shows protocol badge per device
-**Plans**: 3 plans
-Plans:
-- [ ] 15-01-PLAN.md — HlsDownloadTask (segment download, AES-128 decrypt, merge)
-- [ ] 15-02-PLAN.md — DashDownloadTask (MPD parse, segment download, merge)
-- [ ] 15-03-PLAN.md — DownloadRepository routing + quality picker UI + segment progress display
+**Plans**: TBD
 
 ## Progress
 
 **Execution Order:**
 v1.0 complete (phases 1-8). v2.0 phases execute in order:
-9 (done) → 10 → 11 → 12 → 13 → 14 → 15 → 16 → 17 → 18 → 19
+9 (done) → 10 → 11 → 12 → 13 → 14 → 15 → 16 → 17 → 18
 
 | Phase | Plans Complete | Status | Completed |
 |-------|----------------|--------|-----------|
-| 1. Foundation | 3/3 | COMPLETE | 2016-03-16 |
-| 2. Device Discovery | 5/5 | COMPLETE | 2016-03-16 |
-| 3. Chromecast + Foreground Service | 3/3 | COMPLETE | 2016-03-16 |
-| 4. DLNA Protocol | 1/1 | COMPLETE | 2016-03-16 |
-| 5. Browser + Video Detection | 3/3 | COMPLETE | 2016-03-16 |
-| 6. Subtitles + Queue | 5/5 | COMPLETE | 2016-03-16 |
-| 7. M3U/IPTV + Local Media | 3/3 | COMPLETE | 2016-03-16 |
-| 8. Gesture Remote + Polish | 3/3 | COMPLETE | 2016-03-16 |
-| 9. Bug Fixes | 2/2 | COMPLETE | 2016-03-17 |
-| 10. Session Resilience | 1/1 | Complete   | 2016-03-17 |
-| 11. Proxy Server | 2/2 | Complete   | 2026-03-17 |
-| 12. Enhanced Video Detection | 1/1 | Complete    | 2026-03-17 |
-| 13. Local Playback | 2/2 | Complete    | 2026-03-17 |
-| 14. Download Engine | 3/3 | Complete    | 2026-03-17 |
-| 15. HLS/DASH Downloads | 3/3 | Complete    | 2026-03-17 |
-| 16. Smart Ad Blocker | 3/3 | Complete   | 2026-03-17 |
-| 16. Per-Site Settings | 0/? | Not started | - |
-| 16. ConnectSDK Migration | 0/? | Not started | - |
+| 1. Foundation | 3/3 | COMPLETE | 2026-03-16 |
+| 2. Device Discovery | 5/5 | COMPLETE | 2026-03-16 |
+| 3. Chromecast + Foreground Service | 3/3 | COMPLETE | 2026-03-16 |
+| 4. DLNA Protocol | 1/1 | COMPLETE | 2026-03-16 |
+| 5. Browser + Video Detection | 3/3 | COMPLETE | 2026-03-16 |
+| 6. Subtitles + Queue | 5/5 | COMPLETE | 2026-03-16 |
+| 7. M3U/IPTV + Local Media | 3/3 | COMPLETE | 2026-03-16 |
+| 8. Gesture Remote + Polish | 3/3 | COMPLETE | 2026-03-16 |
+| 9. Bug Fixes | 2/2 | COMPLETE | 2026-03-17 |
+| 10. Session Resilience | 1/1 | COMPLETE | 2026-03-17 |
+| 11. Proxy Server | 2/2 | COMPLETE | 2026-03-17 |
+| 12. Enhanced Video Detection | 1/1 | COMPLETE | 2026-03-17 |
+| 13. Local Playback | 2/2 | COMPLETE | 2026-03-17 |
+| 14. Download Engine | 3/3 | COMPLETE | 2026-03-17 |
+| 15. HLS/DASH Downloads | 3/3 | COMPLETE | 2026-03-17 |
+| 16. Smart Ad Blocker | 3/3 | COMPLETE | 2026-03-17 |
+| 17. Per-Site Settings | 1/3 | In Progress|  |
+| 18. ConnectSDK Migration | 0/? | Not started | - |

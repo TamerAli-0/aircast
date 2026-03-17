@@ -3,14 +3,14 @@ gsd_state_version: 1.0
 milestone: v1.0
 milestone_name: Phases
 status: planning
-stopped_at: Completed 16-03-PLAN.md
-last_updated: "2026-03-17T04:34:14.501Z"
+stopped_at: Completed 17-01-PLAN.md
+last_updated: "2026-03-17T04:45:34.432Z"
 last_activity: 2026-03-17 — v2.0 roadmap created (phases 9-13)
 progress:
-  total_phases: 16
+  total_phases: 18
   completed_phases: 15
-  total_plans: 43
-  completed_plans: 42
+  total_plans: 46
+  completed_plans: 43
   percent: 0
 ---
 
@@ -74,6 +74,7 @@ All 8 phases shipped. Foundation, discovery, Chromecast, DLNA, browser, subtitle
 | Phase 16 P01 | 6 | 2 tasks | 3 files |
 | Phase 16-smart-ad-blocker P02 | 8 | 2 tasks | 2 files |
 | Phase 16-smart-ad-blocker P03 | 2 | 2 tasks | 3 files |
+| Phase 17-per-site-settings P01 | 2 | 2 tasks | 5 files |
 
 ## Accumulated Context
 
@@ -172,6 +173,8 @@ Recent decisions affecting current work:
 - [Phase 16-smart-ad-blocker]: adBlockEnabled hardcoded true in CastWebView call — Plan 03 will wire it to uiState toggle
 - [Phase 16-smart-ad-blocker]: Per-site toggle stores domains as pipe-separated string in DataStore (consistent with subtitle domain offsets pattern)
 - [Phase 16-smart-ad-blocker]: Shield icon uses Icons.Filled.Security — primary tint vs 40% alpha onSurface, no custom drawables needed
+- [Phase 17-per-site-settings]: AutoMigration(4->5) without MigrationSpec — adding new table is additive-only, Room handles automatically
+- [Phase 17-per-site-settings]: Per-site domain key is bare domain (no scheme, no www) — consistent lookup key pattern
 
 ### CRITICAL AGP Compatibility Ceiling (01-01)
 **DO NOT upgrade** these until AGP is upgraded to 8.9.1+:
@@ -259,7 +262,7 @@ Recent decisions affecting current work:
 
 ## Session Continuity
 
-Last session: 2026-03-17T04:34:14.498Z
-Stopped at: Completed 16-03-PLAN.md
+Last session: 2026-03-17T04:45:34.429Z
+Stopped at: Completed 17-01-PLAN.md
 Resume file: None
 Next: Run `/gsd:plan-phase 9` to plan Phase 9 (Bug Fixes)

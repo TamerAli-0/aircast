@@ -148,9 +148,9 @@
 
 - [ ] **SITE-01**: All request headers cached from shouldInterceptRequest per URL (ConcurrentHashMap)
 - [ ] **SITE-02**: Cached headers replayed through proxy when casting or downloading
-- [ ] **SITE-03**: User can set custom user agent per domain
-- [ ] **SITE-04**: Per-site download thread count configurable (for rate-limited sites)
-- [ ] **SITE-05**: Per-site cookie handling (auto-attach session cookies from WebView)
+- [x] **SITE-03**: User can set custom user agent per domain
+- [x] **SITE-04**: Per-site download thread count configurable (for rate-limited sites)
+- [x] **SITE-05**: Per-site cookie handling (auto-attach session cookies from WebView)
 
 ### ConnectSDK Migration
 
@@ -237,9 +237,9 @@ Updated during roadmap creation — v2.0 milestone.
 | ADBLK-05 | Phase 16 | Complete |
 | SITE-01 | Phase 17 | Pending |
 | SITE-02 | Phase 17 | Pending |
-| SITE-03 | Phase 17 | Pending |
-| SITE-04 | Phase 17 | Pending |
-| SITE-05 | Phase 17 | Pending |
+| SITE-03 | Phase 17 | Complete |
+| SITE-04 | Phase 17 | Complete |
+| SITE-05 | Phase 17 | Complete |
 | CSDK-01 | Phase 18 | Pending |
 | CSDK-02 | Phase 18 | Pending |
 | CSDK-03 | Phase 18 | Pending |
