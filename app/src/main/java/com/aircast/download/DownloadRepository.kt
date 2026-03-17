@@ -3,6 +3,7 @@ package com.aircast.download
 import android.content.Context
 import android.net.Uri
 import android.os.Environment
+import android.webkit.CookieManager
 import androidx.documentfile.provider.DocumentFile
 import com.aircast.data.db.DownloadDao
 import com.aircast.domain.model.DownloadEntity
@@ -70,6 +71,23 @@ class DownloadRepository @Inject constructor(
     }
 
     // ──────────────────────────────────────────────────────────────────────────
+    // Header helpers
+    // ──────────────────────────────────────────────────────────────────────────
+
+    /**
+     * Returns cached browser headers for [url] with fresh cookies from
+     * CookieManager merged in. CookieManager.getCookie() is thread-safe on
+     * API 21+ for reads, so no main-thread dispatch is required.
+     */
+    private fun buildHeadersWithCookies(url: String): Map<String, String> {
+        val headers = BrowserWebViewClient.getCachedHeaders(url).toMutableMap()
+        CookieManager.getInstance().getCookie(url)?.takeIf { it.isNotBlank() }?.let {
+            headers["Cookie"] = it
+        }
+        return headers
+    }
+
+    // ──────────────────────────────────────────────────────────────────────────
     // Public API
     // ──────────────────────────────────────────────────────────────────────────
 
@@ -87,7 +105,7 @@ class DownloadRepository @Inject constructor(
         folderUri: String = ""
     ): String = withContext(Dispatchers.IO) {
         // HEAD request to determine content length
-        val cachedHeaders = BrowserWebViewClient.getCachedHeaders(url)
+        val cachedHeaders = buildHeadersWithCookies(url)
         val contentLength = fetchContentLength(url, cachedHeaders)
 
         val entity = DownloadEntity(
@@ -240,7 +258,7 @@ class DownloadRepository @Inject constructor(
             dao.updateStatus(downloadId, DownloadStatus.DOWNLOADING)
             val entity = dao.getDownload(downloadId) ?: return@launch
             val segments = dao.getSegments(downloadId)
-            val headers = BrowserWebViewClient.getCachedHeaders(entity.url)
+            val headers = buildHeadersWithCookies(entity.url)
             val tmpDir = context.cacheDir
 
             // Launch one coroutine per incomplete segment
@@ -331,7 +349,7 @@ class DownloadRepository @Inject constructor(
         val job = scope.launch {
             dao.updateStatus(downloadId, DownloadStatus.DOWNLOADING)
             val entity = dao.getDownload(downloadId) ?: return@launch
-            val headers = BrowserWebViewClient.getCachedHeaders(entity.url)
+            val headers = buildHeadersWithCookies(entity.url)
             val tmpDir = context.cacheDir
             try {
                 if (isHlsUrl(entity.url)) {
