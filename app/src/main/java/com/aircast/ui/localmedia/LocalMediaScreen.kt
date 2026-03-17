@@ -83,8 +83,8 @@ fun LocalMediaScreen(
 
     // ── Collect pendingCast from ViewModel ───────────────────────────────────
     LaunchedEffect(Unit) {
-        viewModel.pendingCast.collect { (url, title) ->
-            onCastUrl(url, title)
+        viewModel.pendingCast.collect { request ->
+            onCastUrl(request.url, request.title)
         }
     }
 
@@ -156,7 +156,7 @@ fun LocalMediaScreen(
                     MediaFileCard(
                         item    = item,
                         isVideo = isVideo,
-                        onCast  = { viewModel.castLocalFile(item.contentUri, item.displayName) }
+                        onCast  = { viewModel.castLocalFile(item.contentUri, item.displayName, item.mimeType) }
                     )
                 }
             }

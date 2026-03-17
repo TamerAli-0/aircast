@@ -307,17 +307,21 @@ fun AppNavGraph(navController: NavHostController) {
                     )
                 }
 
-                // Seek bar
+                // Seek bar — isDragging prevents polling from overwriting position
                 if (castUiState.durationMs > 0) {
                     var sliderPos by remember { mutableStateOf(0f) }
-                    androidx.compose.runtime.LaunchedEffect(castUiState.positionMs, castUiState.durationMs) {
-                        sliderPos = castUiState.positionMs.toFloat() / castUiState.durationMs.toFloat()
+                    var isDragging by remember { mutableStateOf(false) }
+                    if (!isDragging) {
+                        androidx.compose.runtime.LaunchedEffect(castUiState.positionMs, castUiState.durationMs) {
+                            sliderPos = castUiState.positionMs.toFloat() / castUiState.durationMs.toFloat()
+                        }
                     }
                     androidx.compose.material3.Slider(
                         value = sliderPos,
-                        onValueChange = { sliderPos = it },
+                        onValueChange = { isDragging = true; sliderPos = it },
                         onValueChangeFinished = {
                             castViewModel.seekTo((sliderPos * castUiState.durationMs).toLong())
+                            isDragging = false
                         },
                         modifier = Modifier.fillMaxWidth()
                     )

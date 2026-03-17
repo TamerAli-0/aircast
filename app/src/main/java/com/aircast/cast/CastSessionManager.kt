@@ -152,7 +152,8 @@ class CastSessionManager @Inject constructor(
         videoUrl: String,
         title: String,
         subtitleUrl: String? = null,
-        isLive: Boolean = false
+        isLive: Boolean = false,
+        contentType: String? = null
     ): Boolean {
         val client = remoteMediaClient
         if (client == null) {
@@ -176,19 +177,29 @@ class CastSessionManager @Inject constructor(
 
         val streamType = if (isLive) MediaInfo.STREAM_TYPE_LIVE else MediaInfo.STREAM_TYPE_BUFFERED
 
-        val contentType = when {
+        val resolvedContentType = contentType ?: when {
             videoUrl.contains(".m3u8", ignoreCase = true) -> "application/x-mpegURL"
             videoUrl.contains(".mpd", ignoreCase = true) -> "application/dash+xml"
+            videoUrl.contains(".mp3", ignoreCase = true) -> "audio/mpeg"
+            videoUrl.contains(".flac", ignoreCase = true) -> "audio/flac"
+            videoUrl.contains(".wav", ignoreCase = true) -> "audio/wav"
+            videoUrl.contains(".aac", ignoreCase = true) -> "audio/aac"
+            videoUrl.contains(".ogg", ignoreCase = true) -> "audio/ogg"
+            videoUrl.contains(".webm", ignoreCase = true) -> "video/webm"
+            videoUrl.contains(".mkv", ignoreCase = true) -> "video/x-matroska"
             else -> "video/mp4"
         }
 
-        val metadata = MediaMetadata(MediaMetadata.MEDIA_TYPE_MOVIE).apply {
+        val isAudio = resolvedContentType.startsWith("audio/")
+        val metadata = MediaMetadata(
+            if (isAudio) MediaMetadata.MEDIA_TYPE_MUSIC_TRACK else MediaMetadata.MEDIA_TYPE_MOVIE
+        ).apply {
             putString(MediaMetadata.KEY_TITLE, title)
         }
 
         val mediaInfo = MediaInfo.Builder(videoUrl)
             .setStreamType(streamType)
-            .setContentType(contentType)
+            .setContentType(resolvedContentType)
             .setMetadata(metadata)
             .setMediaTracks(tracks)
             .build()
@@ -199,7 +210,7 @@ class CastSessionManager @Inject constructor(
             .apply { if (tracks.isNotEmpty()) setActiveTrackIds(longArrayOf(1L)) }
             .build()
 
-        Log.wtf(TAG, "castVideo: loading $contentType to ${_connectedDeviceName.value}: ${videoUrl.take(80)}")
+        Log.wtf(TAG, "castVideo: loading $resolvedContentType to ${_connectedDeviceName.value}: ${videoUrl.take(80)}")
 
         client.load(loadRequest).addStatusListener { /* fire and forget */ }
         return true

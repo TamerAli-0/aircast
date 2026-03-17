@@ -42,8 +42,10 @@ class LocalMediaViewModel @Inject constructor(
      * Emits (httpUrl, displayName) pairs when a local file is ready to cast.
      * The composable collects this and calls castViewModel.castUrl() + onCastUrl().
      */
-    private val _pendingCast = MutableSharedFlow<Pair<String, String>>(extraBufferCapacity = 1)
-    val pendingCast: SharedFlow<Pair<String, String>> = _pendingCast.asSharedFlow()
+    /** Emits (httpUrl, displayName, mimeType) when ready to cast */
+    data class CastRequest(val url: String, val title: String, val mimeType: String)
+    private val _pendingCast = MutableSharedFlow<CastRequest>(extraBufferCapacity = 1)
+    val pendingCast: SharedFlow<CastRequest> = _pendingCast.asSharedFlow()
 
     /** Load videos and audio from MediaStore. Safe to call multiple times. */
     fun loadMedia() {
@@ -64,10 +66,10 @@ class LocalMediaViewModel @Inject constructor(
      * Register [contentUri] with LocalMediaServer and emit the resulting HTTP
      * URL to [pendingCast]. The composable picks it up and calls castUrl().
      */
-    fun castLocalFile(contentUri: Uri, displayName: String) {
+    fun castLocalFile(contentUri: Uri, displayName: String, mimeType: String = "video/mp4") {
         viewModelScope.launch {
             val httpUrl = mediaServer.register(contentUri)
-            _pendingCast.emit(Pair(httpUrl, displayName))
+            _pendingCast.emit(CastRequest(httpUrl, displayName, mimeType))
         }
     }
 }

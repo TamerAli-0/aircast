@@ -278,7 +278,7 @@ class CastViewModel @Inject constructor(
      * user tapped cast before MediaController finished building — silently no-ops.
      * The UX flow (device picker → cast button) makes a premature call unlikely.
      */
-    fun castUrl(url: String, title: String, pageTitle: String = title) {
+    fun castUrl(url: String, title: String, pageTitle: String = title, mimeType: String? = null) {
         val device = _selectedDevice.value
         Log.wtf(TAG, "castUrl: device=${device?.name} protocol=${device?.protocol} url=${url.take(80)}")
 
@@ -334,8 +334,8 @@ class CastViewModel @Inject constructor(
         }
         // Chromecast path — use CastSessionManager (RemoteMediaClient) if connected
         if (castSessionManager.isConnected.value) {
-            Log.wtf(TAG, "castUrl: using Chromecast via RemoteMediaClient")
-            val success = castSessionManager.castVideo(videoUrl = url, title = title)
+            Log.wtf(TAG, "castUrl: using Chromecast via RemoteMediaClient, mimeType=$mimeType")
+            val success = castSessionManager.castVideo(videoUrl = url, title = title, contentType = mimeType)
             _uiState.value = _uiState.value.copy(
                 currentUrl = url,
                 currentTitle = title,
