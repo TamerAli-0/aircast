@@ -31,7 +31,7 @@ data class CastTarget(
 @Singleton
 class MultiCastManager @Inject constructor(
     private val chromecastProtocol: ChromecastProtocol,
-    private val dlnaProtocol: DlnaProtocol,
+    private val connectSdkProtocol: ConnectSDKProtocol,
     private val airPlayProtocol: AirPlayProtocol
 ) {
     private val _targets = MutableStateFlow<List<CastTarget>>(emptyList())
@@ -88,13 +88,13 @@ class MultiCastManager @Inject constructor(
 
     private fun protocolFor(device: CastDevice): ICastProtocol = when (device.protocol) {
         CastProtocol.CHROMECAST -> chromecastProtocol
-        CastProtocol.DLNA -> dlnaProtocol
         CastProtocol.AIRPLAY -> airPlayProtocol
-        // Phase 18 ConnectSDK protocols — full implementations added in Plans 18-02..18-06
+        // ConnectSDK handles DLNA, Roku, FireTV, WebOS, Samsung
+        CastProtocol.DLNA,
         CastProtocol.ROKU,
         CastProtocol.FIRE_TV,
         CastProtocol.WEBOS,
-        CastProtocol.SAMSUNG -> dlnaProtocol
+        CastProtocol.SAMSUNG -> connectSdkProtocol
     }
 
     private fun updateTarget(deviceId: String, transform: (CastTarget) -> CastTarget) {

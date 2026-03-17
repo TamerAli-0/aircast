@@ -17,7 +17,7 @@ import com.aircast.cast.CastSessionManager
 import com.aircast.cast.ChromecastProtocol
 import com.aircast.cast.DeviceReachabilityChecker
 import com.aircast.cast.ConnectSDKProtocol
-import com.aircast.cast.DlnaProtocol
+import com.aircast.data.discovery.ConnectSDKDiscoverySource
 import com.aircast.cast.ICastProtocol
 import com.aircast.cast.PlaybackPositionTracker
 import com.aircast.proxy.MediaProxyServer
@@ -71,7 +71,6 @@ class CastViewModel @Inject constructor(
     val castRepository: CastRepository,
     private val castSessionManager: CastSessionManager,
     private val chromecastProtocol: ChromecastProtocol,
-    private val dlnaProtocol: DlnaProtocol,
     private val connectSdkProtocol: ConnectSDKProtocol,
     private val airPlayProtocol: AirPlayProtocol,
     private val historyDao: HistoryDao,
@@ -147,6 +146,15 @@ class CastViewModel @Inject constructor(
             }
 
             _selectedDevice.value = device
+
+            // Resolve ConnectableDevice and attach to ConnectSDKProtocol for non-Chromecast/AirPlay
+            if (device.protocol != CastProtocol.CHROMECAST && device.protocol != CastProtocol.AIRPLAY) {
+                val connectableDevice = ConnectSDKDiscoverySource.deviceRegistry[device.id.removePrefix("csdk_")]
+                if (connectableDevice != null) {
+                    connectSdkProtocol.setDevice(connectableDevice)
+                }
+            }
+
             if (device.protocol == CastProtocol.CHROMECAST) {
                 establishChromecastSession(device)
             } else {
@@ -267,23 +275,6 @@ class CastViewModel @Inject constructor(
         }
     }
 
-    private fun castViaDlna(device: CastDevice, url: String, title: String, startPositionMs: Long = 0L) {
-        // HTTPS warning removed — proxy URL is always http://, HTTPS limitation is solved by proxying
-        viewModelScope.launch {
-            dlnaProtocol.play(device, url, title)
-            _uiState.value = _uiState.value.copy(
-                currentUrl = url, currentTitle = title,
-                isSessionActive = dlnaProtocol.isSessionActive.value,
-                isPlaying = dlnaProtocol.isSessionActive.value,
-                error = dlnaProtocol.lastError
-            )
-            if (startPositionMs > 0L) {
-                delay(2000L)
-                dlnaProtocol.seekTo(startPositionMs)
-            }
-        }
-    }
-
     private fun castViaCsdk(device: CastDevice, url: String, title: String, startPositionMs: Long = 0L) {
         viewModelScope.launch {
             connectSdkProtocol.play(device, url, title)
@@ -325,26 +316,9 @@ class CastViewModel @Inject constructor(
             return
         }
 
-        // No active Cast session — fall back to DLNA
-        Log.wtf(TAG, "castUrl: no Cast session, falling back to DLNA for ${device?.name}")
-        viewModelScope.launch {
-            _uiState.value = _uiState.value.copy(error = "Casting via DLNA...")
-            dlnaProtocol.play(device ?: return@launch, url, title)
-            _uiState.value = _uiState.value.copy(
-                currentUrl = url, currentTitle = title,
-                isSessionActive = dlnaProtocol.isSessionActive.value,
-                isPlaying = dlnaProtocol.isSessionActive.value,
-                error = dlnaProtocol.lastError
-            )
-            if (startPositionMs > 0L) {
-                delay(2000L)
-                dlnaProtocol.seekTo(startPositionMs)
-            }
-        }
-        _uiState.value = _uiState.value.copy(
-            currentUrl = url, currentTitle = title, pageTitle = pageTitle, error = null
-        )
-        triggerAutoSubtitles(pageTitle, url)
+        // No active Cast session and no Chromecast device
+        Log.wtf(TAG, "castUrl: no Cast session and no compatible device")
+        _uiState.value = _uiState.value.copy(error = "No device connected. Select a device first.")
     }
 
     // ── History ──────────────────────────────────────────────────────────────
@@ -400,7 +374,6 @@ class CastViewModel @Inject constructor(
         _uiState.value = _uiState.value.copy(volumeLevel = clamped)
         when {
             connectSdkProtocol.isSessionActive.value -> connectSdkProtocol.setVolume(clamped)
-            dlnaProtocol.isSessionActive.value       -> dlnaProtocol.setVolume(clamped)
             else                                     -> chromecastProtocol.setVolume(clamped)
         }
     }
@@ -425,7 +398,6 @@ class CastViewModel @Inject constructor(
     private fun activeProtocol(): ICastProtocol = when {
         airPlayProtocol.isSessionActive.value    -> airPlayProtocol
         connectSdkProtocol.isSessionActive.value -> connectSdkProtocol
-        dlnaProtocol.isSessionActive.value       -> dlnaProtocol
         else                                     -> chromecastProtocol
     }
 

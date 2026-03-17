@@ -4,7 +4,6 @@ import android.app.Application
 import com.aircast.billing.BillingRepository
 import com.google.android.gms.ads.MobileAds
 import com.connectsdk.discovery.DiscoveryManager
-import com.yinnho.upnpcast.DLNACast
 import dagger.hilt.android.HiltAndroidApp
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -22,8 +21,6 @@ class AirCastApp : Application() {
 
     override fun onCreate() {
         super.onCreate()
-        // Initialize UPnPCast for DLNA discovery (must be before any DLNACast.search() call)
-        DLNACast.init(this)
         // Initialize ConnectSDK DiscoveryManager (Phase 18)
         // Must be called in Application.onCreate before any discovery or device access.
         // DiscoveryManager is a singleton — init(context) sets up the context,

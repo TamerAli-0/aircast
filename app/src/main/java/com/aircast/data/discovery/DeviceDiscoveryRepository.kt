@@ -5,9 +5,11 @@ import android.net.wifi.WifiManager
 import com.aircast.data.datastore.PreferencesRepository
 import com.aircast.domain.model.CastDevice
 import dagger.hilt.android.qualifiers.ApplicationContext
+import android.util.Log
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
+import kotlinx.coroutines.awaitCancellation
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -18,9 +20,10 @@ import java.net.InetAddress
 import javax.inject.Inject
 import javax.inject.Singleton
 
+private const val DISCOVERY_TAG = "DeviceDiscovery"
+
 enum class ScanState { IDLE, SCANNING, DONE, FAILED }
 
-private const val DLNA_RESCAN_INTERVAL_MS = 30_000L
 private const val STALE_DEVICE_TIMEOUT_MS = 90_000L
 private const val KEEP_ALIVE_INTERVAL_MS = 15_000L
 private const val KEEP_ALIVE_TIMEOUT_MS = 2000
@@ -29,8 +32,8 @@ private const val KEEP_ALIVE_TIMEOUT_MS = 2000
 class DeviceDiscoveryRepository @Inject constructor(
     @ApplicationContext private val context: Context,
     private val nsdSource: NsdDiscoverySource,
-    private val ssdpSource: SsdpDiscoverySource,
     private val airPlaySource: AirPlayDiscoverySource,
+    private val connectSdkSource: ConnectSDKDiscoverySource,
     private val prefsRepository: PreferencesRepository
 ) {
     private val _devices = MutableStateFlow<List<CastDevice>>(emptyList())
@@ -57,14 +60,14 @@ class DeviceDiscoveryRepository @Inject constructor(
             try {
                 multicastLock.acquire()
 
-                // Collect NSD Chromecast (continuous push) in background
+                // Collect NSD Chromecast (continuous push) — unchanged
                 val nsdJob = launch {
                     nsdSource.discover().collect { device ->
                         mergeDevice(device)
                     }
                 }
 
-                // Collect AirPlay devices (continuous push) in background
+                // Collect AirPlay devices (continuous push) — unchanged
                 val airPlayJob = launch {
                     try {
                         airPlaySource.discover().collect { device ->
@@ -75,18 +78,29 @@ class DeviceDiscoveryRepository @Inject constructor(
                     }
                 }
 
-                // Initial DLNA scan + 30-second repeat for live updates (CAST-05)
-                while (isActive) {
-                    val dlnaDevices = ssdpSource.scan()
-                    dlnaDevices.forEach { mergeDevice(it) }
-                    if (_scanState.value == ScanState.SCANNING) {
-                        _scanState.value = ScanState.DONE
+                // Collect ConnectSDK devices (DLNA, Roku, FireTV, WebOS, Samsung) — replaces SSDP
+                val connectSdkJob = launch {
+                    try {
+                        connectSdkSource.discover().collect { device ->
+                            mergeDevice(device)
+                            if (_scanState.value == ScanState.SCANNING) {
+                                _scanState.value = ScanState.DONE
+                            }
+                        }
+                    } catch (e: Exception) {
+                        Log.wtf(DISCOVERY_TAG, "ConnectSDK discovery error", e)
                     }
-                    delay(DLNA_RESCAN_INTERVAL_MS)
                 }
 
-                nsdJob.cancel()
-                airPlayJob.cancel()
+                // Set DONE after 5s even if no devices found (avoids infinite SCANNING state)
+                launch {
+                    delay(5_000)
+                    if (_scanState.value == ScanState.SCANNING) _scanState.value = ScanState.DONE
+                }
+
+                // Keep scan alive until cancelled
+                awaitCancellation()
+
             } catch (e: Exception) {
                 _scanState.value = ScanState.FAILED
             } finally {

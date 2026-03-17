@@ -153,9 +153,6 @@ dependencies {
     implementation(libs.media3.session)
     implementation(libs.media3.cast)
 
-    // UPnPCast — DLNA/SSDP device discovery (Phase 2)
-    implementation(libs.upnpcast)
-
     // ConnectSDK — multi-protocol casting (Phase 18)
     implementation(libs.connectsdk)
 

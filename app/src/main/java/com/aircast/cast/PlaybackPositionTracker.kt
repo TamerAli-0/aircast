@@ -1,13 +1,10 @@
 package com.aircast.cast
 
 import android.util.Log
-import com.yinnho.upnpcast.DLNACast
 import kotlinx.coroutines.CoroutineScope
-import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
-import kotlinx.coroutines.withContext
 import javax.inject.Inject
 import javax.inject.Singleton
 
@@ -31,7 +28,7 @@ data class PlaybackSnapshot(
 @Singleton
 class PlaybackPositionTracker @Inject constructor(
     private val chromecastProtocol: ChromecastProtocol,
-    private val dlnaProtocol: DlnaProtocol,
+    private val connectSdkProtocol: ConnectSDKProtocol,
     private val airPlayProtocol: AirPlayProtocol
 ) {
     private var tickJob: Job? = null
@@ -68,34 +65,13 @@ class PlaybackPositionTracker @Inject constructor(
             isActive = true
         )
 
-        dlnaProtocol.isSessionActive.value -> try {
-            val (state, posMs, durMs) = withContext(Dispatchers.IO) {
-                Triple(
-                    DLNACast.getState(),
-                    DLNACast.getProgress()?.first ?: 0L,
-                    DLNACast.getProgress()?.second ?: 0L
-                )
-            }
-            val transportStatus = when (state.playbackState) {
-                DLNACast.PlaybackState.PLAYING -> "Playing"
-                DLNACast.PlaybackState.PAUSED -> "Paused"
-                DLNACast.PlaybackState.STOPPED -> "Stopped"
-                DLNACast.PlaybackState.BUFFERING -> "Buffering"
-                DLNACast.PlaybackState.ERROR -> "Error"
-                DLNACast.PlaybackState.IDLE -> "Idle"
-            }
-            PlaybackSnapshot(
-                positionMs = posMs.coerceAtLeast(0L),
-                durationMs = durMs.coerceAtLeast(0L),
-                isPlaying = state.isPlaying,
-                isActive = state.isConnected,
-                volumeLevel = dlnaProtocol.getVolume(),
-                isBuffering = state.playbackState == DLNACast.PlaybackState.BUFFERING,
-                dlnaTransportStatus = transportStatus
-            )
-        } catch (_: Exception) {
-            null
-        }
+        connectSdkProtocol.isSessionActive.value -> PlaybackSnapshot(
+            positionMs = 0L,   // ConnectSDK position polling requires async getPosition() callback — not available synchronously
+            durationMs = 0L,
+            isPlaying = true,
+            isActive = true,
+            volumeLevel = connectSdkProtocol.getVolume()
+        )
 
         else -> {
             val vol = chromecastProtocol.getVolume()
