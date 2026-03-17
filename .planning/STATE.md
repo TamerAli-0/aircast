@@ -3,14 +3,14 @@ gsd_state_version: 1.0
 milestone: v1.0
 milestone_name: Phases
 status: planning
-stopped_at: Completed 15-01-PLAN.md
-last_updated: "2026-03-17T04:02:56.564Z"
+stopped_at: Completed 15-02-PLAN.md
+last_updated: "2026-03-17T04:03:55.445Z"
 last_activity: 2026-03-17 — v2.0 roadmap created (phases 9-13)
 progress:
   total_phases: 16
   completed_phases: 13
   total_plans: 40
-  completed_plans: 37
+  completed_plans: 38
   percent: 0
 ---
 
@@ -69,6 +69,7 @@ All 8 phases shipped. Foundation, discovery, Chromecast, DLNA, browser, subtitle
 | Phase 14-download-engine P02 | 3 | 2 tasks | 5 files |
 | Phase 14-download-engine P03 | 3 | 2 tasks | 5 files |
 | Phase 15-hls-dash-downloads P01 | 8 | 2 tasks | 1 files |
+| Phase 15-hls-dash-downloads P02 | 8 | 2 tasks | 1 files |
 
 ## Accumulated Context
 
@@ -157,6 +158,8 @@ Recent decisions affecting current work:
 - [Phase 15-hls-dash-downloads]: NoPadding for AES-128-CBC — RFC 8216 §5.2 mandates encoder pads to block boundary; PKCS7 unpadding would corrupt last block
 - [Phase 15-hls-dash-downloads]: Key cache scoped to execute() call — same AES key URI reused across all segments in typical HLS stream, avoids N HTTP round-trips
 - [Phase 15-hls-dash-downloads]: Resume via .tmp file existence check (not DB segment tracking) — HLS segments are whole atomic files, partial-byte resume not applicable
+- [Phase 15-hls-dash-downloads]: parseMpd() takes OkHttpClient as explicit parameter — avoids singleton holder, caller (DownloadRepository) already owns the client
+- [Phase 15-hls-dash-downloads]: awaitDash() private extension named to avoid conflict with HttpDownloadTask's await() in same package
 
 ### CRITICAL AGP Compatibility Ceiling (01-01)
 **DO NOT upgrade** these until AGP is upgraded to 8.9.1+:
@@ -244,7 +247,7 @@ Recent decisions affecting current work:
 
 ## Session Continuity
 
-Last session: 2026-03-17T04:02:56.561Z
-Stopped at: Completed 15-01-PLAN.md
+Last session: 2026-03-17T04:03:55.441Z
+Stopped at: Completed 15-02-PLAN.md
 Resume file: None
 Next: Run `/gsd:plan-phase 9` to plan Phase 9 (Bug Fixes)
