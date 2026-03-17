@@ -3,14 +3,14 @@ gsd_state_version: 1.0
 milestone: v1.0
 milestone_name: Phases
 status: planning
-stopped_at: Completed 16-01-PLAN.md
-last_updated: "2026-03-17T04:26:41.832Z"
+stopped_at: Completed 16-02-PLAN.md
+last_updated: "2026-03-17T04:30:28.964Z"
 last_activity: 2026-03-17 — v2.0 roadmap created (phases 9-13)
 progress:
   total_phases: 16
   completed_phases: 14
   total_plans: 43
-  completed_plans: 40
+  completed_plans: 41
   percent: 0
 ---
 
@@ -72,6 +72,7 @@ All 8 phases shipped. Foundation, discovery, Chromecast, DLNA, browser, subtitle
 | Phase 15-hls-dash-downloads P02 | 8 | 2 tasks | 1 files |
 | Phase 15-hls-dash-downloads P03 | 4 | 2 tasks | 5 files |
 | Phase 16 P01 | 6 | 2 tasks | 3 files |
+| Phase 16-smart-ad-blocker P02 | 8 | 2 tasks | 2 files |
 
 ## Accumulated Context
 
@@ -166,6 +167,8 @@ Recent decisions affecting current work:
 - [Phase 15-hls-dash-downloads]: Placeholder SegmentEntity (index=0) inserted for stream downloads — satisfies DB FK constraint without byte-range splitting
 - [Phase 15-hls-dash-downloads]: errorMessage field reused as segment progress carrier ('segment N/total') — avoids schema migration
 - [Phase 16]: AdBlockEngine uses object singleton with volatile+synchronized double-checked init — no Hilt, safe for background WebView threads
+- [Phase 16-smart-ad-blocker]: currentPageHost field on BrowserWebViewClient (not pageHostProvider lambda) — eliminates stale Compose state capture on shouldInterceptRequest background thread
+- [Phase 16-smart-ad-blocker]: adBlockEnabled hardcoded true in CastWebView call — Plan 03 will wire it to uiState toggle
 
 ### CRITICAL AGP Compatibility Ceiling (01-01)
 **DO NOT upgrade** these until AGP is upgraded to 8.9.1+:
@@ -253,7 +256,7 @@ Recent decisions affecting current work:
 
 ## Session Continuity
 
-Last session: 2026-03-17T04:26:37.416Z
-Stopped at: Completed 16-01-PLAN.md
+Last session: 2026-03-17T04:30:28.960Z
+Stopped at: Completed 16-02-PLAN.md
 Resume file: None
 Next: Run `/gsd:plan-phase 9` to plan Phase 9 (Bug Fixes)
