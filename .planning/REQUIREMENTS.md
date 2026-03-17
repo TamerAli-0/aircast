@@ -133,7 +133,7 @@
 - [x] **HLSDL-01**: HLS streams download all .ts segments and merge to single MP4 file
 - [x] **HLSDL-02**: HLS AES-128 encrypted segments decrypted using key from #EXT-X-KEY
 - [x] **HLSDL-03**: DASH MPD manifests parsed to extract segment URLs and media representations
-- [ ] **HLSDL-04**: User can select quality/resolution before downloading HLS/DASH streams
+- [x] **HLSDL-04**: User can select quality/resolution before downloading HLS/DASH streams
 - [x] **HLSDL-05**: Segment download progress visible (e.g., "segment 45/120")
 
 ### Smart Ad Blocker
@@ -228,7 +228,7 @@ Updated during roadmap creation — v2.0 milestone.
 | HLSDL-01 | Phase 15 | Complete |
 | HLSDL-02 | Phase 15 | Complete |
 | HLSDL-03 | Phase 15 | Complete |
-| HLSDL-04 | Phase 15 | Pending |
+| HLSDL-04 | Phase 15 | Complete |
 | HLSDL-05 | Phase 15 | Complete |
 | ADBLK-01 | Phase 16 | Pending |
 | ADBLK-02 | Phase 16 | Pending |
