@@ -315,6 +315,6 @@ v1.0 complete (phases 1-8). v2.0 phases execute in order:
 | 13. Local Playback | 2/2 | Complete    | 2026-03-17 |
 | 14. Download Engine | 3/3 | Complete    | 2026-03-17 |
 | 15. HLS/DASH Downloads | 3/3 | Complete    | 2026-03-17 |
-| 16. Smart Ad Blocker | 2/3 | In Progress|  |
+| 16. Smart Ad Blocker | 3/3 | Complete   | 2026-03-17 |
 | 16. Per-Site Settings | 0/? | Not started | - |
 | 16. ConnectSDK Migration | 0/? | Not started | - |
