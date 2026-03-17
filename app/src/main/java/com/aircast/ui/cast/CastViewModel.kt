@@ -222,7 +222,7 @@ class CastViewModel @Inject constructor(
         return mediaProxyServer.register(url, mimeType = mimeType)
     }
 
-    fun castUrl(url: String, title: String, pageTitle: String = title, mimeType: String? = null) {
+    fun castUrl(url: String, title: String, pageTitle: String = title, mimeType: String? = null, startPositionMs: Long = 0L) {
         val device = _selectedDevice.value
         Log.wtf(TAG, "castUrl: device=${device?.name} protocol=${device?.protocol} url=${url.take(80)}")
 
@@ -231,13 +231,22 @@ class CastViewModel @Inject constructor(
         val proxiedUrl = proxyUrl(url, mimeType)
 
         when (device?.protocol) {
-            CastProtocol.AIRPLAY -> castViaAirPlay(device, proxiedUrl, title)
-            CastProtocol.DLNA -> castViaDlna(device, proxiedUrl, title)
-            else -> castViaChromecast(device, proxiedUrl, title, pageTitle, mimeType)
+            CastProtocol.AIRPLAY -> castViaAirPlay(device, proxiedUrl, title, startPositionMs)
+            CastProtocol.DLNA -> castViaDlna(device, proxiedUrl, title, startPositionMs)
+            else -> castViaChromecast(device, proxiedUrl, title, pageTitle, mimeType, startPositionMs)
         }
     }
 
-    private fun castViaAirPlay(device: CastDevice, url: String, title: String) {
+    fun stopForLocalPlayback(): Long {
+        val position = when {
+            castSessionManager.isConnected.value -> castSessionManager.getPositionMs()
+            else -> _uiState.value.positionMs
+        }
+        stop()  // reuses existing stop() which saves history + cancels timers
+        return position
+    }
+
+    private fun castViaAirPlay(device: CastDevice, url: String, title: String, startPositionMs: Long = 0L) {
         viewModelScope.launch {
             airPlayProtocol.play(device, url, title)
             _uiState.value = _uiState.value.copy(
@@ -245,10 +254,14 @@ class CastViewModel @Inject constructor(
                 isSessionActive = airPlayProtocol.isSessionActive.value,
                 isPlaying = airPlayProtocol.isSessionActive.value, error = null
             )
+            if (startPositionMs > 0L) {
+                delay(2000L)
+                airPlayProtocol.seekTo(startPositionMs)
+            }
         }
     }
 
-    private fun castViaDlna(device: CastDevice, url: String, title: String) {
+    private fun castViaDlna(device: CastDevice, url: String, title: String, startPositionMs: Long = 0L) {
         // HTTPS warning removed — proxy URL is always http://, HTTPS limitation is solved by proxying
         viewModelScope.launch {
             dlnaProtocol.play(device, url, title)
@@ -258,11 +271,16 @@ class CastViewModel @Inject constructor(
                 isPlaying = dlnaProtocol.isSessionActive.value,
                 error = dlnaProtocol.lastError
             )
+            if (startPositionMs > 0L) {
+                delay(2000L)
+                dlnaProtocol.seekTo(startPositionMs)
+            }
         }
     }
 
     private fun castViaChromecast(
-        device: CastDevice?, url: String, title: String, pageTitle: String, mimeType: String?
+        device: CastDevice?, url: String, title: String, pageTitle: String, mimeType: String?,
+        startPositionMs: Long = 0L
     ) {
         if (castSessionManager.isConnected.value) {
             Log.wtf(TAG, "castUrl: using Chromecast via RemoteMediaClient, mimeType=$mimeType")
@@ -272,7 +290,15 @@ class CastViewModel @Inject constructor(
                 isSessionActive = success, isPlaying = success,
                 error = if (success) null else "Cast failed — TV didn't accept the stream"
             )
-            if (success) startChromecastPolling()
+            if (success) {
+                startChromecastPolling()
+                if (startPositionMs > 0L) {
+                    viewModelScope.launch {
+                        delay(2000L)
+                        castSessionManager.seekTo(startPositionMs)
+                    }
+                }
+            }
             triggerAutoSubtitles(pageTitle, url)
             return
         }
@@ -288,6 +314,10 @@ class CastViewModel @Inject constructor(
                 isPlaying = dlnaProtocol.isSessionActive.value,
                 error = dlnaProtocol.lastError
             )
+            if (startPositionMs > 0L) {
+                delay(2000L)
+                dlnaProtocol.seekTo(startPositionMs)
+            }
         }
         _uiState.value = _uiState.value.copy(
             currentUrl = url, currentTitle = title, pageTitle = pageTitle, error = null
