@@ -7,7 +7,10 @@ import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.PhoneAndroid
 import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.Icon
 import androidx.compose.material3.ListItem
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalBottomSheet
@@ -25,7 +28,9 @@ fun VideoPickerSheet(
     videoUrls: List<String>,
     pageTitle: String,
     onCast: (videoUrl: String, title: String) -> Unit,
-    onDismiss: () -> Unit
+    onDismiss: () -> Unit,
+    hasDevice: Boolean = true,
+    onPlayLocal: ((videoUrl: String, title: String) -> Unit)? = null
 ) {
     ModalBottomSheet(
         onDismissRequest = onDismiss,
@@ -62,7 +67,7 @@ fun VideoPickerSheet(
                 val isAdaptive = label.startsWith("Auto")
                 ListItem(
                     headlineContent = {
-                        Text(label, maxLines = 1,
+                        Text("Cast to TV — $label", maxLines = 1,
                             color = if (isAdaptive) MaterialTheme.colorScheme.primary
                                     else MaterialTheme.colorScheme.onSurface)
                     },
@@ -81,6 +86,26 @@ fun VideoPickerSheet(
                         onCast(videoUrl, pageTitle.ifBlank { label })
                     }
                 )
+                if (onPlayLocal != null) {
+                    ListItem(
+                        headlineContent = {
+                            Text("Play on Phone", color = MaterialTheme.colorScheme.onSurface)
+                        },
+                        leadingContent = {
+                            Icon(Icons.Default.PhoneAndroid, contentDescription = null,
+                                tint = MaterialTheme.colorScheme.primary)
+                        },
+                        supportingContent = {
+                            Text(subtitle, maxLines = 1, overflow = TextOverflow.Ellipsis,
+                                style = MaterialTheme.typography.bodySmall,
+                                color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.5f))
+                        },
+                        modifier = Modifier.clickable {
+                            onDismiss()
+                            onPlayLocal(videoUrl, pageTitle.ifBlank { label })
+                        }
+                    )
+                }
             }
         }
     }

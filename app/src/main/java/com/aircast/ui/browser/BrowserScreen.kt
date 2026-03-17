@@ -80,6 +80,7 @@ import coil3.compose.AsyncImage
 import com.aircast.billing.SubscriptionTier
 import com.aircast.domain.model.CastDevice
 import com.aircast.ui.cast.CastViewModel
+import com.aircast.ui.navigation.LocalPlayerRoute
 
 private const val CHROME_MOBILE_USER_AGENT =
     "Mozilla/5.0 (Linux; Android 14; Pixel 8) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.6778.39 Mobile Safari/537.36"
@@ -246,7 +247,11 @@ fun BrowserScreen(
             videoUrls = uiState.detectedVideoUrls,
             pageTitle = uiState.currentTitle,
             onCast = { url, title -> castViewModel.castUrl(url, title, uiState.currentTitle) },
-            onDismiss = { showVideoPickerSheet = false }
+            onDismiss = { showVideoPickerSheet = false },
+            hasDevice = selectedDevice != null,
+            onPlayLocal = { url, title ->
+                navController?.navigate(LocalPlayerRoute(url, title))
+            }
         )
     }
 

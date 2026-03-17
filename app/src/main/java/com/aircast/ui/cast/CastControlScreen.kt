@@ -7,6 +7,7 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.navigationBarsPadding
@@ -21,6 +22,7 @@ import androidx.compose.material.icons.filled.FastForward
 import androidx.compose.material.icons.filled.FastRewind
 import androidx.compose.material.icons.filled.Gamepad
 import androidx.compose.material.icons.filled.Pause
+import androidx.compose.material.icons.filled.PhoneAndroid
 import androidx.compose.material.icons.filled.PlayArrow
 import androidx.compose.material.icons.filled.Stop
 import androidx.compose.material.icons.filled.Subtitles
@@ -61,6 +63,7 @@ import coil3.compose.AsyncImage
 import coil3.BitmapImage
 import coil3.request.ImageRequest
 import com.aircast.domain.model.CastProtocol
+import com.aircast.ui.navigation.LocalPlayerRoute
 import com.aircast.ui.navigation.RemoteRoute
 import com.aircast.ui.subtitles.SubtitlePanel
 import com.aircast.util.formatMs
@@ -496,6 +499,35 @@ fun CastControlScreen(
                                 modifier = Modifier.size(24.dp),
                                 tint = Color.White
                             )
+                        }
+                    }
+
+                    // Play on phone — stops casting and opens local player at current position
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.Center,
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        TextButton(
+                            onClick = {
+                                val pos = viewModel.stopForLocalPlayback()
+                                navController.navigate(
+                                    LocalPlayerRoute(
+                                        url = uiState.currentUrl,
+                                        title = uiState.currentTitle,
+                                        startPositionMs = pos
+                                    )
+                                )
+                            },
+                            enabled = uiState.isSessionActive
+                        ) {
+                            Icon(
+                                Icons.Default.PhoneAndroid,
+                                contentDescription = null,
+                                modifier = Modifier.size(16.dp)
+                            )
+                            Spacer(Modifier.size(4.dp))
+                            Text("Play on phone", style = MaterialTheme.typography.labelMedium)
                         }
                     }
 
