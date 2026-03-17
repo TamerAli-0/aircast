@@ -19,6 +19,7 @@ import com.aircast.cast.DeviceReachabilityChecker
 import com.aircast.cast.DlnaProtocol
 import com.aircast.cast.ICastProtocol
 import com.aircast.cast.PlaybackPositionTracker
+import com.aircast.proxy.MediaProxyServer
 import com.aircast.data.datastore.PreferencesRepository
 import com.aircast.data.db.HistoryDao
 import com.aircast.domain.model.CastDevice
@@ -78,7 +79,8 @@ class CastViewModel @Inject constructor(
     private val prefsRepository: PreferencesRepository,
     private val autoSubtitleManager: AutoSubtitleManager,
     private val reachabilityChecker: DeviceReachabilityChecker,
-    private val positionTracker: PlaybackPositionTracker
+    private val positionTracker: PlaybackPositionTracker,
+    private val mediaProxyServer: MediaProxyServer
 ) : ViewModel() {
 
     val castAvailable: Boolean = castRepository.castAvailable
@@ -202,16 +204,36 @@ class CastViewModel @Inject constructor(
 
     // ── Casting ──────────────────────────────────────────────────────────────
 
+    /**
+     * Single point where raw video URLs become proxy URLs.
+     *
+     * Registers [url] in MediaProxyServer and returns the http://PHONE_IP:PORT/proxy/{token}/
+     * URL. Cast protocols (Chromecast/DLNA/AirPlay) receive only proxy URLs — they never
+     * see the real URL, auth headers, or cookies.
+     *
+     * The double-proxy guard prevents re-proxying URLs that are already proxied (e.g. when
+     * QueueManager advances to a URL that was already registered).
+     *
+     * Note: proxy server is @Singleton, outlives ViewModel. Don't stop here — other sessions
+     * may use it.
+     */
+    private fun proxyUrl(url: String, mimeType: String? = null): String {
+        if (mediaProxyServer.isProxyUrl(url)) return url  // already proxied, don't double-proxy
+        return mediaProxyServer.register(url, mimeType = mimeType)
+    }
+
     fun castUrl(url: String, title: String, pageTitle: String = title, mimeType: String? = null) {
         val device = _selectedDevice.value
         Log.wtf(TAG, "castUrl: device=${device?.name} protocol=${device?.protocol} url=${url.take(80)}")
 
         recordHistory(url, title)
 
+        val proxiedUrl = proxyUrl(url, mimeType)
+
         when (device?.protocol) {
-            CastProtocol.AIRPLAY -> castViaAirPlay(device, url, title)
-            CastProtocol.DLNA -> castViaDlna(device, url, title)
-            else -> castViaChromecast(device, url, title, pageTitle, mimeType)
+            CastProtocol.AIRPLAY -> castViaAirPlay(device, proxiedUrl, title)
+            CastProtocol.DLNA -> castViaDlna(device, proxiedUrl, title)
+            else -> castViaChromecast(device, proxiedUrl, title, pageTitle, mimeType)
         }
     }
 
@@ -227,11 +249,7 @@ class CastViewModel @Inject constructor(
     }
 
     private fun castViaDlna(device: CastDevice, url: String, title: String) {
-        if (url.startsWith("https://", ignoreCase = true)) {
-            _uiState.value = _uiState.value.copy(
-                error = "Warning: DLNA devices may not support HTTPS. Try an HTTP URL."
-            )
-        }
+        // HTTPS warning removed — proxy URL is always http://, HTTPS limitation is solved by proxying
         viewModelScope.launch {
             dlnaProtocol.play(device, url, title)
             _uiState.value = _uiState.value.copy(
