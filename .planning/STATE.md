@@ -3,14 +3,14 @@ gsd_state_version: 1.0
 milestone: v1.0
 milestone_name: Phases
 status: planning
-stopped_at: Completed 17-03-PLAN.md
-last_updated: "2026-03-17T04:50:49.211Z"
+stopped_at: Completed 17-02-PLAN.md
+last_updated: "2026-03-17T04:51:40.785Z"
 last_activity: 2026-03-17 — v2.0 roadmap created (phases 9-13)
 progress:
   total_phases: 18
-  completed_phases: 15
+  completed_phases: 16
   total_plans: 46
-  completed_plans: 44
+  completed_plans: 45
   percent: 0
 ---
 
@@ -76,6 +76,7 @@ All 8 phases shipped. Foundation, discovery, Chromecast, DLNA, browser, subtitle
 | Phase 16-smart-ad-blocker P03 | 2 | 2 tasks | 3 files |
 | Phase 17-per-site-settings P01 | 2 | 2 tasks | 5 files |
 | Phase 17-per-site-settings P03 | 3 | 2 tasks | 4 files |
+| Phase 17-per-site-settings P02 | 255 | 2 tasks | 4 files |
 
 ## Accumulated Context
 
@@ -178,6 +179,9 @@ Recent decisions affecting current work:
 - [Phase 17-per-site-settings]: Per-site domain key is bare domain (no scheme, no www) — consistent lookup key pattern
 - [Phase 17-per-site-settings]: CookieManager.getCookie() called on IO thread directly — thread-safe for reads on API 21+, no main-thread dispatch needed
 - [Phase 17-per-site-settings]: onDownloadTapped callback (not suspend) — loadPerSiteDefault() launches its own coroutine in ViewModel; StateFlow updates before dialog renders on next recomposition
+- [Phase 17-per-site-settings]: originalUserAgent captured lazily on first onPageStarted — avoids passing Context to BrowserWebViewClient constructor
+- [Phase 17-per-site-settings]: webViewClientRef captured via onWebViewClientCreated callback — exposes anonymous BrowserWebViewClient subclass without changing CastWebView factory signature
+- [Phase 17-per-site-settings]: LaunchedEffect(currentCustomUserAgent) syncs UA to webViewClientRef with @Volatile var for cross-thread visibility
 
 ### CRITICAL AGP Compatibility Ceiling (01-01)
 **DO NOT upgrade** these until AGP is upgraded to 8.9.1+:
@@ -265,7 +269,7 @@ Recent decisions affecting current work:
 
 ## Session Continuity
 
-Last session: 2026-03-17T04:50:49.208Z
-Stopped at: Completed 17-03-PLAN.md
+Last session: 2026-03-17T04:51:40.781Z
+Stopped at: Completed 17-02-PLAN.md
 Resume file: None
 Next: Run `/gsd:plan-phase 9` to plan Phase 9 (Bug Fixes)
