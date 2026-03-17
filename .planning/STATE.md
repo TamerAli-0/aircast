@@ -3,14 +3,14 @@ gsd_state_version: 1.0
 milestone: v1.0
 milestone_name: Phases
 status: planning
-stopped_at: Completed 17-01-PLAN.md
-last_updated: "2026-03-17T04:45:34.432Z"
+stopped_at: Completed 17-03-PLAN.md
+last_updated: "2026-03-17T04:50:49.211Z"
 last_activity: 2026-03-17 — v2.0 roadmap created (phases 9-13)
 progress:
   total_phases: 18
   completed_phases: 15
   total_plans: 46
-  completed_plans: 43
+  completed_plans: 44
   percent: 0
 ---
 
@@ -75,6 +75,7 @@ All 8 phases shipped. Foundation, discovery, Chromecast, DLNA, browser, subtitle
 | Phase 16-smart-ad-blocker P02 | 8 | 2 tasks | 2 files |
 | Phase 16-smart-ad-blocker P03 | 2 | 2 tasks | 3 files |
 | Phase 17-per-site-settings P01 | 2 | 2 tasks | 5 files |
+| Phase 17-per-site-settings P03 | 3 | 2 tasks | 4 files |
 
 ## Accumulated Context
 
@@ -175,6 +176,8 @@ Recent decisions affecting current work:
 - [Phase 16-smart-ad-blocker]: Shield icon uses Icons.Filled.Security — primary tint vs 40% alpha onSurface, no custom drawables needed
 - [Phase 17-per-site-settings]: AutoMigration(4->5) without MigrationSpec — adding new table is additive-only, Room handles automatically
 - [Phase 17-per-site-settings]: Per-site domain key is bare domain (no scheme, no www) — consistent lookup key pattern
+- [Phase 17-per-site-settings]: CookieManager.getCookie() called on IO thread directly — thread-safe for reads on API 21+, no main-thread dispatch needed
+- [Phase 17-per-site-settings]: onDownloadTapped callback (not suspend) — loadPerSiteDefault() launches its own coroutine in ViewModel; StateFlow updates before dialog renders on next recomposition
 
 ### CRITICAL AGP Compatibility Ceiling (01-01)
 **DO NOT upgrade** these until AGP is upgraded to 8.9.1+:
@@ -262,7 +265,7 @@ Recent decisions affecting current work:
 
 ## Session Continuity
 
-Last session: 2026-03-17T04:45:34.429Z
-Stopped at: Completed 17-01-PLAN.md
+Last session: 2026-03-17T04:50:49.208Z
+Stopped at: Completed 17-03-PLAN.md
 Resume file: None
 Next: Run `/gsd:plan-phase 9` to plan Phase 9 (Bug Fixes)
