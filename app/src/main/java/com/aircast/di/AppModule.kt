@@ -14,6 +14,8 @@ import com.aircast.data.db.EpgProgramDao
 import com.aircast.data.db.HistoryDao
 import com.aircast.data.db.IptvChannelDao
 import com.aircast.data.db.IptvPlaylistDao
+import com.aircast.data.db.SiteSettingsDao
+import com.aircast.data.repository.SiteSettingsRepository
 import com.aircast.download.DownloadRepository
 import dagger.Module
 import dagger.Provides
@@ -55,6 +57,15 @@ object AppModule {
     @Provides
     @Singleton
     fun provideDownloadDao(db: AirCastDatabase): DownloadDao = db.downloadDao()
+
+    @Provides
+    @Singleton
+    fun provideSiteSettingsDao(db: AirCastDatabase): SiteSettingsDao = db.siteSettingsDao()
+
+    @Provides
+    @Singleton
+    fun provideSiteSettingsRepository(dao: SiteSettingsDao): SiteSettingsRepository =
+        SiteSettingsRepository(dao)
 
     @Provides
     @Singleton
