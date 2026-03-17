@@ -31,6 +31,14 @@ import java.util.concurrent.ConcurrentHashMap
 import javax.inject.Inject
 import javax.inject.Singleton
 
+// ── Stream type helpers (used by enqueueStream) ────────────────────────────
+private fun isHlsUrl(url: String) = url.substringBefore("?").lowercase().let {
+    it.endsWith(".m3u8") || it.contains("m3u8")
+}
+private fun isDashUrl(url: String) = url.substringBefore("?").lowercase().let {
+    it.endsWith(".mpd") || (it.contains("dash") && it.contains("manifest"))
+}
+
 /**
  * Public API for the download engine.
  *
@@ -163,6 +171,53 @@ class DownloadRepository @Inject constructor(
     }
 
     /**
+     * Enqueue a new HLS (.m3u8) or DASH (.mpd) stream download.
+     * Unlike [enqueue], stream tasks manage their own segment loop internally —
+     * no byte-range SegmentEntity tracking required.
+     *
+     * @param selectedRepresentation  For DASH: the chosen quality variant. Null for HLS.
+     * @return The download ID (UUID string)
+     */
+    suspend fun enqueueStream(
+        url: String,
+        filename: String,
+        selectedRepresentation: DashRepresentation? = null,
+        folderUri: String = ""
+    ): String = withContext(Dispatchers.IO) {
+        val entity = DownloadEntity(
+            url = url,
+            filename = filename,
+            mimeType = "video/mp4",
+            totalBytes = -1L,
+            segmentCount = 1,   // stream tasks are not byte-range segmented
+            folderUri = folderUri
+        )
+        dao.insertDownload(entity)
+        // Single placeholder segment — used only to satisfy the DB schema; not used for byte-range splitting
+        dao.insertSegments(
+            listOf(
+                SegmentEntity(
+                    downloadId = entity.id,
+                    index = 0,
+                    startByte = 0L,
+                    endByte = Long.MAX_VALUE
+                )
+            )
+        )
+
+        if (activeJobs.size >= MAX_CONCURRENT) {
+            scope.launch {
+                while (activeJobs.size >= MAX_CONCURRENT) { delay(500) }
+                startStreamDownload(entity.id, selectedRepresentation)
+            }
+        } else {
+            startStreamDownload(entity.id, selectedRepresentation)
+        }
+
+        entity.id
+    }
+
+    /**
      * Retry a failed download from scratch. Resets all segments to PENDING,
      * deletes existing tmp files, and re-starts.
      */
@@ -265,6 +320,99 @@ class DownloadRepository @Inject constructor(
                     tmpFile.delete()
                 }
             }
+        }
+    }
+
+    // ──────────────────────────────────────────────────────────────────────────
+    // Stream (HLS / DASH) implementation
+    // ──────────────────────────────────────────────────────────────────────────
+
+    private fun startStreamDownload(downloadId: String, selectedRepresentation: DashRepresentation?) {
+        val job = scope.launch {
+            dao.updateStatus(downloadId, DownloadStatus.DOWNLOADING)
+            val entity = dao.getDownload(downloadId) ?: return@launch
+            val headers = BrowserWebViewClient.getCachedHeaders(entity.url)
+            val tmpDir = context.cacheDir
+            try {
+                if (isHlsUrl(entity.url)) {
+                    val task = HlsDownloadTask(
+                        okHttpClient = okHttpClient,
+                        downloadId = downloadId,
+                        manifestUrl = entity.url,
+                        headers = headers,
+                        tmpDir = tmpDir
+                    ) { completed, total -> updateStreamProgress(downloadId, completed, total) }
+                    task.execute()
+                } else {
+                    // DASH — pick highest-bandwidth representation if none selected
+                    val repr = selectedRepresentation
+                        ?: parseMpd(okHttpClient, entity.url, headers).firstOrNull()
+                        ?: throw IOException("DASH MPD has no representations")
+                    val task = DashDownloadTask(
+                        okHttpClient = okHttpClient,
+                        downloadId = downloadId,
+                        mpdUrl = entity.url,
+                        selectedRepresentation = repr,
+                        headers = headers,
+                        tmpDir = tmpDir
+                    ) { completed, total -> updateStreamProgress(downloadId, completed, total) }
+                    task.execute()
+                }
+                mergeStreamOutput(entity)
+                dao.updateDownloadProgress(downloadId, DownloadStatus.COMPLETED, 0L, 0L, null)
+                activeJobs.remove(downloadId)
+            } catch (e: CancellationException) {
+                activeJobs.remove(downloadId)
+                throw e
+            } catch (e: Exception) {
+                dao.updateDownloadProgress(downloadId, DownloadStatus.FAILED, 0L, 0L, e.message)
+                activeJobs.remove(downloadId)
+            }
+        }
+        activeJobs[downloadId] = job
+    }
+
+    /**
+     * Move the merged tmp file produced by HlsDownloadTask/DashDownloadTask
+     * ({downloadId}_merged.tmp in cacheDir) to the final output location.
+     */
+    private suspend fun mergeStreamOutput(entity: DownloadEntity) = withContext(Dispatchers.IO) {
+        val mergedTmp = File(context.cacheDir, "${entity.id}_merged.tmp")
+        if (!mergedTmp.exists()) return@withContext
+
+        if (entity.folderUri.isNotEmpty()) {
+            val treeUri = Uri.parse(entity.folderUri)
+            val folder = DocumentFile.fromTreeUri(context, treeUri)
+            val outFile = folder?.createFile(entity.mimeType, entity.filename)
+            val outUri = outFile?.uri ?: throw IOException("Cannot create output file in SAF folder")
+            val outStream = context.contentResolver.openOutputStream(outUri) as? FileOutputStream
+                ?: FileOutputStream(
+                    context.contentResolver.openFileDescriptor(outUri, "w")?.fileDescriptor
+                        ?: throw IOException("Cannot open SAF output stream")
+                )
+            outStream.use { out -> FileInputStream(mergedTmp).use { it.copyTo(out) } }
+        } else {
+            val downloadsDir = context.getExternalFilesDir(Environment.DIRECTORY_DOWNLOADS)
+                ?: context.filesDir
+            mergedTmp.copyTo(File(downloadsDir, entity.filename), overwrite = true)
+        }
+        mergedTmp.delete()
+    }
+
+    /**
+     * Write segment progress "segment N/total" into the errorMessage field so
+     * DownloadsScreen can display it without a schema change.
+     */
+    private fun updateStreamProgress(downloadId: String, completed: Int, total: Int) {
+        scope.launch {
+            val entity = dao.getDownload(downloadId) ?: return@launch
+            dao.updateDownloadProgress(
+                downloadId,
+                entity.status,
+                entity.downloadedBytes,
+                entity.speedBytesPerSec,
+                "segment $completed/$total"
+            )
         }
     }
 
