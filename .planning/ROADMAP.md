@@ -180,7 +180,10 @@ Plans:
   2. HLS streams (.m3u8 + .ts segments) play on the TV via proxy — the phone rewrites manifest URLs to go through itself and relays each segment with the original auth headers
   3. Cast devices (both Chromecast and DLNA) receive `http://PHONE_IP:PORT/proxy/ID/` URLs and never see the raw source URL
   4. Seek on DLNA devices works for MP4 files served through the proxy — the proxy correctly handles HTTP Range requests and returns 206 Partial Content
-**Plans**: TBD
+**Plans:** 2 plans
+Plans:
+- [ ] 11-01-PLAN.md — Header caching in BrowserWebViewClient + MediaProxyServer core (OkHttp relay, range support)
+- [ ] 11-02-PLAN.md — HLS manifest rewriting + CastViewModel proxy integration
 
 ### Phase 12: Enhanced Video Detection
 **Goal**: Video detection on streaming sites is aggressive enough to catch what the JS bridge alone misses — MSE-disabled sites fall back to direct URLs, and every HTTP request is inspected for video MIME types
@@ -294,7 +297,7 @@ v1.0 complete (phases 1-8). v2.0 phases execute in order:
 | 8. Gesture Remote + Polish | 3/3 | COMPLETE | 2026-03-16 |
 | 9. Bug Fixes | 2/2 | COMPLETE | 2026-03-17 |
 | 10. Session Resilience | 1/1 | Complete   | 2026-03-17 |
-| 11. Proxy Server | 0/? | Not started | - |
+| 11. Proxy Server | 0/2 | Planning | - |
 | 12. Enhanced Video Detection | 0/? | Not started | - |
 | 13. Local Playback | 0/? | Not started | - |
 | 14. Download Engine | 0/? | Not started | - |
