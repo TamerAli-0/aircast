@@ -237,7 +237,11 @@ Plans:
   2. AES-128 encrypted HLS streams decrypt and merge correctly
   3. DASH MPD manifests parse to show available qualities — user picks before download
   4. Segment-level progress visible during HLS/DASH download
-**Plans**: TBD
+**Plans**: 3 plans
+Plans:
+- [ ] 15-01-PLAN.md — HlsDownloadTask (segment download, AES-128 decrypt, merge)
+- [ ] 15-02-PLAN.md — DashDownloadTask (MPD parse, segment download, merge)
+- [ ] 15-03-PLAN.md — DownloadRepository routing + quality picker UI + segment progress display
 
 ### Phase 16: Smart Ad Blocker
 **Goal**: Users can browse streaming sites without ad redirects, popups, or visual ad clutter — while all legitimate site functionality continues to work
@@ -249,7 +253,11 @@ Plans:
   3. Popup/redirect blocker prevents ad-triggered navigation without breaking real links
   4. User can toggle ad blocker per site from browser toolbar
   5. Video players, navigation, and JS functionality work normally with blocker enabled
-**Plans**: TBD
+**Plans**: 3 plans
+Plans:
+- [ ] 15-01-PLAN.md — HlsDownloadTask (segment download, AES-128 decrypt, merge)
+- [ ] 15-02-PLAN.md — DashDownloadTask (MPD parse, segment download, merge)
+- [ ] 15-03-PLAN.md — DownloadRepository routing + quality picker UI + segment progress display
 
 ### Phase 16: Per-Site Settings & Header Caching
 **Goal**: The app intelligently adapts to each site — caching headers for proxy relay, allowing custom user agents, and respecting per-site rate limits
@@ -261,7 +269,11 @@ Plans:
   3. User can set a custom user agent for specific domains in settings
   4. Per-site download thread count configurable (default + overrides)
   5. Session cookies from WebView auto-attach to proxy and download requests
-**Plans**: TBD
+**Plans**: 3 plans
+Plans:
+- [ ] 15-01-PLAN.md — HlsDownloadTask (segment download, AES-128 decrypt, merge)
+- [ ] 15-02-PLAN.md — DashDownloadTask (MPD parse, segment download, merge)
+- [ ] 15-03-PLAN.md — DownloadRepository routing + quality picker UI + segment progress display
 
 ### Phase 16: ConnectSDK Migration
 **Goal**: AirCast discovers and casts to every major smart TV and streaming device — Chromecast, DLNA, Roku, Fire TV, LG WebOS, Samsung — all through one unified protocol layer
@@ -274,7 +286,11 @@ Plans:
   4. LG WebOS TVs use native WebOS API instead of generic DLNA
   5. Samsung TVs discoverable via DIAL protocol
   6. Device picker shows protocol badge per device
-**Plans**: TBD
+**Plans**: 3 plans
+Plans:
+- [ ] 15-01-PLAN.md — HlsDownloadTask (segment download, AES-128 decrypt, merge)
+- [ ] 15-02-PLAN.md — DashDownloadTask (MPD parse, segment download, merge)
+- [ ] 15-03-PLAN.md — DownloadRepository routing + quality picker UI + segment progress display
 
 ## Progress
 
@@ -297,7 +313,7 @@ v1.0 complete (phases 1-8). v2.0 phases execute in order:
 | 11. Proxy Server | 2/2 | Complete   | 2026-03-17 |
 | 12. Enhanced Video Detection | 1/1 | Complete    | 2026-03-17 |
 | 13. Local Playback | 2/2 | Complete    | 2026-03-17 |
-| 14. Download Engine | 3/3 | Complete   | 2026-03-17 |
+| 14. Download Engine | 3/3 | Complete    | 2026-03-17 |
 | 15. HLS/DASH Downloads | 0/? | Not started | - |
 | 16. Smart Ad Blocker | 0/? | Not started | - |
 | 16. Per-Site Settings | 0/? | Not started | - |
