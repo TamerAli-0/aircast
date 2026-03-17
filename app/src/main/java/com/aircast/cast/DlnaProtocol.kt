@@ -132,6 +132,12 @@ class DlnaProtocol @Inject constructor(
                     _isSessionActive.value = false
                     break
                 }
+                // End session if device reports stopped or error
+                if (state.playbackState == DLNACast.PlaybackState.STOPPED ||
+                    state.playbackState == DLNACast.PlaybackState.ERROR) {
+                    _isSessionActive.value = false
+                    break
+                }
                 val vol = state.volume  // Int 0–100; may be 0 if device doesn't report it
                 if (vol in 1..100) cachedVolume = vol / 100f
                 delay(1_000)

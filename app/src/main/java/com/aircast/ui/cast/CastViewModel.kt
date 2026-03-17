@@ -56,6 +56,8 @@ data class CastUiState(
     val positionMs: Long = 0L,
     val durationMs: Long = 0L,
     val isSessionActive: Boolean = false,
+    val isBuffering: Boolean = false,
+    val dlnaTransportStatus: String? = null,
     val volumeLevel: Float = 0.5f,
     val error: String? = null,
     val autoSubtitleStatus: String? = null
@@ -435,7 +437,11 @@ class CastViewModel @Inject constructor(
 
             override fun onPlaybackStateChanged(playbackState: Int) {
                 val active = playbackState == Player.STATE_READY || playbackState == Player.STATE_BUFFERING
-                _uiState.value = _uiState.value.copy(isSessionActive = active)
+                val buffering = playbackState == Player.STATE_BUFFERING
+                _uiState.value = _uiState.value.copy(
+                    isSessionActive = active,
+                    isBuffering = buffering
+                )
                 chromecastProtocol.setSessionActive(active)
             }
 
@@ -465,7 +471,9 @@ class CastViewModel @Inject constructor(
                         positionMs = snapshot.positionMs,
                         durationMs = snapshot.durationMs,
                         isSessionActive = snapshot.isActive,
-                        isPlaying = snapshot.isPlaying
+                        isPlaying = snapshot.isPlaying,
+                        isBuffering = snapshot.isBuffering,
+                        dlnaTransportStatus = snapshot.dlnaTransportStatus
                     )
                     snapshot.volumeLevel?.let { vol ->
                         _uiState.value = _uiState.value.copy(volumeLevel = vol)

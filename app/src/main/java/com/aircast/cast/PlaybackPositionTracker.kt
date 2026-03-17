@@ -19,7 +19,9 @@ data class PlaybackSnapshot(
     val durationMs: Long = 0L,
     val isPlaying: Boolean = false,
     val isActive: Boolean = false,
-    val volumeLevel: Float? = null
+    val volumeLevel: Float? = null,
+    val isBuffering: Boolean = false,
+    val dlnaTransportStatus: String? = null
 )
 
 /**
@@ -74,12 +76,22 @@ class PlaybackPositionTracker @Inject constructor(
                     DLNACast.getProgress()?.second ?: 0L
                 )
             }
+            val transportStatus = when (state.playbackState) {
+                DLNACast.PlaybackState.PLAYING -> "Playing"
+                DLNACast.PlaybackState.PAUSED -> "Paused"
+                DLNACast.PlaybackState.STOPPED -> "Stopped"
+                DLNACast.PlaybackState.BUFFERING -> "Buffering"
+                DLNACast.PlaybackState.ERROR -> "Error"
+                DLNACast.PlaybackState.IDLE -> "Idle"
+            }
             PlaybackSnapshot(
                 positionMs = posMs.coerceAtLeast(0L),
                 durationMs = durMs.coerceAtLeast(0L),
                 isPlaying = state.isPlaying,
                 isActive = state.isConnected,
-                volumeLevel = dlnaProtocol.getVolume()
+                volumeLevel = dlnaProtocol.getVolume(),
+                isBuffering = state.playbackState == DLNACast.PlaybackState.BUFFERING,
+                dlnaTransportStatus = transportStatus
             )
         } catch (_: Exception) {
             null
