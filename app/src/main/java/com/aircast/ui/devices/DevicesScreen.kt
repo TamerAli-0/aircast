@@ -194,7 +194,7 @@ fun DevicesScreen(
             onClick = { showManualIpSheet = true },
             modifier = Modifier
                 .align(Alignment.BottomEnd)
-                .padding(end = 16.dp, bottom = 80.dp)  // 80dp = bottom nav bar clearance
+                .padding(end = 16.dp, bottom = 16.dp)
         ) {
             Icon(Icons.Default.Add, contentDescription = "Add device manually")
         }
@@ -338,7 +338,19 @@ private fun DeviceCard(
                         style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.5f)
                     )
-                    if (device.protocol == CastProtocol.DLNA &&
+                    // Router/gateway warning
+                    val isLikelyRouter = device.ipAddress.endsWith(".1") ||
+                        device.name.contains("IAD", ignoreCase = true) ||
+                        device.name.contains("Gateway", ignoreCase = true) ||
+                        device.name.contains("Router", ignoreCase = true)
+                    if (isLikelyRouter && device.protocol == CastProtocol.DLNA) {
+                        Text(
+                            text = "This looks like a router — it can't play video",
+                            style = MaterialTheme.typography.labelSmall,
+                            color = MaterialTheme.colorScheme.error.copy(alpha = 0.85f),
+                            modifier = Modifier.padding(top = 4.dp)
+                        )
+                    } else if (device.protocol == CastProtocol.DLNA &&
                         device.name.contains("samsung", ignoreCase = true)) {
                         Text(
                             text = "Samsung 2019+ TVs may not support DLNA. Use Chromecast instead.",

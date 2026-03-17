@@ -96,8 +96,21 @@ class CastViewModel @Inject constructor(
             return
         }
         Log.wtf(TAG, "selectDevice: ${device.name} ${device.ipAddress}:${device.port} ${device.protocol}")
-        // Verify device is actually reachable before showing "connected"
-        _uiState.value = _uiState.value.copy(error = "Connecting to ${device.name}...")
+
+        // Warn if this looks like a router/gateway (not a media renderer)
+        val isLikelyRouter = device.ipAddress.endsWith(".1") ||
+            device.name.contains("IAD", ignoreCase = true) ||
+            device.name.contains("Gateway", ignoreCase = true) ||
+            device.name.contains("Router", ignoreCase = true)
+        val routerWarning = if (isLikelyRouter && device.protocol == CastProtocol.DLNA)
+            "${device.name} looks like a router — it can share files but can't play video"
+        else null
+
+        // Verify device is actually reachable before showing status
+        val connectingMsg = routerWarning
+            ?: if (device.protocol == CastProtocol.DLNA) "Selecting ${device.name}..."
+               else "Connecting to ${device.name}..."
+        _uiState.value = _uiState.value.copy(error = connectingMsg)
         viewModelScope.launch(Dispatchers.IO) {
             val reachable = try {
                 // Use ICMP ping first (works regardless of port/protocol)
@@ -142,9 +155,11 @@ class CastViewModel @Inject constructor(
                             }
                         }
                     } else {
-                        _uiState.value = _uiState.value.copy(error = null)
+                        // DLNA: no persistent session, just "ready" to cast
+                        // Keep router warning visible if applicable
+                        _uiState.value = _uiState.value.copy(error = routerWarning)
                     }
-                    Log.wtf(TAG, "selectDevice: connected to ${device.name}")
+                    Log.wtf(TAG, "selectDevice: ready — ${device.name}")
                 } else {
                     _selectedDevice.value = null
                     _uiState.value = _uiState.value.copy(
@@ -533,6 +548,7 @@ class CastViewModel @Inject constructor(
         sleepTimerManager.cancel()
         chromecastPollingJob?.cancel()
         chromecastPollingJob = null
+        castSessionManager.unregisterMediaCallback()
         if (castSessionManager.isConnected.value) castSessionManager.stop()
         else activeProtocol().stop()
         _uiState.value = CastUiState()

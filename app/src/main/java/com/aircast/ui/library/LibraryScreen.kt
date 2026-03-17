@@ -49,7 +49,10 @@ fun LibraryScreen(
                 onDelete = { castViewModel.deleteHistory(it) }
             )
             1 -> IptvScreen(onCastUrl = onCastUrl)
-            2 -> LocalMediaScreen(onCastUrl = onCastUrl)
+            2 -> LocalMediaScreen(
+                onCastUrl = onCastUrl,
+                onCastUrlWithMime = { url, title, mime -> castViewModel.castUrl(url, title, mimeType = mime) }
+            )
             3 -> SpotifyScreen()
             4 -> SmbScreen(onCastUrl = onCastUrl)
         }

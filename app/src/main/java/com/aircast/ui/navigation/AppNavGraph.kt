@@ -35,6 +35,7 @@ import androidx.compose.material.icons.filled.Settings
 import androidx.compose.material.icons.filled.Stop
 import androidx.compose.material.icons.filled.Tv
 import androidx.compose.material.icons.filled.VideoLibrary
+import androidx.compose.material.icons.filled.VolumeUp
 import androidx.compose.material3.Button
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
@@ -282,7 +283,7 @@ fun AppNavGraph(navController: NavHostController) {
     if (showPlayerSheet && hasActiveSession) {
         ModalBottomSheet(
             onDismissRequest = { showPlayerSheet = false },
-            sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = false),
+            sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true),
             containerColor = navBarSurfaceColor
         ) {
             Column(
@@ -343,7 +344,7 @@ fun AppNavGraph(navController: NavHostController) {
                     modifier = Modifier.fillMaxWidth(),
                     verticalAlignment = Alignment.CenterVertically
                 ) {
-                    Icon(Icons.Default.Settings, "Vol", modifier = Modifier.size(16.dp),
+                    Icon(Icons.Default.VolumeUp, "Vol", modifier = Modifier.size(16.dp),
                         tint = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.5f))
                     androidx.compose.material3.Slider(
                         value = castUiState.volumeLevel,
@@ -394,7 +395,10 @@ fun AppNavGraph(navController: NavHostController) {
                     .padding(start = 16.dp, end = 16.dp, bottom = 32.dp)
                     .navigationBarsPadding()
             ) {
-                Text("Connected Device", style = MaterialTheme.typography.titleMedium,
+                val isDlna = selectedDevice?.protocol == com.aircast.domain.model.CastProtocol.DLNA
+                Text(
+                    if (isDlna) "Selected Device" else "Connected Device",
+                    style = MaterialTheme.typography.titleMedium,
                     modifier = Modifier.padding(bottom = 12.dp))
                 selectedDevice?.let { device ->
                     Row(

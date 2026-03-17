@@ -228,72 +228,56 @@ fun BrowserScreen(
                     )
                 }
 
-                // URL bar — two modes: display (Text) and edit (TextField)
+                // URL bar — single persistent TextField, styled by focus state
                 val focusRequester = remember { androidx.compose.ui.focus.FocusRequester() }
                 val focusManager = androidx.compose.ui.platform.LocalFocusManager.current
+                val keyboardController = androidx.compose.ui.platform.LocalSoftwareKeyboardController.current
 
-                if (!isFocused) {
-                    // DISPLAY MODE — shows current URL, tappable to enter edit mode
-                    Box(
-                        modifier = Modifier
-                            .weight(1f)
-                            .height(48.dp)
-                            .background(
-                                MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.3f),
-                                RoundedCornerShape(8.dp)
-                            )
-                            .clickable {
-                                urlText = ""
-                                isFocused = true
-                            }
-                            .padding(horizontal = 12.dp),
-                        contentAlignment = Alignment.CenterStart
-                    ) {
-                        Text(
-                            text = uiState.currentUrl.ifBlank { "Search or enter URL" },
-                            style = MaterialTheme.typography.bodySmall,
-                            color = if (uiState.currentUrl.isBlank())
-                                MaterialTheme.colorScheme.onSurface.copy(alpha = 0.5f)
-                            else MaterialTheme.colorScheme.onSurface,
-                            maxLines = 1,
-                            overflow = TextOverflow.Ellipsis
-                        )
-                    }
-                } else {
-                    // EDIT MODE — empty field, ready to type/paste
-                    val keyboardController = androidx.compose.ui.platform.LocalSoftwareKeyboardController.current
-                    LaunchedEffect(Unit) {
+                // When entering edit mode, clear text and request focus
+                LaunchedEffect(isFocused) {
+                    if (isFocused) {
+                        urlText = ""
                         focusRequester.requestFocus()
                         keyboardController?.show()
                     }
-                    OutlinedTextField(
-                        value = urlText,
-                        onValueChange = { urlText = it },
-                        modifier = Modifier
-                            .weight(1f)
-                            .focusRequester(focusRequester)
-                            .onFocusChanged { state ->
-                                if (!state.isFocused) {
-                                    isFocused = false
-                                    if (urlText.isBlank()) urlText = uiState.currentUrl
-                                }
-                            },
-                        placeholder = { Text("Search or paste URL", maxLines = 1) },
-                        singleLine = true,
-                        textStyle = MaterialTheme.typography.bodySmall,
-                        keyboardActions = androidx.compose.foundation.text.KeyboardActions(
-                            onDone = {
-                                val url = BrowserViewModel.normalizeUrl(urlText)
-                                webViewRef?.loadUrl(url)
-                                isFocused = false
-                                focusManager.clearFocus()
-                            }
-                        ),
-                        keyboardOptions = androidx.compose.foundation.text.KeyboardOptions(
-                            imeAction = androidx.compose.ui.text.input.ImeAction.Done
-                        )
-                    )
                 }
+
+                OutlinedTextField(
+                    value = if (isFocused) urlText else uiState.currentUrl.ifBlank { "" },
+                    onValueChange = { if (isFocused) urlText = it },
+                    readOnly = !isFocused,
+                    modifier = Modifier
+                        .weight(1f)
+                        .focusRequester(focusRequester)
+                        .onFocusChanged { state ->
+                            if (state.isFocused && !isFocused) {
+                                isFocused = true
+                            } else if (!state.isFocused && isFocused) {
+                                isFocused = false
+                                if (urlText.isBlank()) urlText = uiState.currentUrl
+                            }
+                        },
+                    placeholder = {
+                        Text(
+                            if (isFocused) "Search or paste URL" else "Search or enter URL",
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis
+                        )
+                    },
+                    singleLine = true,
+                    textStyle = MaterialTheme.typography.bodySmall,
+                    keyboardActions = androidx.compose.foundation.text.KeyboardActions(
+                        onDone = {
+                            val url = BrowserViewModel.normalizeUrl(urlText)
+                            webViewRef?.loadUrl(url)
+                            isFocused = false
+                            focusManager.clearFocus()
+                        }
+                    ),
+                    keyboardOptions = androidx.compose.foundation.text.KeyboardOptions(
+                        imeAction = androidx.compose.ui.text.input.ImeAction.Done
+                    )
+                )
 
                 // Refresh/Stop
                 IconButton(
@@ -705,7 +689,10 @@ fun BrowserScreen(
                 selectedDevice?.let { device ->
                     ListItem(
                         headlineContent = { Text(device.name, color = MaterialTheme.colorScheme.primary) },
-                        supportingContent = { Text("Connected · ${device.protocol.name}") },
+                        supportingContent = {
+                            val status = if (device.protocol == com.aircast.domain.model.CastProtocol.DLNA) "Ready" else "Connected"
+                            Text("$status · ${device.protocol.name}")
+                        },
                         leadingContent = {
                             Icon(Icons.Default.CastConnected, null,
                                 tint = MaterialTheme.colorScheme.primary, modifier = Modifier.size(24.dp))

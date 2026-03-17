@@ -57,7 +57,8 @@ private val storagePermissions: Array<String>
 @Composable
 fun LocalMediaScreen(
     viewModel: LocalMediaViewModel = hiltViewModel(),
-    onCastUrl: (url: String, title: String) -> Unit = { _, _ -> }
+    onCastUrl: (url: String, title: String) -> Unit = { _, _ -> },
+    onCastUrlWithMime: ((url: String, title: String, mimeType: String) -> Unit)? = null
 ) {
     val context = LocalContext.current
 
@@ -84,7 +85,11 @@ fun LocalMediaScreen(
     // ── Collect pendingCast from ViewModel ───────────────────────────────────
     LaunchedEffect(Unit) {
         viewModel.pendingCast.collect { request ->
-            onCastUrl(request.url, request.title)
+            if (onCastUrlWithMime != null) {
+                onCastUrlWithMime(request.url, request.title, request.mimeType)
+            } else {
+                onCastUrl(request.url, request.title)
+            }
         }
     }
 
