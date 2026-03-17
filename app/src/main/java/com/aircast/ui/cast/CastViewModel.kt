@@ -145,7 +145,6 @@ class CastViewModel @Inject constructor(
             withContext(Dispatchers.Main) {
                 if (reachable) {
                     _selectedDevice.value = device
-                    // For Chromecast devices, establish Cast session via MediaRouter
                     if (device.protocol == CastProtocol.CHROMECAST) {
                         val routeSelected = castSessionManager.connectToDevice(device.ipAddress, device.name)
                         Log.wtf(TAG, "selectDevice: Chromecast route selected=$routeSelected")
@@ -214,14 +213,12 @@ class CastViewModel @Inject constructor(
         if (castAvailable) {
             connectToService()
         }
-        // Observe Cast session state — update UI when session starts/ends
         viewModelScope.launch {
             castSessionManager.isConnected.collect { connected ->
                 val deviceName = castSessionManager.connectedDeviceName.value
                 if (connected && deviceName != null) {
                     Log.wtf(TAG, "Cast session CONNECTED: $deviceName")
                     _uiState.value = _uiState.value.copy(error = null)
-                    // Update selected device name to friendly name from Cast session
                     _selectedDevice.value?.let { dev ->
                         _selectedDevice.value = dev.copy(name = deviceName)
                     }
@@ -296,21 +293,10 @@ class CastViewModel @Inject constructor(
         })
     }
 
-    /**
-     * Load [url] and start casting to the currently selected device.
-     *
-     * Dispatches to DLNA when the selected device has protocol == DLNA.
-     * Falls through to the Chromecast path (Media3 Player) otherwise.
-     *
-     * Guard: Chromecast path requires player non-null (service bound). If null,
-     * user tapped cast before MediaController finished building — silently no-ops.
-     * The UX flow (device picker → cast button) makes a premature call unlikely.
-     */
     fun castUrl(url: String, title: String, pageTitle: String = title, mimeType: String? = null) {
         val device = _selectedDevice.value
         Log.wtf(TAG, "castUrl: device=${device?.name} protocol=${device?.protocol} url=${url.take(80)}")
 
-        // Record or resume history
         viewModelScope.launch {
             val existing = historyDao.findByVideoUrl(url)
             if (existing != null && existing.progressMs > MIN_RESUME_PROGRESS_MS) {
@@ -360,7 +346,6 @@ class CastViewModel @Inject constructor(
             }
             return
         }
-        // Chromecast path — use CastSessionManager (RemoteMediaClient) if connected
         if (castSessionManager.isConnected.value) {
             Log.wtf(TAG, "castUrl: using Chromecast via RemoteMediaClient, mimeType=$mimeType")
             val success = castSessionManager.castVideo(videoUrl = url, title = title, contentType = mimeType)
@@ -375,7 +360,6 @@ class CastViewModel @Inject constructor(
             return
         }
 
-        // Not connected to Chromecast — fall back to DLNA
         Log.wtf(TAG, "castUrl: no Cast session, falling back to DLNA for ${device?.name}")
         viewModelScope.launch {
             _uiState.value = _uiState.value.copy(error = "Casting via DLNA...")
@@ -395,7 +379,6 @@ class CastViewModel @Inject constructor(
             error = null
         )
 
-        // Auto-subtitle: search and load in background — never blocks casting
         triggerAutoSubtitles(pageTitle, url)
     }
 
@@ -478,7 +461,6 @@ class CastViewModel @Inject constructor(
         viewModelScope.launch {
             while (true) {
                 if (airPlayProtocol.isSessionActive.value) {
-                    // AirPlay — position comes from AirPlayProtocol's internal polling
                     _uiState.value = _uiState.value.copy(
                         positionMs = airPlayProtocol.getPositionMs(),
                         durationMs = airPlayProtocol.getDurationMs(),
@@ -486,7 +468,6 @@ class CastViewModel @Inject constructor(
                         isPlaying = true
                     )
                 } else if (dlnaProtocol.isSessionActive.value) {
-                    // DLNA path — poll on IO to avoid ANR (network call)
                     try {
                         val (state, posMs, durMs) = withContext(Dispatchers.IO) {
                             val s = DLNACast.getState()
@@ -507,7 +488,6 @@ class CastViewModel @Inject constructor(
                         // DLNA state poll can fail — continue
                     }
                 } else if (_uiState.value.isSessionActive) {
-                    // Chromecast path
                     _uiState.value = _uiState.value.copy(
                         positionMs = controller.currentPosition.coerceAtLeast(0L),
                         durationMs = controller.duration.coerceAtLeast(0L)
