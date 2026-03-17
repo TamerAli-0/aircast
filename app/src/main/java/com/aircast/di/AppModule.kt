@@ -9,6 +9,7 @@ import androidx.room.Room
 import com.aircast.data.datastore.PreferencesRepository
 import com.aircast.data.db.AirCastDatabase
 import com.aircast.data.db.BookmarkDao
+import com.aircast.data.db.DownloadDao
 import com.aircast.data.db.EpgProgramDao
 import com.aircast.data.db.HistoryDao
 import com.aircast.data.db.IptvChannelDao
@@ -49,6 +50,10 @@ object AppModule {
     @Provides
     @Singleton
     fun provideEpgProgramDao(db: AirCastDatabase): EpgProgramDao = db.epgProgramDao()
+
+    @Provides
+    @Singleton
+    fun provideDownloadDao(db: AirCastDatabase): DownloadDao = db.downloadDao()
 
     @Provides
     @Singleton
