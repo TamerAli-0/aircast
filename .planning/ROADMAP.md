@@ -255,9 +255,9 @@ Plans:
   5. Video players, navigation, and JS functionality work normally with blocker enabled
 **Plans**: 3 plans
 Plans:
-- [ ] 15-01-PLAN.md — HlsDownloadTask (segment download, AES-128 decrypt, merge)
-- [ ] 15-02-PLAN.md — DashDownloadTask (MPD parse, segment download, merge)
-- [ ] 15-03-PLAN.md — DownloadRepository routing + quality picker UI + segment progress display
+- [ ] 16-01-PLAN.md — AdBlockEngine singleton + domain block list asset + cosmetic filter asset
+- [ ] 16-02-PLAN.md — Wire AdBlockEngine into BrowserWebViewClient (domain block + CSS injection + popup block)
+- [ ] 16-03-PLAN.md — Per-site toggle: DataStore persistence + ViewModel state + shield icon in toolbar
 
 ### Phase 16: Per-Site Settings & Header Caching
 **Goal**: The app intelligently adapts to each site — caching headers for proxy relay, allowing custom user agents, and respecting per-site rate limits
@@ -314,7 +314,7 @@ v1.0 complete (phases 1-8). v2.0 phases execute in order:
 | 12. Enhanced Video Detection | 1/1 | Complete    | 2026-03-17 |
 | 13. Local Playback | 2/2 | Complete    | 2026-03-17 |
 | 14. Download Engine | 3/3 | Complete    | 2026-03-17 |
-| 15. HLS/DASH Downloads | 3/3 | Complete   | 2026-03-17 |
-| 16. Smart Ad Blocker | 0/? | Not started | - |
+| 15. HLS/DASH Downloads | 3/3 | Complete    | 2026-03-17 |
+| 16. Smart Ad Blocker | 1/3 | In Progress|  |
 | 16. Per-Site Settings | 0/? | Not started | - |
 | 16. ConnectSDK Migration | 0/? | Not started | - |

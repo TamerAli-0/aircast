@@ -138,11 +138,11 @@
 
 ### Smart Ad Blocker
 
-- [ ] **ADBLK-01**: Domain-based ad blocking via shouldInterceptRequest filter list
+- [x] **ADBLK-01**: Domain-based ad blocking via shouldInterceptRequest filter list
 - [ ] **ADBLK-02**: Cosmetic CSS filters injected to hide ad DOM elements visually
 - [ ] **ADBLK-03**: Popup/redirect blocker prevents ad-triggered navigation
 - [ ] **ADBLK-04**: User can toggle ad blocker on/off per site
-- [ ] **ADBLK-05**: Ad blocker does not break legitimate site JS, video players, or navigation
+- [x] **ADBLK-05**: Ad blocker does not break legitimate site JS, video players, or navigation
 
 ### Per-Site Settings & Header Caching
 
@@ -230,11 +230,11 @@ Updated during roadmap creation — v2.0 milestone.
 | HLSDL-03 | Phase 15 | Complete |
 | HLSDL-04 | Phase 15 | Complete |
 | HLSDL-05 | Phase 15 | Complete |
-| ADBLK-01 | Phase 16 | Pending |
+| ADBLK-01 | Phase 16 | Complete |
 | ADBLK-02 | Phase 16 | Pending |
 | ADBLK-03 | Phase 16 | Pending |
 | ADBLK-04 | Phase 16 | Pending |
-| ADBLK-05 | Phase 16 | Pending |
+| ADBLK-05 | Phase 16 | Complete |
 | SITE-01 | Phase 17 | Pending |
 | SITE-02 | Phase 17 | Pending |
 | SITE-03 | Phase 17 | Pending |
