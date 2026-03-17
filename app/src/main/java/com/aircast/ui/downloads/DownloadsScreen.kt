@@ -184,7 +184,17 @@ private fun DownloadItemCard(
             ) {
                 // Speed and ETA text
                 Column(modifier = Modifier.weight(1f)) {
-                    if (download.status == DownloadStatus.DOWNLOADING && download.speedBytesPerSec > 0) {
+                    // "segment N/total" in errorMessage signals a stream download in progress
+                    val segmentProgress = download.errorMessage
+                        ?.takeIf { it.matches(Regex("^segment \\d+/\\d+$")) }
+
+                    if (segmentProgress != null && download.status == DownloadStatus.DOWNLOADING) {
+                        Text(
+                            text = "Downloading... $segmentProgress",
+                            style = MaterialTheme.typography.labelSmall,
+                            color = MaterialTheme.colorScheme.primary.copy(alpha = 0.7f)
+                        )
+                    } else if (download.status == DownloadStatus.DOWNLOADING && download.speedBytesPerSec > 0) {
                         Text(
                             text = formatSpeed(download.speedBytesPerSec),
                             style = MaterialTheme.typography.labelSmall,
@@ -198,7 +208,7 @@ private fun DownloadItemCard(
                                 color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.4f)
                             )
                         }
-                    } else if (download.status == DownloadStatus.FAILED && !download.errorMessage.isNullOrBlank()) {
+                    } else if (download.status == DownloadStatus.FAILED && !download.errorMessage.isNullOrBlank() && segmentProgress == null) {
                         Text(
                             text = download.errorMessage,
                             style = MaterialTheme.typography.labelSmall,

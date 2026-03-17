@@ -259,6 +259,10 @@ fun BrowserScreen(
             onDownload = { url, filename, segmentCount, folderUri ->
                 downloadViewModel.enqueue(url, filename, "video/mp4", segmentCount, folderUri)
                 context.startService(Intent(context, DownloadService::class.java))
+            },
+            onDownloadStream = { url, filename, folderUri ->
+                downloadViewModel.enqueueStream(url, filename, null as com.aircast.download.DashRepresentation?, folderUri)
+                context.startService(Intent(context, DownloadService::class.java))
             }
         )
     }

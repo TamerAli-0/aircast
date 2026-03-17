@@ -15,8 +15,10 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Download
 import androidx.compose.material.icons.filled.PhoneAndroid
+import androidx.compose.foundation.selection.selectable
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
+import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.ListItem
@@ -24,6 +26,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.RadioButton
 import androidx.compose.material3.Slider
 import androidx.compose.material3.Text
 import androidx.compose.material3.rememberModalBottomSheetState
@@ -33,10 +36,19 @@ import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.semantics.Role
+import com.aircast.download.DashRepresentation
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+
+/** Returns true if the URL points to an HLS or DASH manifest. */
+private fun isStreamUrl(url: String): Boolean {
+    val clean = url.substringBefore("?").lowercase()
+    return clean.endsWith(".m3u8") || clean.contains("m3u8") ||
+        clean.endsWith(".mpd") || (clean.contains("dash") && clean.contains("manifest"))
+}
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -47,10 +59,12 @@ fun VideoPickerSheet(
     onDismiss: () -> Unit,
     hasDevice: Boolean = true,
     onPlayLocal: ((videoUrl: String, title: String) -> Unit)? = null,
-    onDownload: ((url: String, filename: String, segmentCount: Int, folderUri: String) -> Unit)? = null
+    onDownload: ((url: String, filename: String, segmentCount: Int, folderUri: String) -> Unit)? = null,
+    onDownloadStream: ((url: String, filename: String, folderUri: String) -> Unit)? = null
 ) {
     // Download dialog state lifted to sheet scope so it overlays the bottom sheet
     var showDownloadDialog by remember { mutableStateOf(false) }
+    var showStreamQualityPicker by remember { mutableStateOf(false) }
     var pendingUrl by remember { mutableStateOf("") }
     var pendingTitle by remember { mutableStateOf("") }
 
@@ -128,7 +142,7 @@ fun VideoPickerSheet(
                         }
                     )
                 }
-                if (onDownload != null) {
+                if (onDownload != null || onDownloadStream != null) {
                     ListItem(
                         headlineContent = {
                             Text("Download", color = MaterialTheme.colorScheme.onSurface)
@@ -145,7 +159,11 @@ fun VideoPickerSheet(
                         modifier = Modifier.clickable {
                             pendingUrl = videoUrl
                             pendingTitle = pageTitle.ifBlank { label }
-                            showDownloadDialog = true
+                            if (isStreamUrl(videoUrl) && onDownloadStream != null) {
+                                showStreamQualityPicker = true
+                            } else {
+                                showDownloadDialog = true
+                            }
                         }
                     )
                 }
@@ -167,6 +185,25 @@ fun VideoPickerSheet(
                 onDownload(pendingUrl, filename, segmentCount, folderUri)
             },
             onDismiss = { showDownloadDialog = false }
+        )
+    }
+
+    if (showStreamQualityPicker && onDownloadStream != null) {
+        val suggestedFilename = pendingTitle
+            .ifBlank { Uri.parse(pendingUrl).lastPathSegment ?: "stream" }
+            .let { if (it.contains('.')) it else "$it.mp4" }
+
+        StreamQualityDialog(
+            url = pendingUrl,
+            suggestedFilename = suggestedFilename,
+            representations = emptyList(),  // HLS: no quality list; DASH quality selection is auto (highest bandwidth)
+            isLoading = false,
+            onConfirm = { filename, _, folderUri ->
+                showStreamQualityPicker = false
+                onDismiss()
+                onDownloadStream(pendingUrl, filename, folderUri)
+            },
+            onDismiss = { showStreamQualityPicker = false }
         )
     }
 }
@@ -224,6 +261,119 @@ internal fun DownloadDialog(
             Button(
                 onClick = { onConfirm(filename, segmentCount, folderUri) },
                 enabled = filename.isNotBlank()
+            ) { Text("Download") }
+        },
+        dismissButton = {
+            OutlinedButton(onClick = onDismiss) { Text("Cancel") }
+        }
+    )
+}
+
+/**
+ * Quality picker dialog shown when tapping Download on an HLS or DASH URL.
+ *
+ * - HLS: no quality list shown (variant is already encoded in the master playlist URL);
+ *   user only selects filename + optional folder.
+ * - DASH: quality list shows each representation as "HEIGHTp — BANDWIDTHkbps".
+ *   If [representations] is empty, shows a loading spinner when [isLoading] is true.
+ */
+@Composable
+internal fun StreamQualityDialog(
+    url: String,
+    suggestedFilename: String,
+    representations: List<DashRepresentation>,
+    isLoading: Boolean,
+    onConfirm: (filename: String, representationId: String?, folderUri: String) -> Unit,
+    onDismiss: () -> Unit
+) {
+    val isDash = url.substringBefore("?").lowercase().let { it.endsWith(".mpd") || it.contains(".mpd") }
+
+    var filename by remember { mutableStateOf(suggestedFilename) }
+    var folderUri by remember { mutableStateOf("") }
+    var selectedRepId by remember(representations) {
+        mutableStateOf(representations.firstOrNull()?.id)
+    }
+    val folderPicker = rememberLauncherForActivityResult(
+        ActivityResultContracts.OpenDocumentTree()
+    ) { uri -> if (uri != null) folderUri = uri.toString() }
+
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        title = { Text(if (isDash) "DASH Download" else "Stream Download") },
+        text = {
+            Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                when {
+                    isLoading -> {
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            horizontalArrangement = Arrangement.Center
+                        ) {
+                            CircularProgressIndicator()
+                        }
+                    }
+                    representations.isNotEmpty() -> {
+                        Text("Select quality:", style = MaterialTheme.typography.bodySmall)
+                        representations.forEach { repr ->
+                            val label = when {
+                                repr.height > 0 -> "${repr.height}p — ${repr.bandwidth / 1000}kbps"
+                                repr.width > 0 -> "${repr.width}x${repr.height} — ${repr.bandwidth / 1000}kbps"
+                                else -> "${repr.bandwidth / 1000}kbps"
+                            }
+                            Row(
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .selectable(
+                                        selected = selectedRepId == repr.id,
+                                        onClick = { selectedRepId = repr.id },
+                                        role = Role.RadioButton
+                                    )
+                                    .padding(vertical = 4.dp),
+                                verticalAlignment = Alignment.CenterVertically
+                            ) {
+                                RadioButton(
+                                    selected = selectedRepId == repr.id,
+                                    onClick = { selectedRepId = repr.id }
+                                )
+                                Text(label, style = MaterialTheme.typography.bodySmall,
+                                    modifier = Modifier.padding(start = 8.dp))
+                            }
+                        }
+                    }
+                    else -> {
+                        Text(
+                            "The stream will be downloaded automatically.",
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.7f)
+                        )
+                    }
+                }
+                OutlinedTextField(
+                    value = filename,
+                    onValueChange = { filename = it },
+                    label = { Text("Filename") },
+                    singleLine = true,
+                    modifier = Modifier.fillMaxWidth()
+                )
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Text(
+                        if (folderUri.isEmpty()) "Default folder" else "Custom folder",
+                        style = MaterialTheme.typography.bodySmall,
+                        modifier = Modifier.weight(1f)
+                    )
+                    OutlinedButton(onClick = { folderPicker.launch(null) }) {
+                        Text("Choose folder")
+                    }
+                }
+            }
+        },
+        confirmButton = {
+            Button(
+                onClick = { onConfirm(filename, selectedRepId, folderUri) },
+                enabled = filename.isNotBlank() && !isLoading
             ) { Text("Download") }
         },
         dismissButton = {
