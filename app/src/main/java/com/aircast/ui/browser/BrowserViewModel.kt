@@ -3,6 +3,7 @@ package com.aircast.ui.browser
 import android.net.Uri
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import com.aircast.data.datastore.PreferencesRepository
 import com.aircast.data.db.BookmarkDao
 import com.aircast.data.db.HistoryDao
 import com.aircast.domain.model.Bookmark
@@ -25,13 +26,15 @@ data class BrowserUiState(
     val canGoForward: Boolean = false,
     val detectedVideoUrls: List<String> = emptyList(),
     val showBookmarksSheet: Boolean = false,
-    val slowLoadWarning: Boolean = false
+    val slowLoadWarning: Boolean = false,
+    val adBlockEnabled: Boolean = true
 )
 
 @HiltViewModel
 class BrowserViewModel @Inject constructor(
     private val historyDao: HistoryDao,
-    private val bookmarkDao: BookmarkDao
+    private val bookmarkDao: BookmarkDao,
+    private val preferencesRepository: PreferencesRepository
 ) : ViewModel() {
 
     private val _uiState = MutableStateFlow(BrowserUiState())
@@ -41,6 +44,32 @@ class BrowserViewModel @Inject constructor(
 
     /** O(1) dedup set — mirrors detectedVideoUrls list. Cleared on navigation. */
     private val detectedUrlSet = mutableSetOf<String>()
+
+    private val _disabledDomains = MutableStateFlow<Set<String>>(emptySet())
+
+    init {
+        viewModelScope.launch {
+            preferencesRepository.adBlockDisabledDomains.collect { disabled ->
+                _disabledDomains.value = disabled
+                updateAdBlockState()
+            }
+        }
+    }
+
+    private fun updateAdBlockState() {
+        val host = android.net.Uri.parse(_uiState.value.currentUrl).host?.lowercase()?.removePrefix("www.") ?: ""
+        val enabled = host.isBlank() || !_disabledDomains.value.contains(host)
+        _uiState.value = _uiState.value.copy(adBlockEnabled = enabled)
+    }
+
+    fun toggleAdBlock() {
+        val host = android.net.Uri.parse(_uiState.value.currentUrl).host?.lowercase()?.removePrefix("www.") ?: return
+        if (host.isBlank()) return
+        viewModelScope.launch {
+            preferencesRepository.toggleAdBlock(host)
+            // _disabledDomains collector will pick up the change and call updateAdBlockState()
+        }
+    }
 
     /** Called by BrowserWebViewClient.onPageFinished and doUpdateVisitedHistory */
     fun onPageChanged(url: String, title: String, canGoBack: Boolean, canGoForward: Boolean) {
@@ -53,6 +82,7 @@ class BrowserViewModel @Inject constructor(
             canGoForward = canGoForward,
             detectedVideoUrls = emptyList() // clear detections on every navigation
         )
+        updateAdBlockState() // recheck after URL changes
         // History is only saved when user casts a video (in CastViewModel.castUrl),
         // not on every page navigation — avoids spamming Library with every keystroke.
     }

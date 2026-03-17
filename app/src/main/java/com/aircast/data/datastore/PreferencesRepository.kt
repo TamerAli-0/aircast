@@ -34,6 +34,9 @@ class PreferencesRepository @Inject constructor(
         val SUBTITLE_COLOR_KEY = stringPreferencesKey("subtitle_color")
         val SUBTITLE_BG_COLOR_KEY = stringPreferencesKey("subtitle_bg_color")
         val SUBTITLE_POSITION_Y_KEY = floatPreferencesKey("subtitle_position_y")
+
+        // Ad blocker per-site toggle
+        val ADBLOCK_DISABLED_DOMAINS_KEY = stringPreferencesKey("adblock_disabled_domains")
     }
 
     val themeVariant: Flow<ThemeVariant> = dataStore.data.map { prefs ->
@@ -127,6 +130,25 @@ class PreferencesRepository @Inject constructor(
             val parts = entry.split("=", limit = 2)
             if (parts.size == 2) parts[0] to (parts[1].toLongOrNull() ?: 0L) else null
         }.toMap()
+    }
+
+    // ── Ad blocker per-site toggle ─────────────────────────────────────────────
+
+    /** Flow of domains where ad blocking is disabled. Stored as pipe-separated string. */
+    val adBlockDisabledDomains: Flow<Set<String>> = dataStore.data.map { prefs ->
+        val raw = prefs[ADBLOCK_DISABLED_DOMAINS_KEY] ?: ""
+        if (raw.isBlank()) emptySet()
+        else raw.split("|").filter { it.isNotBlank() }.toSet()
+    }
+
+    /** Toggle ad blocking for [domain]. If currently disabled → re-enable. If enabled → disable. */
+    suspend fun toggleAdBlock(domain: String) {
+        dataStore.edit { prefs ->
+            val raw = prefs[ADBLOCK_DISABLED_DOMAINS_KEY] ?: ""
+            val set = if (raw.isBlank()) mutableSetOf() else raw.split("|").filter { it.isNotBlank() }.toMutableSet()
+            if (set.contains(domain)) set.remove(domain) else set.add(domain)
+            prefs[ADBLOCK_DISABLED_DOMAINS_KEY] = set.joinToString("|")
+        }
     }
 
     // ── Subtitle style ──────────────────────────────────────────────────
