@@ -3,14 +3,14 @@ gsd_state_version: 1.0
 milestone: v1.0
 milestone_name: Phases
 status: planning
-stopped_at: Completed 14-03-PLAN.md
-last_updated: "2026-03-17T03:54:16.182Z"
+stopped_at: Completed 15-01-PLAN.md
+last_updated: "2026-03-17T04:02:56.564Z"
 last_activity: 2026-03-17 — v2.0 roadmap created (phases 9-13)
 progress:
   total_phases: 16
   completed_phases: 13
-  total_plans: 37
-  completed_plans: 36
+  total_plans: 40
+  completed_plans: 37
   percent: 0
 ---
 
@@ -68,6 +68,7 @@ All 8 phases shipped. Foundation, discovery, Chromecast, DLNA, browser, subtitle
 | Phase 14-download-engine P01 | 1 | 2 tasks | 5 files |
 | Phase 14-download-engine P02 | 3 | 2 tasks | 5 files |
 | Phase 14-download-engine P03 | 3 | 2 tasks | 5 files |
+| Phase 15-hls-dash-downloads P01 | 8 | 2 tasks | 1 files |
 
 ## Accumulated Context
 
@@ -153,6 +154,9 @@ Recent decisions affecting current work:
 - [Phase 14-download-engine]: pause() resets DOWNLOADING segments to PENDING so resume recalculates Range start from persisted downloadedBytes
 - [Phase 14-download-engine]: Download dialog state hoisted to VideoPickerSheet scope — AlertDialog must be at root level to overlay ModalBottomSheet
 - [Phase 14-download-engine]: DownloadsScreen self-injects DownloadViewModel via hiltViewModel() — no prop drilling from LibraryScreen
+- [Phase 15-hls-dash-downloads]: NoPadding for AES-128-CBC — RFC 8216 §5.2 mandates encoder pads to block boundary; PKCS7 unpadding would corrupt last block
+- [Phase 15-hls-dash-downloads]: Key cache scoped to execute() call — same AES key URI reused across all segments in typical HLS stream, avoids N HTTP round-trips
+- [Phase 15-hls-dash-downloads]: Resume via .tmp file existence check (not DB segment tracking) — HLS segments are whole atomic files, partial-byte resume not applicable
 
 ### CRITICAL AGP Compatibility Ceiling (01-01)
 **DO NOT upgrade** these until AGP is upgraded to 8.9.1+:
@@ -240,7 +244,7 @@ Recent decisions affecting current work:
 
 ## Session Continuity
 
-Last session: 2026-03-17T03:54:16.179Z
-Stopped at: Completed 14-03-PLAN.md
+Last session: 2026-03-17T04:02:56.561Z
+Stopped at: Completed 15-01-PLAN.md
 Resume file: None
 Next: Run `/gsd:plan-phase 9` to plan Phase 9 (Bug Fixes)
