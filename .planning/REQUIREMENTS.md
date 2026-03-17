@@ -93,10 +93,10 @@
 
 ### Video Detection (Enhanced)
 
-- [ ] **DETECT-01**: MSE disable injection — `window.MediaSource = null` forces sites to fall back to direct MP4/M3U8
-- [ ] **DETECT-02**: HTTP-level Content-Type inspection catches video MIME types from all requests (not just JS bridge)
-- [ ] **DETECT-03**: Combined detection: JS bridge + HTTP intercept + MSE disable work together
-- [ ] **DETECT-04**: Detected video URLs are automatically routed through the proxy before casting
+- [x] **DETECT-01**: MSE disable injection — `window.MediaSource = null` forces sites to fall back to direct MP4/M3U8
+- [x] **DETECT-02**: HTTP-level Content-Type inspection catches video MIME types from all requests (not just JS bridge)
+- [x] **DETECT-03**: Combined detection: JS bridge + HTTP intercept + MSE disable work together
+- [x] **DETECT-04**: Detected video URLs are automatically routed through the proxy before casting
 
 ### Session Resilience
 
@@ -106,9 +106,9 @@
 
 ### Local Playback
 
-- [ ] **PLAY-01**: In-app ExoPlayer plays video on phone when no cast device is available
-- [ ] **PLAY-02**: Video rotation via `setRequestedOrientation()` in local player
-- [ ] **PLAY-03**: Local player supports same formats as casting (MP4, MKV, WebM, HLS)
+- [x] **PLAY-01**: In-app ExoPlayer plays video on phone when no cast device is available
+- [x] **PLAY-02**: Video rotation via `setRequestedOrientation()` in local player
+- [x] **PLAY-03**: Local player supports same formats as casting (MP4, MKV, WebM, HLS)
 - [ ] **PLAY-04**: User can switch between local playback and casting mid-video
 
 ### Bug Fixes & Stability
@@ -209,13 +209,13 @@ Updated during roadmap creation — v2.0 milestone.
 | PROXY-02 | Phase 11 | Complete |
 | PROXY-03 | Phase 11 | Complete |
 | PROXY-04 | Phase 11 | Complete |
-| DETECT-01 | Phase 12 | Pending |
-| DETECT-02 | Phase 12 | Pending |
-| DETECT-03 | Phase 12 | Pending |
-| DETECT-04 | Phase 12 | Pending |
-| PLAY-01 | Phase 13 | Pending |
-| PLAY-02 | Phase 13 | Pending |
-| PLAY-03 | Phase 13 | Pending |
+| DETECT-01 | Phase 12 | Complete |
+| DETECT-02 | Phase 12 | Complete |
+| DETECT-03 | Phase 12 | Complete |
+| DETECT-04 | Phase 12 | Complete |
+| PLAY-01 | Phase 13 | Complete |
+| PLAY-02 | Phase 13 | Complete |
+| PLAY-03 | Phase 13 | Complete |
 | PLAY-04 | Phase 13 | Pending |
 | DL-01 | Phase 14 | Pending |
 | DL-02 | Phase 14 | Pending |

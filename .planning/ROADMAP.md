@@ -207,7 +207,10 @@ Plans:
   2. While in the local player, the user can rotate the phone and the video rotates to landscape without restarting or interrupting playback
   3. MP4, MKV, WebM, and HLS streams all play in the local player without a separate format configuration step
   4. A "Cast to TV" button in the local player screen stops local playback and hands the current video position off to the cast pipeline so playback continues on the TV from where the user left off
-**Plans**: TBD
+**Plans:** 1/2 plans executed
+Plans:
+- [ ] 13-01-PLAN.md — LocalPlayerViewModel + LocalPlayerScreen (ExoPlayer, rotation, format support)
+- [ ] 13-02-PLAN.md — Cast handoff wiring (Play on Phone, Cast to TV, position handoff)
 
 ### Phase 14: Download Engine
 **Goal**: Users can download any detected video or audio file with multi-threaded segmented downloads, pause/resume, and a full download manager UI
@@ -288,8 +291,8 @@ v1.0 complete (phases 1-8). v2.0 phases execute in order:
 | 9. Bug Fixes | 2/2 | COMPLETE | 2016-03-17 |
 | 10. Session Resilience | 1/1 | Complete   | 2016-03-17 |
 | 11. Proxy Server | 2/2 | Complete   | 2026-03-17 |
-| 12. Enhanced Video Detection | 1/1 | Complete   | 2026-03-17 |
-| 13. Local Playback | 0/? | Not started | - |
+| 12. Enhanced Video Detection | 1/1 | Complete    | 2026-03-17 |
+| 13. Local Playback | 1/2 | In Progress|  |
 | 14. Download Engine | 0/? | Not started | - |
 | 15. HLS/DASH Downloads | 0/? | Not started | - |
 | 16. Smart Ad Blocker | 0/? | Not started | - |
