@@ -16,6 +16,7 @@ kotlinxSerialization = "1.7.3"
 media3 = "1.9.2"
 okhttp = "5.0.0"
 upnpcast = "1.1.2"
+connectsdk = "2.0.0"
 coil = "3.1.0"
 leakcanary = "2.14"
 coreKtx = "1.13.1"
@@ -82,6 +83,9 @@ okhttp = { group = "com.squareup.okhttp3", name = "okhttp", version.ref = "okhtt
 
 # UPnPCast — DLNA/SSDP device discovery
 upnpcast = { group = "com.yinnho.upnpcast", name = "upnpcast", version.ref = "upnpcast" }
+
+# ConnectSDK — multi-protocol casting (Chromecast, DLNA, WebOS, Roku, FireTV, AirPlay)
+connectsdk = { group = "com.github.ConnectSDK", name = "Connect-SDK-Android", version.ref = "connectsdk" }
 
 # Coil
 coil-compose = { group = "io.coil-kt.coil3", name = "coil-compose", version.ref = "coil" }

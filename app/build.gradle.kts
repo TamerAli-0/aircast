@@ -156,6 +156,9 @@ dependencies {
     // UPnPCast — DLNA/SSDP device discovery (Phase 2)
     implementation(libs.upnpcast)
 
+    // ConnectSDK — multi-protocol casting (Phase 18)
+    implementation(libs.connectsdk)
+
     // OkHttp (stub for Phase 2)
     implementation(libs.okhttp)
 
