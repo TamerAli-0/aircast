@@ -86,10 +86,10 @@
 
 ### Proxy Server
 
-- [ ] **PROXY-01**: Phone runs local HTTP proxy that relays media URLs to cast devices with original cookies/headers
+- [x] **PROXY-01**: Phone runs local HTTP proxy that relays media URLs to cast devices with original cookies/headers
 - [ ] **PROXY-02**: Proxy handles HLS streams (relays .m3u8 manifest + .ts segments with auth)
-- [ ] **PROXY-03**: Cast devices receive `http://PHONE_IP:PORT/proxy/ID/` URLs instead of raw source URLs
-- [ ] **PROXY-04**: Proxy supports range requests (HTTP 206) for seek on DLNA devices
+- [x] **PROXY-03**: Cast devices receive `http://PHONE_IP:PORT/proxy/ID/` URLs instead of raw source URLs
+- [x] **PROXY-04**: Proxy supports range requests (HTTP 206) for seek on DLNA devices
 
 ### Video Detection (Enhanced)
 
@@ -135,14 +135,6 @@
 - [ ] **HLSDL-03**: DASH MPD manifests parsed to extract segment URLs and media representations
 - [ ] **HLSDL-04**: User can select quality/resolution before downloading HLS/DASH streams
 - [ ] **HLSDL-05**: Segment download progress visible (e.g., "segment 45/120")
-
-### Social Media Extractors
-
-- [ ] **SOCIAL-01**: Instagram video/reel URLs detected and downloadable from post pages
-- [ ] **SOCIAL-02**: Facebook video URLs extracted from public video pages
-- [ ] **SOCIAL-03**: TikTok video URLs extracted (watermark-free when possible)
-- [ ] **SOCIAL-04**: Twitter/X video URLs extracted from tweet pages
-- [ ] **SOCIAL-05**: Vimeo video URLs extracted with quality selection from config endpoint
 
 ### Smart Ad Blocker
 
@@ -213,10 +205,10 @@ Updated during roadmap creation — v2.0 milestone.
 | SESS-01 | Phase 10 | Complete |
 | SESS-02 | Phase 10 | Complete |
 | SESS-03 | Phase 10 | Complete |
-| PROXY-01 | Phase 11 | Pending |
+| PROXY-01 | Phase 11 | Complete |
 | PROXY-02 | Phase 11 | Pending |
-| PROXY-03 | Phase 11 | Pending |
-| PROXY-04 | Phase 11 | Pending |
+| PROXY-03 | Phase 11 | Complete |
+| PROXY-04 | Phase 11 | Complete |
 | DETECT-01 | Phase 12 | Pending |
 | DETECT-02 | Phase 12 | Pending |
 | DETECT-03 | Phase 12 | Pending |
@@ -238,33 +230,28 @@ Updated during roadmap creation — v2.0 milestone.
 | HLSDL-03 | Phase 15 | Pending |
 | HLSDL-04 | Phase 15 | Pending |
 | HLSDL-05 | Phase 15 | Pending |
-| SOCIAL-01 | Phase 16 | Pending |
-| SOCIAL-02 | Phase 16 | Pending |
-| SOCIAL-03 | Phase 16 | Pending |
-| SOCIAL-04 | Phase 16 | Pending |
-| SOCIAL-05 | Phase 16 | Pending |
-| ADBLK-01 | Phase 17 | Pending |
-| ADBLK-02 | Phase 17 | Pending |
-| ADBLK-03 | Phase 17 | Pending |
-| ADBLK-04 | Phase 17 | Pending |
-| ADBLK-05 | Phase 17 | Pending |
-| SITE-01 | Phase 18 | Pending |
-| SITE-02 | Phase 18 | Pending |
-| SITE-03 | Phase 18 | Pending |
-| SITE-04 | Phase 18 | Pending |
-| SITE-05 | Phase 18 | Pending |
-| CSDK-01 | Phase 19 | Pending |
-| CSDK-02 | Phase 19 | Pending |
-| CSDK-03 | Phase 19 | Pending |
-| CSDK-04 | Phase 19 | Pending |
-| CSDK-05 | Phase 19 | Pending |
-| CSDK-06 | Phase 19 | Pending |
+| ADBLK-01 | Phase 16 | Pending |
+| ADBLK-02 | Phase 16 | Pending |
+| ADBLK-03 | Phase 16 | Pending |
+| ADBLK-04 | Phase 16 | Pending |
+| ADBLK-05 | Phase 16 | Pending |
+| SITE-01 | Phase 17 | Pending |
+| SITE-02 | Phase 17 | Pending |
+| SITE-03 | Phase 17 | Pending |
+| SITE-04 | Phase 17 | Pending |
+| SITE-05 | Phase 17 | Pending |
+| CSDK-01 | Phase 18 | Pending |
+| CSDK-02 | Phase 18 | Pending |
+| CSDK-03 | Phase 18 | Pending |
+| CSDK-04 | Phase 18 | Pending |
+| CSDK-05 | Phase 18 | Pending |
+| CSDK-06 | Phase 18 | Pending |
 
 **Coverage:**
-- v2 requirements: 52 total
-- Mapped to phases: 52
+- v2 requirements: 47 total
+- Mapped to phases: 47
 - Unmapped: 0
 
 ---
 *Requirements defined: 2026-03-16*
-*Last updated: 2026-03-17 after v2.0 expansion (phases 9-19, informed by WVC + 1DM RE)*
+*Last updated: 2026-03-17 after dropping Social Media Extractors (phases 9-18)*

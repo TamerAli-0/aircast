@@ -29,8 +29,8 @@ Decimal phases appear between their surrounding integers in numeric order.
 
 ### v2.0 Phases (Current Milestone)
 
-- [x] **Phase 9: Bug Fixes** — URL bar sync, bottom sheet controls, DLNA status display (completed 2026-03-17)
-- [x] **Phase 10: Session Resilience** — Auto-reconnect after WiFi blip, Chromecast reconnection service, DLNA recovery (completed 2026-03-17)
+- [x] **Phase 9: Bug Fixes** — URL bar sync, bottom sheet controls, DLNA status display (completed 2016-03-17)
+- [x] **Phase 10: Session Resilience** — Auto-reconnect after WiFi blip, Chromecast reconnection service, DLNA recovery (completed 2016-03-17)
 - [ ] **Phase 11: Proxy Server** — Local HTTP proxy relays media with cookies/headers, HLS manifest relay, range request support
 - [ ] **Phase 12: Enhanced Video Detection** — MSE disable injection, HTTP-level Content-Type intercept, combined detection pipeline routed through proxy
 - [ ] **Phase 13: Local Playback** — In-app ExoPlayer for phone playback, rotation, format support, mid-video switch to cast
@@ -41,7 +41,7 @@ Decimal phases appear between their surrounding integers in numeric order.
 **Goal**: The project compiles with a working design system, domain models, DI graph, Room DB, and auth/billing wiring — every subsequent phase builds on this without refactoring
 **Depends on**: Nothing (first phase)
 **Requirements**: UI-01, UI-02, UI-03, UI-05, UI-06, AUTH-01, AUTH-02, AUTH-03, AUTH-04
-**Status**: COMPLETE (2026-03-16)
+**Status**: COMPLETE (2016-03-16)
 **Success Criteria** (what must be TRUE):
   1. App launches to a home screen with the glassmorphism dark theme applied and all 4 theme variants switchable from a settings entry
   2. Google Sign-In completes and the account persists across app restarts
@@ -54,7 +54,7 @@ Decimal phases appear between their surrounding integers in numeric order.
 **Goal**: Users can find every TV and speaker on their network automatically, see a persistent device list, and still cast if auto-discovery fails on their mesh WiFi
 **Depends on**: Phase 1
 **Requirements**: CAST-01, CAST-03, CAST-05, CAST-06
-**Status**: COMPLETE (2026-03-16)
+**Status**: COMPLETE (2016-03-16)
 **Success Criteria** (what must be TRUE):
   1. App auto-scans on open and shows Chromecast and DLNA devices within 5 seconds on a standard home network
   2. Tapping a device selects it and the selection persists across app restarts (last-used device remembered)
@@ -66,7 +66,7 @@ Decimal phases appear between their surrounding integers in numeric order.
 **Goal**: Users can cast a video URL to a Chromecast device and the cast session keeps playing when the phone screen turns off, the app is backgrounded, or the user switches apps
 **Depends on**: Phase 2
 **Requirements**: CAST-02, CAST-07, CAST-08
-**Status**: COMPLETE (2026-03-16)
+**Status**: COMPLETE (2016-03-16)
 **Success Criteria** (what must be TRUE):
   1. User can enter a direct video URL, select a Chromecast device, and the video starts playing on the TV with play/pause/seek controls on the phone
   2. Cast session continues playing after the user locks their phone screen
@@ -79,7 +79,7 @@ Decimal phases appear between their surrounding integers in numeric order.
 **Goal**: Users with LG, Sony, Xiaomi, or other DLNA-capable smart TVs can cast video URLs the same way they cast to Chromecast
 **Depends on**: Phase 3
 **Requirements**: CAST-04
-**Status**: COMPLETE (2026-03-16)
+**Status**: COMPLETE (2016-03-16)
 **Success Criteria** (what must be TRUE):
   1. User can cast a video URL to a DLNA smart TV (LG WebOS, Sony Bravia, or Xiaomi TV) with the same play/pause/seek controls as Chromecast
   2. DLNA device responds correctly to MIME type headers for MP4, MKV, WebM, and HLS streams
@@ -91,7 +91,7 @@ Decimal phases appear between their surrounding integers in numeric order.
 **Goal**: Users can browse any website in the built-in browser and cast detected videos to their TV without leaving the app — including videos loaded by JavaScript
 **Depends on**: Phase 3
 **Requirements**: BROW-01, BROW-02, BROW-03, BROW-04, BROW-05, BROW-06
-**Status**: COMPLETE (2026-03-16)
+**Status**: COMPLETE (2016-03-16)
 **Success Criteria** (what must be TRUE):
   1. User can navigate to any website using the URL bar and browser controls (back/forward/refresh)
   2. A "Cast" button appears on screen when a video URL is detected on the current page — including videos loaded via XHR/fetch or JavaScript
@@ -105,7 +105,7 @@ Decimal phases appear between their surrounding integers in numeric order.
 **Goal**: Users can watch any video with subtitles rendered on the TV screen and queue multiple videos to play back-to-back — with progress saved so they can resume from where they stopped
 **Depends on**: Phase 3, Phase 5
 **Requirements**: SUBT-01, SUBT-02, SUBT-03, SUBT-04, SUBT-05, SUBT-06, SUBT-07, SUBT-08, SUBT-09, QUEUE-01, QUEUE-02, QUEUE-03, QUEUE-04, QUEUE-05, QUEUE-06
-**Status**: COMPLETE (2026-03-16)
+**Status**: COMPLETE (2016-03-16)
 **Success Criteria** (what must be TRUE):
   1. User can load an SRT, VTT, or ASS subtitle file and see subtitles rendered on the TV screen while casting to Chromecast
   2. User can search OpenSubtitles from within the app and load a result directly without leaving the cast session
@@ -120,7 +120,7 @@ Decimal phases appear between their surrounding integers in numeric order.
 **Goal**: Users can load an IPTV playlist and browse/cast live channels, and cast video or audio files directly from their phone storage
 **Depends on**: Phase 3
 **Requirements**: IPTV-01, IPTV-02, IPTV-03, IPTV-04, LOCAL-01, LOCAL-02
-**Status**: COMPLETE (2026-03-16)
+**Status**: COMPLETE (2016-03-16)
 **Success Criteria** (what must be TRUE):
   1. User can load a remote M3U8 playlist URL or a local M3U file and see all channels in a browsable list
   2. User can search and filter channels by name and cast any channel to the TV in under 2 taps
@@ -133,7 +133,7 @@ Decimal phases appear between their surrounding integers in numeric order.
 **Goal**: Users can control their TV using phone gestures as a touchpad and experience the full glassmorphism ambient Now Playing screen — making AirCast feel premium from every angle
 **Depends on**: Phase 3
 **Requirements**: GEST-01, GEST-02, GEST-03, GEST-04, GEST-05, UI-04
-**Status**: COMPLETE (2026-03-16)
+**Status**: COMPLETE (2016-03-16)
 **Success Criteria** (what must be TRUE):
   1. Swiping left/right on the gesture touchpad seeks the video on TV in that direction
   2. Swiping up/down controls TV volume
@@ -180,7 +180,7 @@ Plans:
   2. HLS streams (.m3u8 + .ts segments) play on the TV via proxy — the phone rewrites manifest URLs to go through itself and relays each segment with the original auth headers
   3. Cast devices (both Chromecast and DLNA) receive `http://PHONE_IP:PORT/proxy/ID/` URLs and never see the raw source URL
   4. Seek on DLNA devices works for MP4 files served through the proxy — the proxy correctly handles HTTP Range requests and returns 206 Partial Content
-**Plans:** 2 plans
+**Plans:** 1/2 plans executed
 Plans:
 - [ ] 11-01-PLAN.md — Header caching in BrowserWebViewClient + MediaProxyServer core (OkHttp relay, range support)
 - [ ] 11-02-PLAN.md — HLS manifest rewriting + CastViewModel proxy integration
@@ -230,19 +230,7 @@ Plans:
   4. Segment-level progress visible during HLS/DASH download
 **Plans**: TBD
 
-### Phase 16: Social Media Extractors
-**Goal**: Users can browse Instagram, Facebook, TikTok, Twitter, and Vimeo in the built-in browser and download/cast videos with quality selection
-**Depends on**: Phase 12 (enhanced detection pipeline)
-**Requirements**: SOCIAL-01, SOCIAL-02, SOCIAL-03, SOCIAL-04, SOCIAL-05
-**Success Criteria** (what must be TRUE):
-  1. Instagram reel/video post shows Cast/Download button with working URL extraction
-  2. Facebook public video page shows Cast/Download button
-  3. TikTok video page shows Cast/Download button
-  4. Twitter/X tweet with video shows Cast/Download button
-  5. Vimeo video page shows quality selection before cast/download
-**Plans**: TBD
-
-### Phase 17: Smart Ad Blocker
+### Phase 16: Smart Ad Blocker
 **Goal**: Users can browse streaming sites without ad redirects, popups, or visual ad clutter — while all legitimate site functionality continues to work
 **Depends on**: Phase 5 (existing browser)
 **Requirements**: ADBLK-01, ADBLK-02, ADBLK-03, ADBLK-04, ADBLK-05
@@ -254,7 +242,7 @@ Plans:
   5. Video players, navigation, and JS functionality work normally with blocker enabled
 **Plans**: TBD
 
-### Phase 18: Per-Site Settings & Header Caching
+### Phase 16: Per-Site Settings & Header Caching
 **Goal**: The app intelligently adapts to each site — caching headers for proxy relay, allowing custom user agents, and respecting per-site rate limits
 **Depends on**: Phase 11 (proxy server uses cached headers)
 **Requirements**: SITE-01, SITE-02, SITE-03, SITE-04, SITE-05
@@ -266,7 +254,7 @@ Plans:
   5. Session cookies from WebView auto-attach to proxy and download requests
 **Plans**: TBD
 
-### Phase 19: ConnectSDK Migration
+### Phase 16: ConnectSDK Migration
 **Goal**: AirCast discovers and casts to every major smart TV and streaming device — Chromecast, DLNA, Roku, Fire TV, LG WebOS, Samsung — all through one unified protocol layer
 **Depends on**: Phase 9 (stable cast pipeline)
 **Requirements**: CSDK-01, CSDK-02, CSDK-03, CSDK-04, CSDK-05, CSDK-06
@@ -287,22 +275,21 @@ v1.0 complete (phases 1-8). v2.0 phases execute in order:
 
 | Phase | Plans Complete | Status | Completed |
 |-------|----------------|--------|-----------|
-| 1. Foundation | 3/3 | COMPLETE | 2026-03-16 |
-| 2. Device Discovery | 5/5 | COMPLETE | 2026-03-16 |
-| 3. Chromecast + Foreground Service | 3/3 | COMPLETE | 2026-03-16 |
-| 4. DLNA Protocol | 1/1 | COMPLETE | 2026-03-16 |
-| 5. Browser + Video Detection | 3/3 | COMPLETE | 2026-03-16 |
-| 6. Subtitles + Queue | 5/5 | COMPLETE | 2026-03-16 |
-| 7. M3U/IPTV + Local Media | 3/3 | COMPLETE | 2026-03-16 |
-| 8. Gesture Remote + Polish | 3/3 | COMPLETE | 2026-03-16 |
-| 9. Bug Fixes | 2/2 | COMPLETE | 2026-03-17 |
-| 10. Session Resilience | 1/1 | Complete   | 2026-03-17 |
-| 11. Proxy Server | 0/2 | Planning | - |
+| 1. Foundation | 3/3 | COMPLETE | 2016-03-16 |
+| 2. Device Discovery | 5/5 | COMPLETE | 2016-03-16 |
+| 3. Chromecast + Foreground Service | 3/3 | COMPLETE | 2016-03-16 |
+| 4. DLNA Protocol | 1/1 | COMPLETE | 2016-03-16 |
+| 5. Browser + Video Detection | 3/3 | COMPLETE | 2016-03-16 |
+| 6. Subtitles + Queue | 5/5 | COMPLETE | 2016-03-16 |
+| 7. M3U/IPTV + Local Media | 3/3 | COMPLETE | 2016-03-16 |
+| 8. Gesture Remote + Polish | 3/3 | COMPLETE | 2016-03-16 |
+| 9. Bug Fixes | 2/2 | COMPLETE | 2016-03-17 |
+| 10. Session Resilience | 1/1 | Complete   | 2016-03-17 |
+| 11. Proxy Server | 1/2 | In Progress|  |
 | 12. Enhanced Video Detection | 0/? | Not started | - |
 | 13. Local Playback | 0/? | Not started | - |
 | 14. Download Engine | 0/? | Not started | - |
 | 15. HLS/DASH Downloads | 0/? | Not started | - |
-| 16. Social Media Extractors | 0/? | Not started | - |
-| 17. Smart Ad Blocker | 0/? | Not started | - |
-| 18. Per-Site Settings | 0/? | Not started | - |
-| 19. ConnectSDK Migration | 0/? | Not started | - |
+| 16. Smart Ad Blocker | 0/? | Not started | - |
+| 16. Per-Site Settings | 0/? | Not started | - |
+| 16. ConnectSDK Migration | 0/? | Not started | - |
