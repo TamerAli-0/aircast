@@ -36,8 +36,12 @@ open class BrowserWebViewClient(
 
     private val mainHandler = Handler(Looper.getMainLooper())
 
+    /** Updated on every page start. Used by shouldInterceptRequest for first-party checks. */
+    @Volatile var currentPageHost: String? = null
+
     override fun onPageStarted(view: WebView?, url: String?, favicon: android.graphics.Bitmap?) {
         onLoadingStarted()
+        currentPageHost = url?.let { android.net.Uri.parse(it).host?.lowercase() }
     }
 
     override fun onPageFinished(view: WebView?, url: String?) {
