@@ -2,6 +2,7 @@ package com.aircast.ui.cast
 
 import android.content.ComponentName
 import android.content.Context
+import android.util.Log
 import androidx.core.content.ContextCompat
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
@@ -14,8 +15,11 @@ import com.aircast.cast.CastPlaybackService
 import com.aircast.cast.CastRepository
 import com.aircast.cast.CastSessionManager
 import com.aircast.cast.ChromecastProtocol
+import com.aircast.cast.DeviceReachabilityChecker
 import com.aircast.cast.DlnaProtocol
 import com.aircast.cast.ICastProtocol
+import com.aircast.cast.PlaybackPositionTracker
+import com.aircast.data.datastore.PreferencesRepository
 import com.aircast.data.db.HistoryDao
 import com.aircast.domain.model.CastDevice
 import com.aircast.domain.model.CastProtocol
@@ -24,10 +28,7 @@ import com.aircast.queue.QueueManager
 import com.aircast.queue.QueueRepository
 import com.aircast.queue.SleepTimerManager
 import com.aircast.subtitle.AutoSubtitleManager
-import android.util.Log
-import com.aircast.data.datastore.PreferencesRepository
 import com.google.common.util.concurrent.ListenableFuture
-import com.yinnho.upnpcast.DLNACast
 import dagger.hilt.android.lifecycle.HiltViewModel
 import dagger.hilt.android.qualifiers.ApplicationContext
 import kotlinx.coroutines.Dispatchers
@@ -38,18 +39,11 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
-import java.net.InetAddress
-import java.net.InetSocketAddress
-import java.net.Socket
 import javax.inject.Inject
 
 private const val TAG = "CastVM"
-
-private const val REACHABILITY_TIMEOUT_MS = 3000
-private const val CHROMECAST_PORT = 8008
-private const val DEFAULT_DLNA_PORT = 49200
 private const val SESSION_WAIT_ITERATIONS = 15
-private const val POSITION_TICK_INTERVAL_MS = 1_000L
+private const val POLL_INTERVAL_MS = 1_000L
 private const val MIN_RESUME_PROGRESS_MS = 5_000L
 private const val SUBTITLE_DELAY_MS = 3_000L
 
@@ -64,7 +58,7 @@ data class CastUiState(
     val isSessionActive: Boolean = false,
     val volumeLevel: Float = 0.5f,
     val error: String? = null,
-    val autoSubtitleStatus: String? = null // "Loading...", "Loaded: file.srt", null
+    val autoSubtitleStatus: String? = null
 )
 
 @HiltViewModel
@@ -80,10 +74,11 @@ class CastViewModel @Inject constructor(
     private val queueManager: QueueManager,
     private val queueRepository: QueueRepository,
     private val prefsRepository: PreferencesRepository,
-    private val autoSubtitleManager: AutoSubtitleManager
+    private val autoSubtitleManager: AutoSubtitleManager,
+    private val reachabilityChecker: DeviceReachabilityChecker,
+    private val positionTracker: PlaybackPositionTracker
 ) : ViewModel() {
 
-    /** True if Play Services (Cast SDK) is available on this device. */
     val castAvailable: Boolean = castRepository.castAvailable
 
     private val _uiState = MutableStateFlow(CastUiState())
@@ -95,11 +90,25 @@ class CastViewModel @Inject constructor(
     private val _resumeEntry = MutableStateFlow<HistoryEntry?>(null)
     val resumeEntry: StateFlow<HistoryEntry?> = _resumeEntry.asStateFlow()
 
-    /** History flow for LibraryScreen */
     val historyFlow = historyDao.getAll()
-
-    /** Sleep timer remaining ms — null when not running */
     val sleepTimerRemaining: StateFlow<Long?> = sleepTimerManager.remainingMs
+
+    private val _player = MutableStateFlow<Player?>(null)
+    val player: StateFlow<Player?> = _player.asStateFlow()
+
+    private var controllerFuture: ListenableFuture<MediaController>? = null
+    private var chromecastPollingJob: Job? = null
+
+    private val _autoLoadedCues = MutableStateFlow<AutoSubtitleManager.AutoResult?>(null)
+    val autoLoadedCues: StateFlow<AutoSubtitleManager.AutoResult?> = _autoLoadedCues.asStateFlow()
+
+    init {
+        Log.wtf(TAG, "init: castAvailable=$castAvailable player=${_player.value}")
+        if (castAvailable) connectToService()
+        observeCastSession()
+    }
+
+    // ── Device selection ─────────────────────────────────────────────────────
 
     fun selectDevice(device: CastDevice?) {
         if (device == null) {
@@ -110,109 +119,59 @@ class CastViewModel @Inject constructor(
         }
         Log.wtf(TAG, "selectDevice: ${device.name} ${device.ipAddress}:${device.port} ${device.protocol}")
 
-        // Warn if this looks like a router/gateway (not a media renderer)
-        val isLikelyRouter = device.ipAddress.endsWith(".1") ||
-            device.name.contains("IAD", ignoreCase = true) ||
-            device.name.contains("Gateway", ignoreCase = true) ||
-            device.name.contains("Router", ignoreCase = true)
-        val routerWarning = if (isLikelyRouter && device.protocol == CastProtocol.DLNA)
+        val routerWarning = if (reachabilityChecker.isLikelyRouter(device.name, device.ipAddress)
+            && device.protocol == CastProtocol.DLNA)
             "${device.name} looks like a router — it can share files but can't play video"
         else null
 
-        // Verify device is actually reachable before showing status
         val connectingMsg = routerWarning
             ?: if (device.protocol == CastProtocol.DLNA) "Selecting ${device.name}..."
                else "Connecting to ${device.name}..."
         _uiState.value = _uiState.value.copy(error = connectingMsg)
-        viewModelScope.launch(Dispatchers.IO) {
-            val reachable = try {
-                // Use ICMP ping first (works regardless of port/protocol)
-                val addr = InetAddress.getByName(device.ipAddress)
-                val pingOk = addr.isReachable(REACHABILITY_TIMEOUT_MS)
-                if (!pingOk) {
-                    // Fallback: try TCP to port 8008 (Chromecast HTTP) or device port
-                    val socket = Socket()
-                    val port = if (device.protocol == CastProtocol.CHROMECAST) CHROMECAST_PORT
-                        else if (device.port > 0) device.port else DEFAULT_DLNA_PORT
-                    socket.connect(InetSocketAddress(device.ipAddress, port), REACHABILITY_TIMEOUT_MS)
-                    socket.close()
-                    true
-                } else true
-            } catch (e: Exception) {
-                Log.wtf(TAG, "selectDevice: unreachable ${device.ipAddress} — ${e.message}")
-                false
+
+        viewModelScope.launch {
+            val reachable = reachabilityChecker.isReachable(device.ipAddress, device.port, device.protocol)
+            if (!reachable) {
+                Log.wtf(TAG, "selectDevice: unreachable ${device.ipAddress}")
+                _selectedDevice.value = null
+                _uiState.value = _uiState.value.copy(
+                    error = "Can't reach ${device.name} — is it on and on the same WiFi?"
+                )
+                return@launch
             }
-            withContext(Dispatchers.Main) {
-                if (reachable) {
-                    _selectedDevice.value = device
-                    if (device.protocol == CastProtocol.CHROMECAST) {
-                        val routeSelected = castSessionManager.connectToDevice(device.ipAddress, device.name)
-                        Log.wtf(TAG, "selectDevice: Chromecast route selected=$routeSelected")
-                        if (routeSelected) {
-                            _uiState.value = _uiState.value.copy(error = "Connecting to ${device.name}...")
-                            // Wait for session to actually start, then update UI
-                            viewModelScope.launch {
-                                for (i in 1..SESSION_WAIT_ITERATIONS) {
-                                    delay(POSITION_TICK_INTERVAL_MS)
-                                    if (castSessionManager.isConnected.value) {
-                                        val friendlyName = castSessionManager.connectedDeviceName.value ?: device.name
-                                        Log.wtf(TAG, "selectDevice: Cast session confirmed! TV: $friendlyName")
-                                        _selectedDevice.value = device.copy(name = friendlyName)
-                                        _uiState.value = _uiState.value.copy(error = null)
-                                        return@launch
-                                    }
-                                }
-                                // Timeout
-                                _uiState.value = _uiState.value.copy(error = "Connection timed out")
-                            }
-                        }
-                    } else {
-                        // DLNA: no persistent session, just "ready" to cast
-                        // Keep router warning visible if applicable
-                        _uiState.value = _uiState.value.copy(error = routerWarning)
-                    }
-                    Log.wtf(TAG, "selectDevice: ready — ${device.name}")
-                } else {
-                    _selectedDevice.value = null
-                    _uiState.value = _uiState.value.copy(
-                        error = "Can't reach ${device.name} — is it on and on the same WiFi?"
-                    )
+
+            _selectedDevice.value = device
+            if (device.protocol == CastProtocol.CHROMECAST) {
+                establishChromecastSession(device)
+            } else {
+                _uiState.value = _uiState.value.copy(error = routerWarning)
+            }
+            Log.wtf(TAG, "selectDevice: ready — ${device.name}")
+        }
+    }
+
+    private fun establishChromecastSession(device: CastDevice) {
+        val routeSelected = castSessionManager.connectToDevice(device.ipAddress, device.name)
+        Log.wtf(TAG, "selectDevice: Chromecast route selected=$routeSelected")
+        if (!routeSelected) return
+
+        _uiState.value = _uiState.value.copy(error = "Connecting to ${device.name}...")
+        viewModelScope.launch {
+            for (i in 1..SESSION_WAIT_ITERATIONS) {
+                delay(POLL_INTERVAL_MS)
+                if (castSessionManager.isConnected.value) {
+                    val friendlyName = castSessionManager.connectedDeviceName.value ?: device.name
+                    Log.wtf(TAG, "selectDevice: Cast session confirmed! TV: $friendlyName")
+                    _selectedDevice.value = device.copy(name = friendlyName)
+                    _uiState.value = _uiState.value.copy(error = null)
+                    return@launch
                 }
             }
+            _uiState.value = _uiState.value.copy(error = "Connection timed out")
         }
     }
 
-    fun acceptResume() {
-        val entry = _resumeEntry.value ?: return
-        _resumeEntry.value = null
-        _player.value?.seekTo(entry.progressMs)
-    }
-
-    fun dismissResume() {
-        _resumeEntry.value = null
-    }
-
-    fun deleteHistory(entry: HistoryEntry) = viewModelScope.launch {
-        historyDao.delete(entry)
-    }
-
-    fun startSleepTimer(durationMs: Long) {
-        sleepTimerManager.start(durationMs, viewModelScope) { stop() }
-    }
-
-    fun cancelSleepTimer() = sleepTimerManager.cancel()
-
-    // Nullable until MediaController.buildAsync() completes.
-    private val _player = MutableStateFlow<Player?>(null)
-    val player: StateFlow<Player?> = _player.asStateFlow()
-
-    private var controllerFuture: ListenableFuture<MediaController>? = null
-
-    init {
-        Log.wtf(TAG, "init: castAvailable=$castAvailable player=${_player.value}")
-        if (castAvailable) {
-            connectToService()
-        }
+    private fun observeCastSession() {
         viewModelScope.launch {
             castSessionManager.isConnected.collect { connected ->
                 val deviceName = castSessionManager.connectedDeviceName.value
@@ -229,42 +188,244 @@ class CastViewModel @Inject constructor(
         }
     }
 
-    private fun connectToService() {
-        Log.wtf(TAG, "connectToService: building MediaController...")
-        val token = SessionToken(
-            context,
-            ComponentName(context, CastPlaybackService::class.java)
+    // ── Casting ──────────────────────────────────────────────────────────────
+
+    fun castUrl(url: String, title: String, pageTitle: String = title, mimeType: String? = null) {
+        val device = _selectedDevice.value
+        Log.wtf(TAG, "castUrl: device=${device?.name} protocol=${device?.protocol} url=${url.take(80)}")
+
+        recordHistory(url, title)
+
+        when (device?.protocol) {
+            CastProtocol.AIRPLAY -> castViaAirPlay(device, url, title)
+            CastProtocol.DLNA -> castViaDlna(device, url, title)
+            else -> castViaChromecast(device, url, title, pageTitle, mimeType)
+        }
+    }
+
+    private fun castViaAirPlay(device: CastDevice, url: String, title: String) {
+        viewModelScope.launch {
+            airPlayProtocol.play(device, url, title)
+            _uiState.value = _uiState.value.copy(
+                currentUrl = url, currentTitle = title,
+                isSessionActive = airPlayProtocol.isSessionActive.value,
+                isPlaying = airPlayProtocol.isSessionActive.value, error = null
+            )
+        }
+    }
+
+    private fun castViaDlna(device: CastDevice, url: String, title: String) {
+        if (url.startsWith("https://", ignoreCase = true)) {
+            _uiState.value = _uiState.value.copy(
+                error = "Warning: DLNA devices may not support HTTPS. Try an HTTP URL."
+            )
+        }
+        viewModelScope.launch {
+            dlnaProtocol.play(device, url, title)
+            _uiState.value = _uiState.value.copy(
+                currentUrl = url, currentTitle = title,
+                isSessionActive = dlnaProtocol.isSessionActive.value,
+                isPlaying = dlnaProtocol.isSessionActive.value,
+                error = dlnaProtocol.lastError
+            )
+        }
+    }
+
+    private fun castViaChromecast(
+        device: CastDevice?, url: String, title: String, pageTitle: String, mimeType: String?
+    ) {
+        if (castSessionManager.isConnected.value) {
+            Log.wtf(TAG, "castUrl: using Chromecast via RemoteMediaClient, mimeType=$mimeType")
+            val success = castSessionManager.castVideo(videoUrl = url, title = title, contentType = mimeType)
+            _uiState.value = _uiState.value.copy(
+                currentUrl = url, currentTitle = title,
+                isSessionActive = success, isPlaying = success,
+                error = if (success) null else "Cast failed — TV didn't accept the stream"
+            )
+            if (success) startChromecastPolling()
+            triggerAutoSubtitles(pageTitle, url)
+            return
+        }
+
+        // No active Cast session — fall back to DLNA
+        Log.wtf(TAG, "castUrl: no Cast session, falling back to DLNA for ${device?.name}")
+        viewModelScope.launch {
+            _uiState.value = _uiState.value.copy(error = "Casting via DLNA...")
+            dlnaProtocol.play(device ?: return@launch, url, title)
+            _uiState.value = _uiState.value.copy(
+                currentUrl = url, currentTitle = title,
+                isSessionActive = dlnaProtocol.isSessionActive.value,
+                isPlaying = dlnaProtocol.isSessionActive.value,
+                error = dlnaProtocol.lastError
+            )
+        }
+        _uiState.value = _uiState.value.copy(
+            currentUrl = url, currentTitle = title, pageTitle = pageTitle, error = null
         )
-        val future = MediaController.Builder(context, token).buildAsync()
-        controllerFuture = future
-        future.addListener(
-            {
-                try {
-                    val controller = future.get()
-                    Log.wtf(TAG, "connectToService: SUCCESS — MediaController bound, player ready")
-                    _player.value = controller
-                    chromecastProtocol.setPlayer(controller)
-                    observePlayerState(controller)
-                    queueManager.attach(controller)
-                    queueManager.onAdvance = { url, title -> castUrl(url, title) }
-                    startPositionTick(controller)
-                } catch (e: Exception) {
-                    Log.wtf(TAG, "connectToService: FAILED — ${e.javaClass.simpleName}: ${e.message}")
-                    // Service failed to bind (GMS missing, service crash, etc.)
-                    // App continues without Chromecast — DLNA still works.
-                    _uiState.value = _uiState.value.copy(
-                        error = "Chromecast unavailable: ${e.message?.take(80)}"
-                    )
-                }
-            },
-            ContextCompat.getMainExecutor(context)
+        triggerAutoSubtitles(pageTitle, url)
+    }
+
+    // ── History ──────────────────────────────────────────────────────────────
+
+    private fun recordHistory(url: String, title: String) {
+        viewModelScope.launch {
+            val existing = historyDao.findByVideoUrl(url)
+            if (existing != null && existing.progressMs > MIN_RESUME_PROGRESS_MS) {
+                _resumeEntry.value = existing
+            } else {
+                _resumeEntry.value = null
+                historyDao.insert(HistoryEntry(
+                    pageUrl = "", videoUrl = url, title = title,
+                    thumbnailUrl = null, progressMs = 0L
+                ))
+            }
+        }
+    }
+
+    fun acceptResume() {
+        val entry = _resumeEntry.value ?: return
+        _resumeEntry.value = null
+        _player.value?.seekTo(entry.progressMs)
+    }
+
+    fun dismissResume() { _resumeEntry.value = null }
+
+    fun deleteHistory(entry: HistoryEntry) = viewModelScope.launch { historyDao.delete(entry) }
+
+    // ── Playback controls ────────────────────────────────────────────────────
+
+    fun pause() {
+        if (castSessionManager.isConnected.value) castSessionManager.pause()
+        else activeProtocol().pause()
+    }
+
+    fun resume() {
+        if (castSessionManager.isConnected.value) castSessionManager.play()
+        else activeProtocol().resume()
+    }
+
+    fun seekTo(positionMs: Long) {
+        if (castSessionManager.isConnected.value) castSessionManager.seekTo(positionMs)
+        else activeProtocol().seekTo(positionMs)
+    }
+
+    fun seekRelative(offsetMs: Long) {
+        seekTo((_uiState.value.positionMs + offsetMs).coerceAtLeast(0L))
+    }
+
+    fun setVolume(level: Float) {
+        val clamped = level.coerceIn(0f, 1f)
+        _uiState.value = _uiState.value.copy(volumeLevel = clamped)
+        if (dlnaProtocol.isSessionActive.value) dlnaProtocol.setVolume(clamped)
+        else chromecastProtocol.setVolume(clamped)
+    }
+
+    fun stop() {
+        val url = _uiState.value.currentUrl
+        val pos = if (castSessionManager.isConnected.value) castSessionManager.getPositionMs()
+                  else _player.value?.currentPosition ?: 0L
+        if (url.isNotEmpty() && pos > MIN_RESUME_PROGRESS_MS) {
+            viewModelScope.launch { historyDao.updateProgress(url, pos) }
+        }
+        sleepTimerManager.cancel()
+        chromecastPollingJob?.cancel()
+        chromecastPollingJob = null
+        positionTracker.stop()
+        castSessionManager.unregisterMediaCallback()
+        if (castSessionManager.isConnected.value) castSessionManager.stop()
+        else activeProtocol().stop()
+        _uiState.value = CastUiState()
+    }
+
+    private fun activeProtocol(): ICastProtocol = when {
+        airPlayProtocol.isSessionActive.value -> airPlayProtocol
+        dlnaProtocol.isSessionActive.value -> dlnaProtocol
+        else -> chromecastProtocol
+    }
+
+    // ── Queue & timers ───────────────────────────────────────────────────────
+
+    fun addToQueue(url: String, title: String) {
+        queueRepository.add(
+            com.aircast.domain.model.MediaItem(url = url, title = title) // FQN: avoids Media3 clash
         )
     }
 
-    /**
-     * Listen to player state changes so CastUiState stays in sync.
-     * Media3 Player.Listener callbacks fire on the main thread.
-     */
+    fun startSleepTimer(durationMs: Long) {
+        sleepTimerManager.start(durationMs, viewModelScope) { stop() }
+    }
+
+    fun cancelSleepTimer() = sleepTimerManager.cancel()
+
+    // ── Position tracking ────────────────────────────────────────────────────
+
+    private fun startChromecastPolling() {
+        chromecastPollingJob?.cancel()
+        chromecastPollingJob = viewModelScope.launch {
+            launch {
+                castSessionManager.isPlayingFlow.collect { playing ->
+                    if (_uiState.value.currentUrl.isNotEmpty()) {
+                        _uiState.value = _uiState.value.copy(isPlaying = playing, isSessionActive = true)
+                    }
+                }
+            }
+            while (true) {
+                if (castSessionManager.isConnected.value && _uiState.value.currentUrl.isNotEmpty()) {
+                    _uiState.value = _uiState.value.copy(
+                        positionMs = castSessionManager.getPositionMs(),
+                        durationMs = castSessionManager.getDurationMs(),
+                        isSessionActive = true
+                    )
+                } else {
+                    break
+                }
+                delay(POLL_INTERVAL_MS)
+            }
+        }
+    }
+
+    // ── Subtitles ────────────────────────────────────────────────────────────
+
+    private fun triggerAutoSubtitles(pageTitle: String, videoUrl: String) {
+        viewModelScope.launch {
+            _uiState.value = _uiState.value.copy(autoSubtitleStatus = "Finding subtitles...")
+            delay(SUBTITLE_DELAY_MS)
+            val result = autoSubtitleManager.findAndLoad(pageTitle, videoUrl, _uiState.value.durationMs)
+            if (result != null) {
+                _uiState.value = _uiState.value.copy(autoSubtitleStatus = "Subtitles: ${result.fileName}")
+                _autoLoadedCues.value = result
+            } else {
+                _uiState.value = _uiState.value.copy(autoSubtitleStatus = null)
+            }
+        }
+    }
+
+    // ── Media3 service binding ───────────────────────────────────────────────
+
+    private fun connectToService() {
+        Log.wtf(TAG, "connectToService: building MediaController...")
+        val token = SessionToken(context, ComponentName(context, CastPlaybackService::class.java))
+        val future = MediaController.Builder(context, token).buildAsync()
+        controllerFuture = future
+        future.addListener({
+            try {
+                val controller = future.get()
+                Log.wtf(TAG, "connectToService: SUCCESS — MediaController bound")
+                _player.value = controller
+                chromecastProtocol.setPlayer(controller)
+                observePlayerState(controller)
+                queueManager.attach(controller)
+                queueManager.onAdvance = { url, title -> castUrl(url, title) }
+                startPositionTick(controller)
+            } catch (e: Exception) {
+                Log.wtf(TAG, "connectToService: FAILED — ${e.javaClass.simpleName}: ${e.message}")
+                _uiState.value = _uiState.value.copy(
+                    error = "Chromecast unavailable: ${e.message?.take(80)}"
+                )
+            }
+        }, ContextCompat.getMainExecutor(context))
+    }
+
     private fun observePlayerState(controller: MediaController) {
         controller.addListener(object : Player.Listener {
             override fun onIsPlayingChanged(isPlaying: Boolean) {
@@ -293,263 +454,30 @@ class CastViewModel @Inject constructor(
         })
     }
 
-    fun castUrl(url: String, title: String, pageTitle: String = title, mimeType: String? = null) {
-        val device = _selectedDevice.value
-        Log.wtf(TAG, "castUrl: device=${device?.name} protocol=${device?.protocol} url=${url.take(80)}")
-
-        viewModelScope.launch {
-            val existing = historyDao.findByVideoUrl(url)
-            if (existing != null && existing.progressMs > MIN_RESUME_PROGRESS_MS) {
-                _resumeEntry.value = existing
-            } else {
-                _resumeEntry.value = null
-                historyDao.insert(
-                    HistoryEntry(
-                        pageUrl = "",
-                        videoUrl = url,
-                        title = title,
-                        thumbnailUrl = null,
-                        progressMs = 0L
-                    )
-                )
-            }
-        }
-
-        if (device?.protocol == CastProtocol.AIRPLAY) {
-            viewModelScope.launch {
-                airPlayProtocol.play(device, url, title)
-                _uiState.value = _uiState.value.copy(
-                    currentUrl = url,
-                    currentTitle = title,
-                    isSessionActive = airPlayProtocol.isSessionActive.value,
-                    isPlaying = airPlayProtocol.isSessionActive.value,
-                    error = null
-                )
-            }
-            return
-        }
-        if (device?.protocol == CastProtocol.DLNA) {
-            if (url.startsWith("https://", ignoreCase = true)) {
-                _uiState.value = _uiState.value.copy(
-                    error = "Warning: DLNA devices may not support HTTPS. Try an HTTP URL."
-                )
-            }
-            viewModelScope.launch {
-                dlnaProtocol.play(device, url, title)
-                _uiState.value = _uiState.value.copy(
-                    currentUrl = url,
-                    currentTitle = title,
-                    isSessionActive = dlnaProtocol.isSessionActive.value,
-                    isPlaying = dlnaProtocol.isSessionActive.value,
-                    error = dlnaProtocol.lastError
-                )
-            }
-            return
-        }
-        if (castSessionManager.isConnected.value) {
-            Log.wtf(TAG, "castUrl: using Chromecast via RemoteMediaClient, mimeType=$mimeType")
-            val success = castSessionManager.castVideo(videoUrl = url, title = title, contentType = mimeType)
-            _uiState.value = _uiState.value.copy(
-                currentUrl = url,
-                currentTitle = title,
-                isSessionActive = success,
-                isPlaying = success,
-                error = if (success) null else "Cast failed — TV didn't accept the stream"
-            )
-            if (success) startChromecastPolling()
-            return
-        }
-
-        Log.wtf(TAG, "castUrl: no Cast session, falling back to DLNA for ${device?.name}")
-        viewModelScope.launch {
-            _uiState.value = _uiState.value.copy(error = "Casting via DLNA...")
-            dlnaProtocol.play(device ?: return@launch, url, title)
-            _uiState.value = _uiState.value.copy(
-                currentUrl = url,
-                currentTitle = title,
-                isSessionActive = dlnaProtocol.isSessionActive.value,
-                isPlaying = dlnaProtocol.isSessionActive.value,
-                error = dlnaProtocol.lastError
-            )
-        }
-        _uiState.value = _uiState.value.copy(
-            currentUrl = url,
-            currentTitle = title,
-            pageTitle = pageTitle,
-            error = null
-        )
-
-        triggerAutoSubtitles(pageTitle, url)
-    }
-
-    /** Poll Chromecast position/duration — uses callback-driven state + 1s position refresh */
-    private var chromecastPollingJob: Job? = null
-
-    private fun startChromecastPolling() {
-        chromecastPollingJob?.cancel()
-        chromecastPollingJob = viewModelScope.launch {
-            // Collect play state changes in real-time from callback
-            launch {
-                castSessionManager.isPlayingFlow.collect { playing ->
-                    if (_uiState.value.currentUrl.isNotEmpty()) {
-                        _uiState.value = _uiState.value.copy(isPlaying = playing, isSessionActive = true)
-                    }
-                }
-            }
-            // Refresh position every second (approximateStreamPosition updates locally)
-            while (true) {
-                if (castSessionManager.isConnected.value && _uiState.value.currentUrl.isNotEmpty()) {
-                    _uiState.value = _uiState.value.copy(
-                        positionMs = castSessionManager.getPositionMs(),
-                        durationMs = castSessionManager.getDurationMs(),
-                        isSessionActive = true
-                    )
-                } else {
-                    break
-                }
-                delay(POSITION_TICK_INTERVAL_MS)
-            }
-        }
-    }
-
-    private fun triggerAutoSubtitles(pageTitle: String, videoUrl: String) {
-        viewModelScope.launch {
-            _uiState.value = _uiState.value.copy(autoSubtitleStatus = "Finding subtitles...")
-            delay(SUBTITLE_DELAY_MS)
-            val durationMs = _uiState.value.durationMs
-            val result = autoSubtitleManager.findAndLoad(pageTitle, videoUrl, durationMs)
-            if (result != null) {
-                _uiState.value = _uiState.value.copy(
-                    autoSubtitleStatus = "Subtitles: ${result.fileName}"
-                )
-                // The SubtitleViewModel will pick up the cues via a shared state
-                // For now, store them so SubtitlePanel can access
-                _autoLoadedCues.value = result
-            } else {
-                _uiState.value = _uiState.value.copy(autoSubtitleStatus = null)
-            }
-        }
-    }
-
-    /** Auto-loaded subtitle cues — consumed by SubtitleViewModel */
-    private val _autoLoadedCues = MutableStateFlow<AutoSubtitleManager.AutoResult?>(null)
-    val autoLoadedCues: StateFlow<AutoSubtitleManager.AutoResult?> = _autoLoadedCues.asStateFlow()
-
-    /** Seek relative to current position. Negative offsetMs seeks backward. */
-    fun seekRelative(offsetMs: Long) {
-        val newPosition = (_uiState.value.positionMs + offsetMs).coerceAtLeast(0L)
-        seekTo(newPosition)
-    }
-
-    /** Set volume via the active protocol. level is 0.0–1.0. */
-    fun setVolume(level: Float) {
-        val clamped = level.coerceIn(0f, 1f)
-        _uiState.value = _uiState.value.copy(volumeLevel = clamped)
-        if (dlnaProtocol.isSessionActive.value) {
-            dlnaProtocol.setVolume(clamped)
-        } else {
-            chromecastProtocol.setVolume(clamped)
-        }
-    }
-
-    /**
-     * 1-second tick keeping positionMs/durationMs fresh and volumeLevel in sync.
-     * Called from connectToService() after MediaController is built.
-     * Also polls DLNA state when a DLNA session is active.
-     */
     private fun startPositionTick(controller: MediaController) {
-        viewModelScope.launch {
-            while (true) {
-                if (airPlayProtocol.isSessionActive.value) {
+        positionTracker.start(
+            scope = viewModelScope,
+            getControllerPosition = { controller.currentPosition },
+            getControllerDuration = { controller.duration },
+            onSnapshot = { snapshot ->
+                if (snapshot.isActive || _uiState.value.isSessionActive) {
                     _uiState.value = _uiState.value.copy(
-                        positionMs = airPlayProtocol.getPositionMs(),
-                        durationMs = airPlayProtocol.getDurationMs(),
-                        isSessionActive = true,
-                        isPlaying = true
+                        positionMs = snapshot.positionMs,
+                        durationMs = snapshot.durationMs,
+                        isSessionActive = snapshot.isActive,
+                        isPlaying = snapshot.isPlaying
                     )
-                } else if (dlnaProtocol.isSessionActive.value) {
-                    try {
-                        val (state, posMs, durMs) = withContext(Dispatchers.IO) {
-                            val s = DLNACast.getState()
-                            val p = DLNACast.getProgress()
-                            Triple(s, p?.first ?: 0L, p?.second ?: 0L)
-                        }
-                        _uiState.value = _uiState.value.copy(
-                            positionMs = posMs.coerceAtLeast(0L),
-                            durationMs = durMs.coerceAtLeast(0L),
-                            isSessionActive = state.isConnected,
-                            isPlaying = state.isPlaying
-                        )
-                        val dlnaVol = dlnaProtocol.getVolume()
-                        if (dlnaVol != null) {
-                            _uiState.value = _uiState.value.copy(volumeLevel = dlnaVol)
-                        }
-                    } catch (_: Exception) {
-                        // DLNA state poll can fail — continue
-                    }
-                } else if (_uiState.value.isSessionActive) {
-                    _uiState.value = _uiState.value.copy(
-                        positionMs = controller.currentPosition.coerceAtLeast(0L),
-                        durationMs = controller.duration.coerceAtLeast(0L)
-                    )
-                    val vol = chromecastProtocol.getVolume()
-                    if (vol != null) {
+                    snapshot.volumeLevel?.let { vol ->
                         _uiState.value = _uiState.value.copy(volumeLevel = vol)
                     }
                 }
-                delay(POSITION_TICK_INTERVAL_MS)
             }
-        }
-    }
-
-    /** Add a video to the play queue. The next item auto-loads when current video ends. */
-    fun addToQueue(url: String, title: String) {
-        queueRepository.add(
-            com.aircast.domain.model.MediaItem( // FQN to avoid clash with Media3 MediaItem
-                url = url,
-                title = title
-            )
         )
     }
 
-    private fun activeProtocol(): ICastProtocol = when {
-        airPlayProtocol.isSessionActive.value -> airPlayProtocol
-        dlnaProtocol.isSessionActive.value -> dlnaProtocol
-        else -> chromecastProtocol
-    }
-
-    fun pause() {
-        if (castSessionManager.isConnected.value) castSessionManager.pause()
-        else activeProtocol().pause()
-    }
-    fun resume() {
-        if (castSessionManager.isConnected.value) castSessionManager.play()
-        else activeProtocol().resume()
-    }
-    fun seekTo(positionMs: Long) {
-        if (castSessionManager.isConnected.value) castSessionManager.seekTo(positionMs)
-        else activeProtocol().seekTo(positionMs)
-    }
-    fun stop() {
-        val url = _uiState.value.currentUrl
-        val pos = if (castSessionManager.isConnected.value) castSessionManager.getPositionMs()
-                  else _player.value?.currentPosition ?: 0L
-        if (url.isNotEmpty() && pos > 5_000L) {
-            viewModelScope.launch { historyDao.updateProgress(url, pos) }
-        }
-        sleepTimerManager.cancel()
-        chromecastPollingJob?.cancel()
-        chromecastPollingJob = null
-        castSessionManager.unregisterMediaCallback()
-        if (castSessionManager.isConnected.value) castSessionManager.stop()
-        else activeProtocol().stop()
-        _uiState.value = CastUiState()
-    }
-
     override fun onCleared() {
-        // Release the MediaController future to unbind from the service.
-        // Not doing this leaks the service binding.
         controllerFuture?.let { MediaController.releaseFuture(it) }
+        positionTracker.stop()
         _player.value = null
         super.onCleared()
     }
