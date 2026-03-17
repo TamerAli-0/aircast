@@ -6,8 +6,10 @@ import androidx.lifecycle.viewModelScope
 import com.aircast.data.datastore.PreferencesRepository
 import com.aircast.data.db.BookmarkDao
 import com.aircast.data.db.HistoryDao
+import com.aircast.data.repository.SiteSettingsRepository
 import com.aircast.domain.model.Bookmark
 import com.aircast.domain.model.HistoryEntry
+import com.aircast.domain.model.SiteSettingsEntity
 import android.util.Log
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -27,14 +29,19 @@ data class BrowserUiState(
     val detectedVideoUrls: List<String> = emptyList(),
     val showBookmarksSheet: Boolean = false,
     val slowLoadWarning: Boolean = false,
-    val adBlockEnabled: Boolean = true
+    val adBlockEnabled: Boolean = true,
+    val showSiteSettingsSheet: Boolean = false,
+    val siteSettingsDomain: String = "",
+    val siteSettingsUserAgent: String = "",
+    val currentCustomUserAgent: String? = null
 )
 
 @HiltViewModel
 class BrowserViewModel @Inject constructor(
     private val historyDao: HistoryDao,
     private val bookmarkDao: BookmarkDao,
-    private val preferencesRepository: PreferencesRepository
+    private val preferencesRepository: PreferencesRepository,
+    private val siteSettingsRepository: SiteSettingsRepository
 ) : ViewModel() {
 
     private val _uiState = MutableStateFlow(BrowserUiState())
@@ -75,14 +82,19 @@ class BrowserViewModel @Inject constructor(
     fun onPageChanged(url: String, title: String, canGoBack: Boolean, canGoForward: Boolean) {
         detectedUrlSet.clear()
         BrowserWebViewClient.clearHeadCache() // reset HEAD-checked URLs on navigation
-        _uiState.value = _uiState.value.copy(
-            currentUrl = url,
-            currentTitle = title,
-            canGoBack = canGoBack,
-            canGoForward = canGoForward,
-            detectedVideoUrls = emptyList() // clear detections on every navigation
-        )
-        updateAdBlockState() // recheck after URL changes
+        val domain = extractDomain(url)
+        viewModelScope.launch {
+            val ua = domain?.let { siteSettingsRepository.getSettings(it)?.userAgent }
+            _uiState.value = _uiState.value.copy(
+                currentUrl = url,
+                currentTitle = title,
+                canGoBack = canGoBack,
+                canGoForward = canGoForward,
+                detectedVideoUrls = emptyList(), // clear detections on every navigation
+                currentCustomUserAgent = ua
+            )
+            updateAdBlockState()
+        }
         // History is only saved when user casts a video (in CastViewModel.castUrl),
         // not on every page navigation — avoids spamming Library with every keystroke.
     }
@@ -123,6 +135,50 @@ class BrowserViewModel @Inject constructor(
         // Keep essential params (token, key, sig — often required for playback)
         return clean
     }
+
+    fun openSiteSettings(bookmarkUrl: String) {
+        val domain = extractDomain(bookmarkUrl) ?: return
+        viewModelScope.launch {
+            val settings = siteSettingsRepository.getSettings(domain)
+            _uiState.value = _uiState.value.copy(
+                showSiteSettingsSheet = true,
+                siteSettingsDomain = domain,
+                siteSettingsUserAgent = settings?.userAgent ?: ""
+            )
+        }
+    }
+
+    fun saveSiteUserAgent(userAgent: String) {
+        val domain = _uiState.value.siteSettingsDomain.ifBlank { return }
+        viewModelScope.launch {
+            val existing = siteSettingsRepository.getSettings(domain)
+            siteSettingsRepository.upsert(
+                (existing ?: SiteSettingsEntity(domain)).copy(
+                    userAgent = userAgent.trim().ifBlank { null }
+                )
+            )
+            _uiState.value = _uiState.value.copy(showSiteSettingsSheet = false)
+        }
+    }
+
+    fun clearSiteUserAgent() {
+        val domain = _uiState.value.siteSettingsDomain.ifBlank { return }
+        viewModelScope.launch {
+            val existing = siteSettingsRepository.getSettings(domain)
+            if (existing != null) {
+                siteSettingsRepository.upsert(existing.copy(userAgent = null))
+            }
+            _uiState.value = _uiState.value.copy(showSiteSettingsSheet = false)
+        }
+    }
+
+    fun dismissSiteSettings() {
+        _uiState.value = _uiState.value.copy(showSiteSettingsSheet = false)
+    }
+
+    private fun extractDomain(url: String): String? =
+        runCatching { android.net.Uri.parse(url).host?.lowercase()?.removePrefix("www.") }
+            .getOrNull()?.ifBlank { null }
 
     fun bookmarkCurrentPage() {
         val state = _uiState.value
