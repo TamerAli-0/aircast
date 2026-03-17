@@ -167,7 +167,9 @@ Plans:
   1. A Chromecast session that drops due to a brief WiFi interruption reconnects automatically and resumes playback without user interaction
   2. Chromecast reconnection service is enabled so the cast session can be rejoined from the notification even after the app process is killed
   3. DLNA polling continues gracefully through a temporary network loss — the session recovers and polling resumes when connectivity returns, with no crash or permanent disconnect
-**Plans**: TBD
+**Plans:** 1 plan
+Plans:
+- [ ] 10-01-PLAN.md — Chromecast reconnection service + suspended state tracking, DLNA polling retry with exponential backoff
 
 ### Phase 11: Proxy Server
 **Goal**: The phone acts as a transparent media gateway — cast devices receive phone-proxied URLs so cookies, headers, and HLS segment auth travel with every request
@@ -202,11 +204,83 @@ Plans:
   4. A "Cast to TV" button in the local player screen stops local playback and hands the current video position off to the cast pipeline so playback continues on the TV from where the user left off
 **Plans**: TBD
 
+### Phase 14: Download Engine
+**Goal**: Users can download any detected video or audio file with multi-threaded segmented downloads, pause/resume, and a full download manager UI
+**Depends on**: Phase 11 (proxy server provides header relay), Phase 12 (detection feeds download URLs)
+**Requirements**: DL-01, DL-02, DL-03, DL-04, DL-05, DL-06, DL-07, DL-08
+**Success Criteria** (what must be TRUE):
+  1. User can tap "Download" on any detected video and it downloads with visible progress, speed, and ETA
+  2. Downloads split into multiple segments that download in parallel — visibly faster than single-threaded
+  3. Interrupted download resumes from exact byte position after app restart (no re-download)
+  4. Download notification shows progress with pause/cancel controls
+  5. Completed downloads appear in a list with open/share actions
+**Plans**: TBD
+
+### Phase 15: HLS/DASH Downloads
+**Goal**: Users can download HLS and DASH streams as single MP4 files with quality selection and encrypted stream support
+**Depends on**: Phase 14 (download engine infrastructure)
+**Requirements**: HLSDL-01, HLSDL-02, HLSDL-03, HLSDL-04, HLSDL-05
+**Success Criteria** (what must be TRUE):
+  1. HLS .m3u8 stream downloads all .ts segments and produces a single playable MP4 file
+  2. AES-128 encrypted HLS streams decrypt and merge correctly
+  3. DASH MPD manifests parse to show available qualities — user picks before download
+  4. Segment-level progress visible during HLS/DASH download
+**Plans**: TBD
+
+### Phase 16: Social Media Extractors
+**Goal**: Users can browse Instagram, Facebook, TikTok, Twitter, and Vimeo in the built-in browser and download/cast videos with quality selection
+**Depends on**: Phase 12 (enhanced detection pipeline)
+**Requirements**: SOCIAL-01, SOCIAL-02, SOCIAL-03, SOCIAL-04, SOCIAL-05
+**Success Criteria** (what must be TRUE):
+  1. Instagram reel/video post shows Cast/Download button with working URL extraction
+  2. Facebook public video page shows Cast/Download button
+  3. TikTok video page shows Cast/Download button
+  4. Twitter/X tweet with video shows Cast/Download button
+  5. Vimeo video page shows quality selection before cast/download
+**Plans**: TBD
+
+### Phase 17: Smart Ad Blocker
+**Goal**: Users can browse streaming sites without ad redirects, popups, or visual ad clutter — while all legitimate site functionality continues to work
+**Depends on**: Phase 5 (existing browser)
+**Requirements**: ADBLK-01, ADBLK-02, ADBLK-03, ADBLK-04, ADBLK-05
+**Success Criteria** (what must be TRUE):
+  1. Known ad domains blocked — no redirects or popups on common streaming sites
+  2. Cosmetic CSS filters hide ad DOM elements (banners, overlays) visually
+  3. Popup/redirect blocker prevents ad-triggered navigation without breaking real links
+  4. User can toggle ad blocker per site from browser toolbar
+  5. Video players, navigation, and JS functionality work normally with blocker enabled
+**Plans**: TBD
+
+### Phase 18: Per-Site Settings & Header Caching
+**Goal**: The app intelligently adapts to each site — caching headers for proxy relay, allowing custom user agents, and respecting per-site rate limits
+**Depends on**: Phase 11 (proxy server uses cached headers)
+**Requirements**: SITE-01, SITE-02, SITE-03, SITE-04, SITE-05
+**Success Criteria** (what must be TRUE):
+  1. All HTTP request headers from browser are cached per URL and available to proxy/download engine
+  2. Casting through proxy replays original browser cookies/referer/auth headers automatically
+  3. User can set a custom user agent for specific domains in settings
+  4. Per-site download thread count configurable (default + overrides)
+  5. Session cookies from WebView auto-attach to proxy and download requests
+**Plans**: TBD
+
+### Phase 19: ConnectSDK Migration
+**Goal**: AirCast discovers and casts to every major smart TV and streaming device — Chromecast, DLNA, Roku, Fire TV, LG WebOS, Samsung — all through one unified protocol layer
+**Depends on**: Phase 9 (stable cast pipeline)
+**Requirements**: CSDK-01, CSDK-02, CSDK-03, CSDK-04, CSDK-05, CSDK-06
+**Success Criteria** (what must be TRUE):
+  1. DLNA casting works with ConnectSDK (more robust than UPnPCast) with proper DIDL-Lite metadata
+  2. Roku devices discovered and castable via ConnectSDK
+  3. Amazon Fire TV devices discovered and castable via ConnectSDK
+  4. LG WebOS TVs use native WebOS API instead of generic DLNA
+  5. Samsung TVs discoverable via DIAL protocol
+  6. Device picker shows protocol badge per device
+**Plans**: TBD
+
 ## Progress
 
 **Execution Order:**
-v1.0 complete. v2.0 phases execute in order: 9 → 10 → 11 → 12 → 13
-(Phase 13 has no dependency on 10-12 but ships last per priority ranking)
+v1.0 complete (phases 1-8). v2.0 phases execute in order:
+9 (done) → 10 → 11 → 12 → 13 → 14 → 15 → 16 → 17 → 18 → 19
 
 | Phase | Plans Complete | Status | Completed |
 |-------|----------------|--------|-----------|
@@ -218,8 +292,14 @@ v1.0 complete. v2.0 phases execute in order: 9 → 10 → 11 → 12 → 13
 | 6. Subtitles + Queue | 5/5 | COMPLETE | 2026-03-16 |
 | 7. M3U/IPTV + Local Media | 3/3 | COMPLETE | 2026-03-16 |
 | 8. Gesture Remote + Polish | 3/3 | COMPLETE | 2026-03-16 |
-| 9. Bug Fixes | 2/2 | Complete   | 2026-03-17 |
-| 10. Session Resilience | 0/? | Not started | - |
+| 9. Bug Fixes | 2/2 | COMPLETE | 2026-03-17 |
+| 10. Session Resilience | 0/1 | Not started | - |
 | 11. Proxy Server | 0/? | Not started | - |
 | 12. Enhanced Video Detection | 0/? | Not started | - |
 | 13. Local Playback | 0/? | Not started | - |
+| 14. Download Engine | 0/? | Not started | - |
+| 15. HLS/DASH Downloads | 0/? | Not started | - |
+| 16. Social Media Extractors | 0/? | Not started | - |
+| 17. Smart Ad Blocker | 0/? | Not started | - |
+| 18. Per-Site Settings | 0/? | Not started | - |
+| 19. ConnectSDK Migration | 0/? | Not started | - |
