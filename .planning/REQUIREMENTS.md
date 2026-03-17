@@ -87,7 +87,7 @@
 ### Proxy Server
 
 - [x] **PROXY-01**: Phone runs local HTTP proxy that relays media URLs to cast devices with original cookies/headers
-- [ ] **PROXY-02**: Proxy handles HLS streams (relays .m3u8 manifest + .ts segments with auth)
+- [x] **PROXY-02**: Proxy handles HLS streams (relays .m3u8 manifest + .ts segments with auth)
 - [x] **PROXY-03**: Cast devices receive `http://PHONE_IP:PORT/proxy/ID/` URLs instead of raw source URLs
 - [x] **PROXY-04**: Proxy supports range requests (HTTP 206) for seek on DLNA devices
 
@@ -206,7 +206,7 @@ Updated during roadmap creation — v2.0 milestone.
 | SESS-02 | Phase 10 | Complete |
 | SESS-03 | Phase 10 | Complete |
 | PROXY-01 | Phase 11 | Complete |
-| PROXY-02 | Phase 11 | Pending |
+| PROXY-02 | Phase 11 | Complete |
 | PROXY-03 | Phase 11 | Complete |
 | PROXY-04 | Phase 11 | Complete |
 | DETECT-01 | Phase 12 | Pending |
