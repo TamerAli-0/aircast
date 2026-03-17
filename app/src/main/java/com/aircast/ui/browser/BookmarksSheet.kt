@@ -1,6 +1,7 @@
 package com.aircast.ui.browser
 
-import androidx.compose.foundation.clickable
+import androidx.compose.foundation.ExperimentalFoundationApi
+import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
@@ -24,12 +25,13 @@ import androidx.compose.ui.unit.dp
 import coil3.compose.AsyncImage
 import com.aircast.domain.model.Bookmark
 
-@OptIn(ExperimentalMaterial3Api::class)
+@OptIn(ExperimentalMaterial3Api::class, ExperimentalFoundationApi::class)
 @Composable
 fun BookmarksSheet(
     bookmarks: List<Bookmark>,
     onBookmarkClick: (url: String) -> Unit,
     onRemoveBookmark: (url: String) -> Unit,
+    onSiteSettings: (url: String) -> Unit,
     onDismiss: () -> Unit
 ) {
     ModalBottomSheet(
@@ -63,10 +65,13 @@ fun BookmarksSheet(
                                 tint = MaterialTheme.colorScheme.error.copy(alpha = 0.6f))
                         }
                     },
-                    modifier = Modifier.clickable {
-                        onDismiss()
-                        onBookmarkClick(bookmark.url)
-                    }
+                    modifier = Modifier.combinedClickable(
+                        onClick = {
+                            onDismiss()
+                            onBookmarkClick(bookmark.url)
+                        },
+                        onLongClick = { onSiteSettings(bookmark.url) }
+                    )
                 )
             }
             if (bookmarks.isEmpty()) {

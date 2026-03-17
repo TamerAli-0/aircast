@@ -39,9 +39,20 @@ open class BrowserWebViewClient(
     /** Updated on every page start. Used by shouldInterceptRequest for first-party checks. */
     @Volatile var currentPageHost: String? = null
 
+    /** Set by BrowserScreen via LaunchedEffect when uiState.currentCustomUserAgent changes. */
+    @Volatile var customUserAgent: String? = null
+
+    /** Captured from WebView on first page start; used as fallback when customUserAgent is null. */
+    @Volatile private var originalUserAgent: String? = null
+
     override fun onPageStarted(view: WebView?, url: String?, favicon: android.graphics.Bitmap?) {
         onLoadingStarted()
         currentPageHost = url?.let { android.net.Uri.parse(it).host?.lowercase() }
+        // Capture the WebView's default UA once, then apply custom UA if set
+        if (originalUserAgent == null && view != null) {
+            originalUserAgent = view.settings.userAgentString
+        }
+        view?.settings?.userAgentString = customUserAgent ?: (originalUserAgent ?: return)
     }
 
     override fun onPageFinished(view: WebView?, url: String?) {
