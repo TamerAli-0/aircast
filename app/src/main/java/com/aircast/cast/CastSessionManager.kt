@@ -10,6 +10,11 @@ import com.google.android.gms.cast.framework.CastContext
 import com.google.android.gms.cast.framework.CastSession
 import com.google.android.gms.cast.framework.SessionManagerListener
 import com.google.android.gms.cast.framework.media.RemoteMediaClient
+import androidx.mediarouter.media.MediaControlIntent
+import androidx.mediarouter.media.MediaRouteSelector
+import androidx.mediarouter.media.MediaRouter
+import com.google.android.gms.cast.CastMediaControlIntent
+import com.google.android.gms.cast.MediaError
 import dagger.hilt.android.qualifiers.ApplicationContext
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -68,8 +73,8 @@ class CastSessionManager @Inject constructor(
         override fun onSessionSuspended(session: CastSession, reason: Int) {}
     }
 
-    private var mediaRouter: androidx.mediarouter.media.MediaRouter? = null
-    private var routeSelector: androidx.mediarouter.media.MediaRouteSelector? = null
+    private var mediaRouter: MediaRouter? = null
+    private var routeSelector: MediaRouteSelector? = null
 
     fun initialize() {
         if (!castRepository.castAvailable) {
@@ -81,14 +86,14 @@ class CastSessionManager @Inject constructor(
             castContext?.sessionManager?.addSessionManagerListener(sessionListener, CastSession::class.java)
 
             // Set up MediaRouter for route selection
-            mediaRouter = androidx.mediarouter.media.MediaRouter.getInstance(context)
-            routeSelector = androidx.mediarouter.media.MediaRouteSelector.Builder()
+            mediaRouter = MediaRouter.getInstance(context)
+            routeSelector = MediaRouteSelector.Builder()
                 .addControlCategory(
-                    com.google.android.gms.cast.CastMediaControlIntent.categoryForCast(
-                        com.google.android.gms.cast.CastMediaControlIntent.DEFAULT_MEDIA_RECEIVER_APPLICATION_ID
+                    CastMediaControlIntent.categoryForCast(
+                        CastMediaControlIntent.DEFAULT_MEDIA_RECEIVER_APPLICATION_ID
                     )
                 )
-                .addControlCategory(androidx.mediarouter.media.MediaControlIntent.CATEGORY_REMOTE_PLAYBACK)
+                .addControlCategory(MediaControlIntent.CATEGORY_REMOTE_PLAYBACK)
                 .build()
 
             val current = castContext?.sessionManager?.currentCastSession
@@ -258,7 +263,7 @@ class CastSessionManager @Inject constructor(
             _durationMs.value = client.mediaStatus?.mediaInfo?.streamDuration ?: 0L
         }
 
-        override fun onMediaError(error: com.google.android.gms.cast.MediaError) {
+        override fun onMediaError(error: MediaError) {
             Log.wtf(TAG, "Media error: ${error.reason} ${error.detailedErrorCode}")
         }
     }

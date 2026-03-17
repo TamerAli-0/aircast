@@ -33,6 +33,7 @@ import coil3.request.ImageRequest
 import coil3.video.VideoFrameDecoder
 import com.aircast.localmedia.LocalMediaItem
 import com.aircast.localmedia.LocalMediaViewModel
+import com.aircast.util.formatMs
 
 // ── Permission helpers ────────────────────────────────────────────────────────
 
@@ -246,16 +247,6 @@ private fun MediaFileCard(
 
 // ── Formatters ────────────────────────────────────────────────────────────────
 
-private fun formatMs(ms: Long): String {
-    val totalSeconds = ms / 1_000
-    val hours        = totalSeconds / 3600
-    val minutes      = (totalSeconds % 3600) / 60
-    val seconds      = totalSeconds % 60
-    return if (hours > 0)
-        String.format("%d:%02d:%02d", hours, minutes, seconds)
-    else
-        String.format("%d:%02d", minutes, seconds)
-}
 
 private fun formatBytes(bytes: Long): String = when {
     bytes >= 1_073_741_824L -> String.format("%.1f GB", bytes / 1_073_741_824.0)

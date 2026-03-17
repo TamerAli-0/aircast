@@ -20,6 +20,11 @@ import javax.inject.Singleton
 
 enum class ScanState { IDLE, SCANNING, DONE, FAILED }
 
+private const val DLNA_RESCAN_INTERVAL_MS = 30_000L
+private const val STALE_DEVICE_TIMEOUT_MS = 90_000L
+private const val KEEP_ALIVE_INTERVAL_MS = 15_000L
+private const val KEEP_ALIVE_TIMEOUT_MS = 2000
+
 @Singleton
 class DeviceDiscoveryRepository @Inject constructor(
     @ApplicationContext private val context: Context,
@@ -77,7 +82,7 @@ class DeviceDiscoveryRepository @Inject constructor(
                     if (_scanState.value == ScanState.SCANNING) {
                         _scanState.value = ScanState.DONE
                     }
-                    delay(30_000L)  // Re-scan DLNA every 30s (NSD is already push-based)
+                    delay(DLNA_RESCAN_INTERVAL_MS)
                 }
 
                 nsdJob.cancel()
@@ -122,7 +127,7 @@ class DeviceDiscoveryRepository @Inject constructor(
      * Called periodically by the ViewModel.
      */
     fun pruneStaleDevices() {
-        val cutoff = System.currentTimeMillis() - 90_000L
+        val cutoff = System.currentTimeMillis() - STALE_DEVICE_TIMEOUT_MS
         _devices.value = _devices.value.map { device ->
             if (device.lastSeen < cutoff) device.copy(isOnline = false) else device
         }
@@ -169,10 +174,10 @@ class DeviceDiscoveryRepository @Inject constructor(
         stopKeepAlive()
         keepAliveJob = scope.launch(Dispatchers.IO) {
             while (isActive) {
-                delay(15_000L)
+                delay(KEEP_ALIVE_INTERVAL_MS)
                 val device = _devices.value.find { it.id == deviceId } ?: break
                 val reachable = try {
-                    InetAddress.getByName(device.ipAddress).isReachable(2000)
+                    InetAddress.getByName(device.ipAddress).isReachable(KEEP_ALIVE_TIMEOUT_MS)
                 } catch (_: Exception) {
                     false
                 }

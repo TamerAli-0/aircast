@@ -46,9 +46,11 @@ import androidx.compose.material3.NavigationBar
 import androidx.compose.material3.NavigationBarItem
 import androidx.compose.material3.NavigationBarItemDefaults
 import androidx.compose.material3.OutlinedButton
+import androidx.compose.material3.Slider
 import androidx.compose.material3.Text
 import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -57,6 +59,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -101,7 +104,7 @@ fun AppNavGraph(navController: NavHostController) {
     var showConnectionSheet by remember { mutableStateOf(false) }
     var showPlayerSheet by remember { mutableStateOf(false) }
 
-    val navBarInsetDp = with(androidx.compose.ui.platform.LocalDensity.current) {
+    val navBarInsetDp = with(LocalDensity.current) {
         WindowInsets.navigationBars.getBottom(this).toDp()
     }
 
@@ -313,11 +316,11 @@ fun AppNavGraph(navController: NavHostController) {
                     var sliderPos by remember { mutableStateOf(0f) }
                     var isDragging by remember { mutableStateOf(false) }
                     if (!isDragging) {
-                        androidx.compose.runtime.LaunchedEffect(castUiState.positionMs, castUiState.durationMs) {
+                        LaunchedEffect(castUiState.positionMs, castUiState.durationMs) {
                             sliderPos = castUiState.positionMs.toFloat() / castUiState.durationMs.toFloat()
                         }
                     }
-                    androidx.compose.material3.Slider(
+                    Slider(
                         value = sliderPos,
                         onValueChange = { isDragging = true; sliderPos = it },
                         onValueChangeFinished = {
@@ -346,7 +349,7 @@ fun AppNavGraph(navController: NavHostController) {
                 ) {
                     Icon(Icons.Default.VolumeUp, "Vol", modifier = Modifier.size(16.dp),
                         tint = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.5f))
-                    androidx.compose.material3.Slider(
+                    Slider(
                         value = castUiState.volumeLevel,
                         onValueChange = { castViewModel.setVolume(it) },
                         modifier = Modifier.weight(1f)

@@ -70,10 +70,16 @@ import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.foundation.text.KeyboardActions
+import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.platform.LocalClipboardManager
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalFocusManager
+import androidx.compose.ui.platform.LocalSoftwareKeyboardController
+import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.TextRange
 import androidx.compose.ui.text.input.TextFieldValue
@@ -229,9 +235,9 @@ fun BrowserScreen(
                 }
 
                 // URL bar — single persistent TextField, styled by focus state
-                val focusRequester = remember { androidx.compose.ui.focus.FocusRequester() }
-                val focusManager = androidx.compose.ui.platform.LocalFocusManager.current
-                val keyboardController = androidx.compose.ui.platform.LocalSoftwareKeyboardController.current
+                val focusRequester = remember { FocusRequester() }
+                val focusManager = LocalFocusManager.current
+                val keyboardController = LocalSoftwareKeyboardController.current
 
                 // When entering edit mode, clear text and request focus
                 LaunchedEffect(isFocused) {
@@ -266,7 +272,7 @@ fun BrowserScreen(
                     },
                     singleLine = true,
                     textStyle = MaterialTheme.typography.bodySmall,
-                    keyboardActions = androidx.compose.foundation.text.KeyboardActions(
+                    keyboardActions = KeyboardActions(
                         onDone = {
                             val url = BrowserViewModel.normalizeUrl(urlText)
                             webViewRef?.loadUrl(url)
@@ -274,8 +280,8 @@ fun BrowserScreen(
                             focusManager.clearFocus()
                         }
                     ),
-                    keyboardOptions = androidx.compose.foundation.text.KeyboardOptions(
-                        imeAction = androidx.compose.ui.text.input.ImeAction.Done
+                    keyboardOptions = KeyboardOptions(
+                        imeAction = ImeAction.Done
                     )
                 )
 

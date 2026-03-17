@@ -19,6 +19,8 @@ import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
 import javax.inject.Inject
 
+private const val PRUNE_INTERVAL_MS = 60_000L
+
 enum class DeviceTypeFilter { ALL, TVS, SPEAKERS }
 
 @HiltViewModel
@@ -73,7 +75,7 @@ class DevicesViewModel @Inject constructor(
         // Prune stale devices every 60 seconds
         viewModelScope.launch {
             while (isActive) {
-                delay(60_000L)
+                delay(PRUNE_INTERVAL_MS)
                 discoveryRepository.pruneStaleDevices()
             }
         }

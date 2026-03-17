@@ -62,6 +62,7 @@ import coil3.request.ImageRequest
 import com.aircast.domain.model.CastProtocol
 import com.aircast.ui.navigation.RemoteRoute
 import com.aircast.ui.subtitles.SubtitlePanel
+import com.aircast.util.formatMs
 import com.aircast.ui.subtitles.SubtitleViewModel
 import androidx.palette.graphics.Palette
 
@@ -497,12 +498,3 @@ fun CastControlScreen(
     }
 }
 
-/** Format milliseconds as [h:]m:ss */
-private fun formatMs(ms: Long): String {
-    val totalSeconds = ms / 1_000
-    val hours = totalSeconds / 3600
-    val minutes = (totalSeconds % 3600) / 60
-    val seconds = totalSeconds % 60
-    return if (hours > 0) String.format("%d:%02d:%02d", hours, minutes, seconds)
-    else String.format("%d:%02d", minutes, seconds)
-}

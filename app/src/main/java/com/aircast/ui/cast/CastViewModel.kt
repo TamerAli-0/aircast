@@ -6,7 +6,6 @@ import androidx.core.content.ContextCompat
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import androidx.media3.common.MediaItem
-import androidx.media3.common.MediaMetadata
 import androidx.media3.common.Player
 import androidx.media3.session.MediaController
 import androidx.media3.session.SessionToken
@@ -25,23 +24,37 @@ import com.aircast.queue.QueueManager
 import com.aircast.queue.QueueRepository
 import com.aircast.queue.SleepTimerManager
 import com.aircast.subtitle.AutoSubtitleManager
-import com.google.common.util.concurrent.ListenableFuture
 import android.util.Log
+import com.aircast.data.datastore.PreferencesRepository
+import com.google.common.util.concurrent.ListenableFuture
+import com.yinnho.upnpcast.DLNACast
 import dagger.hilt.android.lifecycle.HiltViewModel
 import dagger.hilt.android.qualifiers.ApplicationContext
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
+import java.net.InetAddress
+import java.net.InetSocketAddress
+import java.net.Socket
 import javax.inject.Inject
 
 private const val TAG = "CastVM"
 
+private const val REACHABILITY_TIMEOUT_MS = 3000
+private const val CHROMECAST_PORT = 8008
+private const val DEFAULT_DLNA_PORT = 49200
+private const val SESSION_WAIT_ITERATIONS = 15
+private const val POSITION_TICK_INTERVAL_MS = 1_000L
+private const val MIN_RESUME_PROGRESS_MS = 5_000L
+private const val SUBTITLE_DELAY_MS = 3_000L
+
 data class CastUiState(
     val isPlaying: Boolean = false,
-    val isPaused: Boolean = false,
     val currentTitle: String = "",
     val currentUrl: String = "",
     val pageTitle: String = "",
@@ -66,7 +79,7 @@ class CastViewModel @Inject constructor(
     private val sleepTimerManager: SleepTimerManager,
     private val queueManager: QueueManager,
     private val queueRepository: QueueRepository,
-    private val prefsRepository: com.aircast.data.datastore.PreferencesRepository,
+    private val prefsRepository: PreferencesRepository,
     private val autoSubtitleManager: AutoSubtitleManager
 ) : ViewModel() {
 
@@ -114,14 +127,14 @@ class CastViewModel @Inject constructor(
         viewModelScope.launch(Dispatchers.IO) {
             val reachable = try {
                 // Use ICMP ping first (works regardless of port/protocol)
-                val addr = java.net.InetAddress.getByName(device.ipAddress)
-                val pingOk = addr.isReachable(3000)
+                val addr = InetAddress.getByName(device.ipAddress)
+                val pingOk = addr.isReachable(REACHABILITY_TIMEOUT_MS)
                 if (!pingOk) {
                     // Fallback: try TCP to port 8008 (Chromecast HTTP) or device port
-                    val socket = java.net.Socket()
-                    val port = if (device.protocol == CastProtocol.CHROMECAST) 8008 else
-                        if (device.port > 0) device.port else 49200
-                    socket.connect(java.net.InetSocketAddress(device.ipAddress, port), 3000)
+                    val socket = Socket()
+                    val port = if (device.protocol == CastProtocol.CHROMECAST) CHROMECAST_PORT
+                        else if (device.port > 0) device.port else DEFAULT_DLNA_PORT
+                    socket.connect(InetSocketAddress(device.ipAddress, port), REACHABILITY_TIMEOUT_MS)
                     socket.close()
                     true
                 } else true
@@ -129,7 +142,7 @@ class CastViewModel @Inject constructor(
                 Log.wtf(TAG, "selectDevice: unreachable ${device.ipAddress} — ${e.message}")
                 false
             }
-            kotlinx.coroutines.withContext(Dispatchers.Main) {
+            withContext(Dispatchers.Main) {
                 if (reachable) {
                     _selectedDevice.value = device
                     // For Chromecast devices, establish Cast session via MediaRouter
@@ -140,8 +153,8 @@ class CastViewModel @Inject constructor(
                             _uiState.value = _uiState.value.copy(error = "Connecting to ${device.name}...")
                             // Wait for session to actually start, then update UI
                             viewModelScope.launch {
-                                for (i in 1..15) { // 15 seconds max wait
-                                    delay(1_000)
+                                for (i in 1..SESSION_WAIT_ITERATIONS) {
+                                    delay(POSITION_TICK_INTERVAL_MS)
                                     if (castSessionManager.isConnected.value) {
                                         val friendlyName = castSessionManager.connectedDeviceName.value ?: device.name
                                         Log.wtf(TAG, "selectDevice: Cast session confirmed! TV: $friendlyName")
@@ -300,7 +313,7 @@ class CastViewModel @Inject constructor(
         // Record or resume history
         viewModelScope.launch {
             val existing = historyDao.findByVideoUrl(url)
-            if (existing != null && existing.progressMs > 5_000L) {
+            if (existing != null && existing.progressMs > MIN_RESUME_PROGRESS_MS) {
                 _resumeEntry.value = existing
             } else {
                 _resumeEntry.value = null
@@ -387,7 +400,7 @@ class CastViewModel @Inject constructor(
     }
 
     /** Poll Chromecast position/duration — uses callback-driven state + 1s position refresh */
-    private var chromecastPollingJob: kotlinx.coroutines.Job? = null
+    private var chromecastPollingJob: Job? = null
 
     private fun startChromecastPolling() {
         chromecastPollingJob?.cancel()
@@ -411,7 +424,7 @@ class CastViewModel @Inject constructor(
                 } else {
                     break
                 }
-                delay(1_000)
+                delay(POSITION_TICK_INTERVAL_MS)
             }
         }
     }
@@ -419,8 +432,7 @@ class CastViewModel @Inject constructor(
     private fun triggerAutoSubtitles(pageTitle: String, videoUrl: String) {
         viewModelScope.launch {
             _uiState.value = _uiState.value.copy(autoSubtitleStatus = "Finding subtitles...")
-            // Wait a moment for duration to become available
-            delay(3_000)
+            delay(SUBTITLE_DELAY_MS)
             val durationMs = _uiState.value.durationMs
             val result = autoSubtitleManager.findAndLoad(pageTitle, videoUrl, durationMs)
             if (result != null) {
@@ -437,8 +449,8 @@ class CastViewModel @Inject constructor(
     }
 
     /** Auto-loaded subtitle cues — consumed by SubtitleViewModel */
-    private val _autoLoadedCues = MutableStateFlow<com.aircast.subtitle.AutoSubtitleManager.AutoResult?>(null)
-    val autoLoadedCues: StateFlow<com.aircast.subtitle.AutoSubtitleManager.AutoResult?> = _autoLoadedCues.asStateFlow()
+    private val _autoLoadedCues = MutableStateFlow<AutoSubtitleManager.AutoResult?>(null)
+    val autoLoadedCues: StateFlow<AutoSubtitleManager.AutoResult?> = _autoLoadedCues.asStateFlow()
 
     /** Seek relative to current position. Negative offsetMs seeks backward. */
     fun seekRelative(offsetMs: Long) {
@@ -476,9 +488,9 @@ class CastViewModel @Inject constructor(
                 } else if (dlnaProtocol.isSessionActive.value) {
                     // DLNA path — poll on IO to avoid ANR (network call)
                     try {
-                        val (state, posMs, durMs) = kotlinx.coroutines.withContext(Dispatchers.IO) {
-                            val s = com.yinnho.upnpcast.DLNACast.getState()
-                            val p = com.yinnho.upnpcast.DLNACast.getProgress()
+                        val (state, posMs, durMs) = withContext(Dispatchers.IO) {
+                            val s = DLNACast.getState()
+                            val p = DLNACast.getProgress()
                             Triple(s, p?.first ?: 0L, p?.second ?: 0L)
                         }
                         _uiState.value = _uiState.value.copy(
@@ -505,7 +517,7 @@ class CastViewModel @Inject constructor(
                         _uiState.value = _uiState.value.copy(volumeLevel = vol)
                     }
                 }
-                delay(1_000)
+                delay(POSITION_TICK_INTERVAL_MS)
             }
         }
     }
@@ -513,7 +525,7 @@ class CastViewModel @Inject constructor(
     /** Add a video to the play queue. The next item auto-loads when current video ends. */
     fun addToQueue(url: String, title: String) {
         queueRepository.add(
-            com.aircast.domain.model.MediaItem(
+            com.aircast.domain.model.MediaItem( // FQN to avoid clash with Media3 MediaItem
                 url = url,
                 title = title
             )

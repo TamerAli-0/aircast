@@ -18,6 +18,7 @@ import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.aircast.domain.model.HistoryEntry
 import com.aircast.ui.cast.CastViewModel
+import com.aircast.util.formatMs
 import com.aircast.ui.iptv.IptvScreen
 import com.aircast.ui.localmedia.LocalMediaScreen
 import com.aircast.ui.smb.SmbScreen
@@ -151,11 +152,3 @@ private fun HistoryCard(
     }
 }
 
-private fun formatMs(ms: Long): String {
-    val totalSeconds = ms / 1_000
-    val hours = totalSeconds / 3600
-    val minutes = (totalSeconds % 3600) / 60
-    val seconds = totalSeconds % 60
-    return if (hours > 0) String.format("%d:%02d:%02d", hours, minutes, seconds)
-    else String.format("%d:%02d", minutes, seconds)
-}
