@@ -39,8 +39,13 @@ class BrowserViewModel @Inject constructor(
 
     val bookmarks = bookmarkDao.getAll()
 
+    /** O(1) dedup set — mirrors detectedVideoUrls list. Cleared on navigation. */
+    private val detectedUrlSet = mutableSetOf<String>()
+
     /** Called by BrowserWebViewClient.onPageFinished and doUpdateVisitedHistory */
     fun onPageChanged(url: String, title: String, canGoBack: Boolean, canGoForward: Boolean) {
+        detectedUrlSet.clear()
+        BrowserWebViewClient.clearHeadCache() // reset HEAD-checked URLs on navigation
         _uiState.value = _uiState.value.copy(
             currentUrl = url,
             currentTitle = title,
@@ -71,11 +76,22 @@ class BrowserViewModel @Inject constructor(
     }
 
     fun onVideoDetected(url: String) {
-        val current = _uiState.value.detectedVideoUrls
-        if (url !in current) {
-            Log.wtf(TAG, "Video detected: ${url.take(100)}")
-            _uiState.value = _uiState.value.copy(detectedVideoUrls = current + url)
-        }
+        // Normalize: strip fragment and trailing slash
+        val normalized = normalizeVideoUrl(url)
+        if (normalized.isBlank() || !detectedUrlSet.add(normalized)) return
+        Log.wtf(TAG, "Video detected: ${normalized.take(100)}")
+        _uiState.value = _uiState.value.copy(
+            detectedVideoUrls = _uiState.value.detectedVideoUrls + normalized
+        )
+    }
+
+    private fun normalizeVideoUrl(url: String): String {
+        // Strip fragment
+        var clean = url.substringBefore("#")
+        // Strip trailing slash
+        clean = clean.trimEnd('/')
+        // Keep essential params (token, key, sig — often required for playback)
+        return clean
     }
 
     fun bookmarkCurrentPage() {
