@@ -60,7 +60,9 @@ fun VideoPickerSheet(
     hasDevice: Boolean = true,
     onPlayLocal: ((videoUrl: String, title: String) -> Unit)? = null,
     onDownload: ((url: String, filename: String, segmentCount: Int, folderUri: String) -> Unit)? = null,
-    onDownloadStream: ((url: String, filename: String, folderUri: String) -> Unit)? = null
+    onDownloadStream: ((url: String, filename: String, folderUri: String) -> Unit)? = null,
+    defaultSegmentCount: Int = 8,
+    onDownloadTapped: (url: String) -> Unit = {}
 ) {
     // Download dialog state lifted to sheet scope so it overlays the bottom sheet
     var showDownloadDialog by remember { mutableStateOf(false) }
@@ -159,6 +161,7 @@ fun VideoPickerSheet(
                         modifier = Modifier.clickable {
                             pendingUrl = videoUrl
                             pendingTitle = pageTitle.ifBlank { label }
+                            onDownloadTapped(videoUrl)
                             if (isStreamUrl(videoUrl) && onDownloadStream != null) {
                                 showStreamQualityPicker = true
                             } else {
@@ -179,6 +182,7 @@ fun VideoPickerSheet(
         DownloadDialog(
             url = pendingUrl,
             suggestedFilename = suggestedFilename,
+            defaultSegmentCount = defaultSegmentCount,
             onConfirm = { filename, segmentCount, folderUri ->
                 showDownloadDialog = false
                 onDismiss()
@@ -212,11 +216,12 @@ fun VideoPickerSheet(
 internal fun DownloadDialog(
     url: String,
     suggestedFilename: String,
+    defaultSegmentCount: Int = 8,
     onConfirm: (filename: String, segmentCount: Int, folderUri: String) -> Unit,
     onDismiss: () -> Unit
 ) {
     var filename by remember { mutableStateOf(suggestedFilename) }
-    var segmentCount by remember { mutableIntStateOf(8) }
+    var segmentCount by remember { mutableIntStateOf(defaultSegmentCount) }
     var folderUri by remember { mutableStateOf("") }
     val folderPicker = rememberLauncherForActivityResult(
         ActivityResultContracts.OpenDocumentTree()

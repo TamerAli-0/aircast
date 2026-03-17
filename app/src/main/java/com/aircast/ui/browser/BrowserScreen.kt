@@ -25,6 +25,7 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
@@ -42,6 +43,10 @@ import androidx.compose.material.icons.filled.Edit
 import androidx.compose.material.icons.filled.Refresh
 import androidx.compose.material.icons.filled.Security
 import androidx.compose.material.icons.filled.Share
+import androidx.compose.material3.Button
+import androidx.compose.material3.ModalBottomSheet
+import androidx.compose.material3.OutlinedButton
+import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.material3.Badge
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.FloatingActionButton
@@ -104,6 +109,7 @@ fun BrowserScreen(
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
     val bookmarks by viewModel.bookmarks.collectAsStateWithLifecycle(initialValue = emptyList())
     val selectedDevice by castViewModel.selectedDevice.collectAsStateWithLifecycle()
+    val defaultSegmentCount by downloadViewModel.defaultSegmentCount.collectAsStateWithLifecycle()
     val clipboardManager = LocalClipboardManager.current
     val context = LocalContext.current
 
@@ -121,6 +127,11 @@ fun BrowserScreen(
     }
 
     var webViewRef: WebView? = null
+    var webViewClientRef: BrowserWebViewClient? = null
+
+    LaunchedEffect(uiState.currentCustomUserAgent) {
+        webViewClientRef?.customUserAgent = uiState.currentCustomUserAgent
+    }
 
     val onPageChanged by rememberUpdatedState { url: String, title: String, back: Boolean, fwd: Boolean ->
         viewModel.onPageChanged(url, title, back, fwd)
@@ -209,6 +220,7 @@ fun BrowserScreen(
             CastWebView(
                 userAgent = CHROME_MOBILE_USER_AGENT,
                 onWebViewCreated = { webViewRef = it },
+                onWebViewClientCreated = { webViewClientRef = it },
                 onPageChanged = onPageChanged,
                 onLoadingChanged = onLoadingChanged,
                 onVideoDetected = onVideoDetected,
@@ -254,7 +266,9 @@ fun BrowserScreen(
             onDownloadStream = { url, filename, folderUri ->
                 downloadViewModel.enqueueStream(url, filename, null as com.aircast.download.DashRepresentation?, folderUri)
                 context.startService(Intent(context, DownloadService::class.java))
-            }
+            },
+            defaultSegmentCount = defaultSegmentCount,
+            onDownloadTapped = { url -> downloadViewModel.loadPerSiteDefault(url) }
         )
     }
 
@@ -272,7 +286,21 @@ fun BrowserScreen(
             bookmarks = bookmarks,
             onBookmarkClick = { url -> webViewRef?.loadUrl(url) },
             onRemoveBookmark = { url -> viewModel.removeBookmark(url) },
+            onSiteSettings = { url ->
+                viewModel.hideBookmarks()
+                viewModel.openSiteSettings(url)
+            },
             onDismiss = { viewModel.hideBookmarks() }
+        )
+    }
+
+    if (uiState.showSiteSettingsSheet) {
+        SiteSettingsSheet(
+            domain = uiState.siteSettingsDomain,
+            currentUserAgent = uiState.siteSettingsUserAgent,
+            onSave = { ua -> viewModel.saveSiteUserAgent(ua) },
+            onClear = { viewModel.clearSiteUserAgent() },
+            onDismiss = { viewModel.dismissSiteSettings() }
         )
     }
 }
@@ -443,6 +471,7 @@ private fun SiteInfoCard(
 private fun CastWebView(
     userAgent: String,
     onWebViewCreated: (WebView) -> Unit,
+    onWebViewClientCreated: (BrowserWebViewClient) -> Unit = {},
     onPageChanged: (String, String, Boolean, Boolean) -> Unit,
     onLoadingChanged: (Boolean) -> Unit,
     onVideoDetected: (String) -> Unit,
@@ -474,7 +503,7 @@ private fun CastWebView(
                 val supportsDocumentStart =
                     WebViewFeature.isFeatureSupported(WebViewFeature.DOCUMENT_START_SCRIPT)
 
-                webViewClient = object : BrowserWebViewClient(
+                val client = object : BrowserWebViewClient(
                     onLoadingStarted = { onLoadingChanged(true) },
                     onLoadingFinished = { onLoadingChanged(false) },
                     onPageChanged = { url, title, canBack, canFwd -> onPageChanged(url, title, canBack, canFwd) },
@@ -535,6 +564,8 @@ private fun CastWebView(
                         return false
                     }
                 }
+                webViewClient = client
+                onWebViewClientCreated(client)
 
                 if (supportsDocumentStart) {
                     WebViewCompat.addDocumentStartJavaScript(this, jsScript, setOf("*"))
@@ -594,6 +625,63 @@ private fun CastWebView(
         update = { webView -> onWebViewCreated(webView) },
         modifier = modifier
     )
+}
+
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+private fun SiteSettingsSheet(
+    domain: String,
+    currentUserAgent: String,
+    onSave: (String) -> Unit,
+    onClear: () -> Unit,
+    onDismiss: () -> Unit
+) {
+    var uaText by remember(currentUserAgent) { mutableStateOf(currentUserAgent) }
+
+    ModalBottomSheet(
+        onDismissRequest = onDismiss,
+        sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
+    ) {
+        Column(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(horizontal = 16.dp, vertical = 8.dp)
+                .navigationBarsPadding()
+        ) {
+            Text(
+                text = "Site Settings — $domain",
+                style = MaterialTheme.typography.titleMedium,
+                modifier = Modifier.padding(bottom = 12.dp)
+            )
+            OutlinedTextField(
+                value = uaText,
+                onValueChange = { uaText = it },
+                label = { Text("Custom User Agent") },
+                placeholder = { Text("Leave empty to use WebView default") },
+                modifier = Modifier.fillMaxWidth(),
+                minLines = 2
+            )
+            Spacer(Modifier.height(12.dp))
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.spacedBy(8.dp)
+            ) {
+                OutlinedButton(
+                    onClick = onClear,
+                    modifier = Modifier.weight(1f)
+                ) {
+                    Text("Reset to Default")
+                }
+                Button(
+                    onClick = { onSave(uaText) },
+                    modifier = Modifier.weight(1f)
+                ) {
+                    Text("Save")
+                }
+            }
+            Spacer(Modifier.height(8.dp))
+        }
+    }
 }
 
 @Composable
