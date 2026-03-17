@@ -8,5 +8,6 @@ data class CastDevice(
     val protocol: CastProtocol,
     val isOnline: Boolean = true,
     val lastSeen: Long = System.currentTimeMillis(),
-    val isConnected: Boolean = false
+    val isConnected: Boolean = false,
+    val protocolLabel: String = ""   // Human-readable badge text, e.g. "WebOS", "Roku"
 )

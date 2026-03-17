@@ -90,6 +90,11 @@ class MultiCastManager @Inject constructor(
         CastProtocol.CHROMECAST -> chromecastProtocol
         CastProtocol.DLNA -> dlnaProtocol
         CastProtocol.AIRPLAY -> airPlayProtocol
+        // Phase 18 ConnectSDK protocols — full implementations added in Plans 18-02..18-06
+        CastProtocol.ROKU,
+        CastProtocol.FIRE_TV,
+        CastProtocol.WEBOS,
+        CastProtocol.SAMSUNG -> dlnaProtocol
     }
 
     private fun updateTarget(deviceId: String, transform: (CastTarget) -> CastTarget) {
