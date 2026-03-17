@@ -3,14 +3,14 @@ gsd_state_version: 1.0
 milestone: v1.0
 milestone_name: Phases
 status: planning
-stopped_at: Completed 17-02-PLAN.md
-last_updated: "2026-03-17T04:51:40.785Z"
+stopped_at: Completed 18-01-PLAN.md
+last_updated: "2026-03-17T05:10:38.431Z"
 last_activity: 2026-03-17 — v2.0 roadmap created (phases 9-13)
 progress:
   total_phases: 18
   completed_phases: 16
-  total_plans: 46
-  completed_plans: 45
+  total_plans: 50
+  completed_plans: 46
   percent: 0
 ---
 
@@ -77,6 +77,7 @@ All 8 phases shipped. Foundation, discovery, Chromecast, DLNA, browser, subtitle
 | Phase 17-per-site-settings P01 | 2 | 2 tasks | 5 files |
 | Phase 17-per-site-settings P03 | 3 | 2 tasks | 4 files |
 | Phase 17-per-site-settings P02 | 255 | 2 tasks | 4 files |
+| Phase 18-connectsdk-migration P01 | 9m 6s | 3 tasks | 6 files |
 
 ## Accumulated Context
 
@@ -182,6 +183,8 @@ Recent decisions affecting current work:
 - [Phase 17-per-site-settings]: originalUserAgent captured lazily on first onPageStarted — avoids passing Context to BrowserWebViewClient constructor
 - [Phase 17-per-site-settings]: webViewClientRef captured via onWebViewClientCreated callback — exposes anonymous BrowserWebViewClient subclass without changing CastWebView factory signature
 - [Phase 17-per-site-settings]: LaunchedEffect(currentCustomUserAgent) syncs UA to webViewClientRef with @Volatile var for cross-thread visibility
+- [Phase 18-connectsdk-migration]: ConnectSDK v2.0.0 (official repo) used — niceprogramming fork doesn't exist on JitPack; v1.4.4 incompatible (uses com.android.support); v2.0.0 uses AndroidX
+- [Phase 18-connectsdk-migration]: MultiCastManager.protocolFor() new enum branches fall back to dlnaProtocol — full implementations in Plans 18-02..18-06
 
 ### CRITICAL AGP Compatibility Ceiling (01-01)
 **DO NOT upgrade** these until AGP is upgraded to 8.9.1+:
@@ -269,7 +272,7 @@ Recent decisions affecting current work:
 
 ## Session Continuity
 
-Last session: 2026-03-17T04:51:40.781Z
-Stopped at: Completed 17-02-PLAN.md
+Last session: 2026-03-17T05:10:38.428Z
+Stopped at: Completed 18-01-PLAN.md
 Resume file: None
 Next: Run `/gsd:plan-phase 9` to plan Phase 9 (Bug Fixes)

@@ -154,12 +154,12 @@
 
 ### ConnectSDK Migration
 
-- [ ] **CSDK-01**: ConnectSDK replaces UPnPCast for DLNA — more robust DIDL-Lite metadata
+- [x] **CSDK-01**: ConnectSDK replaces UPnPCast for DLNA — more robust DIDL-Lite metadata
 - [ ] **CSDK-02**: Roku device discovery and casting via ConnectSDK
 - [ ] **CSDK-03**: Amazon Fire TV discovery and casting via ConnectSDK
 - [ ] **CSDK-04**: LG WebOS native API support via ConnectSDK (replaces generic DLNA for LG TVs)
 - [ ] **CSDK-05**: Samsung Smart TV support via DIAL protocol
-- [ ] **CSDK-06**: Device picker shows protocol badge per device (Chromecast/DLNA/Roku/Fire TV/WebOS)
+- [x] **CSDK-06**: Device picker shows protocol badge per device (Chromecast/DLNA/Roku/Fire TV/WebOS)
 
 ## Future Requirements
 
@@ -240,12 +240,12 @@ Updated during roadmap creation — v2.0 milestone.
 | SITE-03 | Phase 17 | Complete |
 | SITE-04 | Phase 17 | Complete |
 | SITE-05 | Phase 17 | Complete |
-| CSDK-01 | Phase 18 | Pending |
+| CSDK-01 | Phase 18 | Complete |
 | CSDK-02 | Phase 18 | Pending |
 | CSDK-03 | Phase 18 | Pending |
 | CSDK-04 | Phase 18 | Pending |
 | CSDK-05 | Phase 18 | Pending |
-| CSDK-06 | Phase 18 | Pending |
+| CSDK-06 | Phase 18 | Complete |
 
 **Coverage:**
 - v2 requirements: 47 total

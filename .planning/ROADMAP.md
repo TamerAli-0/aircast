@@ -287,7 +287,12 @@ Plans:
   4. LG WebOS TVs use native WebOS API instead of generic DLNA
   5. Samsung TVs discoverable via DIAL protocol
   6. Device picker shows protocol badge per device
-**Plans**: TBD
+**Plans**: 4 plans
+Plans:
+- [ ] 18-01-PLAN.md — ConnectSDK dependency + CastProtocol enum extension + AirCastApp init
+- [ ] 18-02-PLAN.md — ConnectSDKProtocol (ICastProtocol wrapper) + CastViewModel dispatch
+- [ ] 18-03-PLAN.md — ConnectSDKDiscoverySource + DeviceDiscoveryRepository migration + UPnPCast removal
+- [ ] 18-04-PLAN.md — Protocol badge UI in device picker
 
 ## Progress
 
@@ -313,5 +318,5 @@ v1.0 complete (phases 1-8). v2.0 phases execute in order:
 | 14. Download Engine | 3/3 | COMPLETE | 2026-03-17 |
 | 15. HLS/DASH Downloads | 3/3 | COMPLETE | 2026-03-17 |
 | 16. Smart Ad Blocker | 3/3 | COMPLETE | 2026-03-17 |
-| 17. Per-Site Settings | 3/3 | Complete   | 2026-03-17 |
-| 18. ConnectSDK Migration | 0/? | Not started | - |
+| 17. Per-Site Settings | 3/3 | Complete    | 2026-03-17 |
+| 18. ConnectSDK Migration | 1/4 | In Progress|  |
