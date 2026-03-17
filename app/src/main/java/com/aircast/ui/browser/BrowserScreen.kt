@@ -9,6 +9,7 @@ import android.webkit.WebView
 import androidx.activity.compose.BackHandler
 import androidx.webkit.WebViewCompat
 import androidx.webkit.WebViewFeature
+import com.aircast.adblock.AdBlockEngine
 import com.aircast.app.R
 import androidx.compose.foundation.background
 import androidx.compose.animation.AnimatedVisibility
@@ -88,25 +89,6 @@ import com.aircast.ui.navigation.LocalPlayerRoute
 private const val CHROME_MOBILE_USER_AGENT =
     "Mozilla/5.0 (Linux; Android 14; Pixel 8) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.6778.39 Mobile Safari/537.36"
 
-private val AD_DOMAINS = setOf(
-    "doubleclick.net", "googlesyndication.com", "googleadservices.com",
-    "google-analytics.com", "googletagmanager.com", "facebook.net",
-    "facebook.com/tr", "adservice.google.com", "pagead2.googlesyndication.com",
-    "ads.yahoo.com", "amazon-adsystem.com", "adnxs.com", "adsrvr.org",
-    "bidswitch.net", "casalemedia.com", "criteo.com", "demdex.net",
-    "moatads.com", "outbrain.com", "pubmatic.com", "rubiconproject.com",
-    "scorecardresearch.com", "taboola.com", "turn.com", "quantserve.com",
-    "popads.net", "popcash.net", "propellerads.com", "pushcrew.com",
-    "betrad.com", "bluekai.com", "exoclick.com", "juicyads.com",
-    "revcontent.com", "revjet.com", "serving-sys.com", "smartadserver.com",
-    "smaato.net", "tapad.com", "zedo.com"
-)
-
-private fun isAdUrl(url: String): Boolean {
-    val host = Uri.parse(url).host?.lowercase() ?: return false
-    return AD_DOMAINS.any { host == it || host.endsWith(".$it") }
-}
-
 private val EMPTY_RESPONSE = WebResourceResponse("text/plain", "utf-8", "".byteInputStream())
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -123,6 +105,12 @@ fun BrowserScreen(
     val selectedDevice by castViewModel.selectedDevice.collectAsStateWithLifecycle()
     val clipboardManager = LocalClipboardManager.current
     val context = LocalContext.current
+
+    LaunchedEffect(Unit) {
+        kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) {
+            AdBlockEngine.init(context)
+        }
+    }
 
     var urlText by remember { mutableStateOf("") }
     var isFocused by remember { mutableStateOf(false) }
@@ -221,7 +209,7 @@ fun BrowserScreen(
                 onPageChanged = onPageChanged,
                 onLoadingChanged = onLoadingChanged,
                 onVideoDetected = onVideoDetected,
-                isAdUrl = ::isAdUrl,
+                adBlockEnabled = true,
                 modifier = Modifier.weight(1f)
             )
 
@@ -443,7 +431,7 @@ private fun CastWebView(
     onPageChanged: (String, String, Boolean, Boolean) -> Unit,
     onLoadingChanged: (Boolean) -> Unit,
     onVideoDetected: (String) -> Unit,
-    isAdUrl: (String) -> Boolean,
+    adBlockEnabled: Boolean,
     modifier: Modifier = Modifier
 ) {
     AndroidView(
@@ -480,13 +468,32 @@ private fun CastWebView(
                     override fun shouldInterceptRequest(
                         view: WebView, request: WebResourceRequest
                     ): WebResourceResponse? {
-                        if (isAdUrl(request.url.toString())) return EMPTY_RESPONSE
+                        if (adBlockEnabled && AdBlockEngine.shouldBlock(request.url.toString(), currentPageHost)) {
+                            return EMPTY_RESPONSE
+                        }
                         return super.shouldInterceptRequest(view, request)
                     }
 
                     override fun onPageFinished(view: WebView?, url: String?) {
                         super.onPageFinished(view, url)
                         if (!supportsDocumentStart) view?.evaluateJavascript(jsScript, null)
+                        // ADBLK-02: Inject cosmetic CSS to hide ad DOM elements
+                        if (adBlockEnabled && view != null && url != null) {
+                            val host = Uri.parse(url).host ?: ""
+                            val rules = AdBlockEngine.getCosmeticRules(host)
+                            if (rules.isNotEmpty()) {
+                                val css = rules.joinToString(" ") { "$it { display: none !important; }" }
+                                val escapedCss = css.replace("\\", "\\\\").replace("\"", "\\\"").replace("\n", "\\n")
+                                val js = """
+                                    (function() {
+                                        var s = document.getElementById('_aircast_adblock_style');
+                                        if (!s) { s = document.createElement('style'); s.id = '_aircast_adblock_style'; document.head.appendChild(s); }
+                                        s.textContent = "$escapedCss";
+                                    })();
+                                """.trimIndent()
+                                view.evaluateJavascript(js, null)
+                            }
+                        }
                     }
 
                     override fun onReceivedSslError(
@@ -506,7 +513,11 @@ private fun CastWebView(
                         view: WebView?, request: WebResourceRequest?
                     ): Boolean {
                         val url = request?.url?.toString() ?: return false
-                        return isAdUrl(url)
+                        // Block ad-triggered navigations. ADBLK-03: only block non-gesture redirects.
+                        // hasGesture() is true when user tapped a real link — never block those.
+                        val isGesture = request?.hasGesture() ?: false
+                        if (!isGesture && adBlockEnabled && AdBlockEngine.shouldBlock(url, currentPageHost)) return true
+                        return false
                     }
                 }
 
@@ -541,6 +552,8 @@ private fun CastWebView(
                         view: WebView?, isDialog: Boolean, isUserGesture: Boolean,
                         resultMsg: android.os.Message?
                     ): Boolean {
+                        // Block popup windows from ad domains (ADBLK-03)
+                        if (!isUserGesture && adBlockEnabled) return false
                         val transport = resultMsg?.obj as? WebView.WebViewTransport
                         transport?.webView = view
                         resultMsg?.sendToTarget()
