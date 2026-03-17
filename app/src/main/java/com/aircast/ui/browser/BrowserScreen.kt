@@ -154,7 +154,10 @@ fun BrowserScreen(
                 isConnected = selectedDevice != null,
                 selectedDeviceName = selectedDevice?.name,
                 onUrlTextChanged = { urlText = it },
-                onFocusChanged = { isFocused = it },
+                onFocusChanged = { focused ->
+                    isFocused = focused
+                    if (!focused) urlText = uiState.currentUrl
+                },
                 onNavigate = { url ->
                     webViewRef?.loadUrl(BrowserViewModel.normalizeUrl(url))
                     isFocused = false
@@ -291,7 +294,9 @@ private fun BrowserToolbar(
 
     LaunchedEffect(isFocused) {
         if (isFocused) {
-            onUrlTextChanged("")
+            // Don't clear — keep current URL so user sees what they're editing.
+            // The OutlinedTextField is editable (readOnly=false when focused) and
+            // the keyboard opens so user can type over or edit the URL.
             focusRequester.requestFocus()
             keyboardController?.show()
         }
