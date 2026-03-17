@@ -16,6 +16,7 @@ import com.aircast.cast.CastRepository
 import com.aircast.cast.CastSessionManager
 import com.aircast.cast.ChromecastProtocol
 import com.aircast.cast.DeviceReachabilityChecker
+import com.aircast.cast.ConnectSDKProtocol
 import com.aircast.cast.DlnaProtocol
 import com.aircast.cast.ICastProtocol
 import com.aircast.cast.PlaybackPositionTracker
@@ -71,6 +72,7 @@ class CastViewModel @Inject constructor(
     private val castSessionManager: CastSessionManager,
     private val chromecastProtocol: ChromecastProtocol,
     private val dlnaProtocol: DlnaProtocol,
+    private val connectSdkProtocol: ConnectSDKProtocol,
     private val airPlayProtocol: AirPlayProtocol,
     private val historyDao: HistoryDao,
     private val sleepTimerManager: SleepTimerManager,
@@ -231,8 +233,12 @@ class CastViewModel @Inject constructor(
         val proxiedUrl = proxyUrl(url, mimeType)
 
         when (device?.protocol) {
-            CastProtocol.AIRPLAY -> castViaAirPlay(device, proxiedUrl, title, startPositionMs)
-            CastProtocol.DLNA -> castViaDlna(device, proxiedUrl, title, startPositionMs)
+            CastProtocol.AIRPLAY   -> castViaAirPlay(device, proxiedUrl, title, startPositionMs)
+            CastProtocol.DLNA      -> castViaCsdk(device, proxiedUrl, title, startPositionMs)
+            CastProtocol.ROKU      -> castViaCsdk(device, proxiedUrl, title, startPositionMs)
+            CastProtocol.FIRE_TV   -> castViaCsdk(device, proxiedUrl, title, startPositionMs)
+            CastProtocol.WEBOS     -> castViaCsdk(device, proxiedUrl, title, startPositionMs)
+            CastProtocol.SAMSUNG   -> castViaCsdk(device, proxiedUrl, title, startPositionMs)
             else -> castViaChromecast(device, proxiedUrl, title, pageTitle, mimeType, startPositionMs)
         }
     }
@@ -274,6 +280,22 @@ class CastViewModel @Inject constructor(
             if (startPositionMs > 0L) {
                 delay(2000L)
                 dlnaProtocol.seekTo(startPositionMs)
+            }
+        }
+    }
+
+    private fun castViaCsdk(device: CastDevice, url: String, title: String, startPositionMs: Long = 0L) {
+        viewModelScope.launch {
+            connectSdkProtocol.play(device, url, title)
+            _uiState.value = _uiState.value.copy(
+                currentUrl = url, currentTitle = title,
+                isSessionActive = connectSdkProtocol.isSessionActive.value,
+                isPlaying = connectSdkProtocol.isSessionActive.value,
+                error = connectSdkProtocol.lastError
+            )
+            if (startPositionMs > 0L) {
+                delay(2000L)
+                connectSdkProtocol.seekTo(startPositionMs)
             }
         }
     }
@@ -376,8 +398,11 @@ class CastViewModel @Inject constructor(
     fun setVolume(level: Float) {
         val clamped = level.coerceIn(0f, 1f)
         _uiState.value = _uiState.value.copy(volumeLevel = clamped)
-        if (dlnaProtocol.isSessionActive.value) dlnaProtocol.setVolume(clamped)
-        else chromecastProtocol.setVolume(clamped)
+        when {
+            connectSdkProtocol.isSessionActive.value -> connectSdkProtocol.setVolume(clamped)
+            dlnaProtocol.isSessionActive.value       -> dlnaProtocol.setVolume(clamped)
+            else                                     -> chromecastProtocol.setVolume(clamped)
+        }
     }
 
     fun stop() {
@@ -398,9 +423,10 @@ class CastViewModel @Inject constructor(
     }
 
     private fun activeProtocol(): ICastProtocol = when {
-        airPlayProtocol.isSessionActive.value -> airPlayProtocol
-        dlnaProtocol.isSessionActive.value -> dlnaProtocol
-        else -> chromecastProtocol
+        airPlayProtocol.isSessionActive.value    -> airPlayProtocol
+        connectSdkProtocol.isSessionActive.value -> connectSdkProtocol
+        dlnaProtocol.isSessionActive.value       -> dlnaProtocol
+        else                                     -> chromecastProtocol
     }
 
     // ── Queue & timers ───────────────────────────────────────────────────────
