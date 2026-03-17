@@ -1,5 +1,6 @@
 package com.aircast.ui.devices
 
+import androidx.compose.foundation.background
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -333,11 +334,18 @@ private fun DeviceCard(
                         color = if (isSelected) primaryColor
                                 else MaterialTheme.colorScheme.onSurface
                     )
-                    Text(
-                        text = "${device.ipAddress}:${device.port} · ${device.protocol.name}",
-                        style = MaterialTheme.typography.bodySmall,
-                        color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.5f)
-                    )
+                    Row(
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(6.dp),
+                        modifier = Modifier.padding(top = 2.dp)
+                    ) {
+                        Text(
+                            text = "${device.ipAddress}:${device.port}",
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.5f)
+                        )
+                        ProtocolBadge(protocol = device.protocol, protocolLabel = device.protocolLabel)
+                    }
                     // Router/gateway warning
                     val isLikelyRouter = device.ipAddress.endsWith(".1") ||
                         device.name.contains("IAD", ignoreCase = true) ||
@@ -346,14 +354,6 @@ private fun DeviceCard(
                     if (isLikelyRouter && device.protocol == CastProtocol.DLNA) {
                         Text(
                             text = "This looks like a router — it can't play video",
-                            style = MaterialTheme.typography.labelSmall,
-                            color = MaterialTheme.colorScheme.error.copy(alpha = 0.85f),
-                            modifier = Modifier.padding(top = 4.dp)
-                        )
-                    } else if (device.protocol == CastProtocol.DLNA &&
-                        device.name.contains("samsung", ignoreCase = true)) {
-                        Text(
-                            text = "Samsung 2019+ TVs may not support DLNA. Use Chromecast instead.",
                             style = MaterialTheme.typography.labelSmall,
                             color = MaterialTheme.colorScheme.error.copy(alpha = 0.85f),
                             modifier = Modifier.padding(top = 4.dp)
@@ -369,5 +369,50 @@ private fun DeviceCard(
                 modifier = Modifier.size(20.dp)
             )
         }
+    }
+}
+
+@Composable
+private fun ProtocolBadge(protocol: CastProtocol, protocolLabel: String) {
+    val label = protocolLabel.ifEmpty {
+        when (protocol) {
+            CastProtocol.CHROMECAST -> "Cast"
+            CastProtocol.DLNA       -> "DLNA"
+            CastProtocol.AIRPLAY    -> "AirPlay"
+            CastProtocol.ROKU       -> "Roku"
+            CastProtocol.FIRE_TV    -> "Fire TV"
+            CastProtocol.WEBOS      -> "WebOS"
+            CastProtocol.SAMSUNG    -> "Samsung"
+        }
+    }
+    val (bgColor, textColor) = when (protocol) {
+        CastProtocol.CHROMECAST -> MaterialTheme.colorScheme.primary.copy(alpha = 0.15f) to
+                                   MaterialTheme.colorScheme.primary
+        CastProtocol.DLNA       -> MaterialTheme.colorScheme.secondary.copy(alpha = 0.15f) to
+                                   MaterialTheme.colorScheme.secondary
+        CastProtocol.AIRPLAY    -> MaterialTheme.colorScheme.tertiary.copy(alpha = 0.15f) to
+                                   MaterialTheme.colorScheme.tertiary
+        CastProtocol.ROKU       -> androidx.compose.ui.graphics.Color(0xFF662D91).copy(alpha = 0.2f) to
+                                   androidx.compose.ui.graphics.Color(0xFF662D91)
+        CastProtocol.FIRE_TV    -> androidx.compose.ui.graphics.Color(0xFFFF9900).copy(alpha = 0.2f) to
+                                   androidx.compose.ui.graphics.Color(0xFFFF9900)
+        CastProtocol.WEBOS      -> androidx.compose.ui.graphics.Color(0xFFAC0535).copy(alpha = 0.2f) to
+                                   androidx.compose.ui.graphics.Color(0xFFAC0535)
+        CastProtocol.SAMSUNG    -> androidx.compose.ui.graphics.Color(0xFF1428A0).copy(alpha = 0.2f) to
+                                   androidx.compose.ui.graphics.Color(0xFF1428A0)
+    }
+    Box(
+        modifier = Modifier
+            .background(
+                color = bgColor,
+                shape = RoundedCornerShape(4.dp)
+            )
+            .padding(horizontal = 6.dp, vertical = 2.dp)
+    ) {
+        Text(
+            text = label,
+            style = MaterialTheme.typography.labelSmall,
+            color = textColor
+        )
     }
 }
