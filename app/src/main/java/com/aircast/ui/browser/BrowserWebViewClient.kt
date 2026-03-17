@@ -7,7 +7,11 @@ import android.webkit.WebResourceRequest
 import android.webkit.WebResourceResponse
 import android.webkit.WebView
 import android.webkit.WebViewClient
+import okhttp3.OkHttpClient
+import okhttp3.Request
+import java.util.Collections
 import java.util.concurrent.ConcurrentHashMap
+import java.util.concurrent.TimeUnit
 
 /**
  * WebViewClient wired to BrowserViewModel callbacks.
@@ -78,6 +82,28 @@ open class BrowserWebViewClient(
         if (isVideoUrl(url)) {
             mainHandler.post { onVideoDetected(url) }
         }
+
+        // ── Content-Type HEAD check (DETECT-02) ───────────────────────────
+        // For URLs that don't match video extensions, do a lightweight HEAD
+        // request to check Content-Type. Catches extensionless CDN video URLs.
+        // Runs on shouldInterceptRequest's background thread — no main thread work.
+        if (!isVideoUrl(url) && shouldHeadCheck(url) && headCheckedUrls.add(url)) {
+            try {
+                val headRequest = Request.Builder()
+                    .url(url)
+                    .head()
+                    .build()
+                headClient.newCall(headRequest).execute().use { response ->
+                    val contentType = response.header("Content-Type") ?: ""
+                    if (isVideoMime(contentType, url)) {
+                        mainHandler.post { onVideoDetected(url) }
+                    }
+                }
+            } catch (_: Exception) {
+                // HEAD failed — not a problem, just skip this URL
+            }
+        }
+
         // Always return null — let WebView handle the request normally.
         // Returning non-null for video would swallow the request and break playback.
         return null
@@ -88,10 +114,61 @@ open class BrowserWebViewClient(
         return VIDEO_EXTENSIONS.any { clean.endsWith(it) }
     }
 
+    private fun shouldHeadCheck(url: String): Boolean {
+        val lower = url.lowercase()
+        return SKIP_HEAD_PATTERNS.none { lower.contains(it) }
+    }
+
+    private fun isVideoMime(contentType: String, url: String = ""): Boolean {
+        val lower = contentType.lowercase()
+        if (lower.contains("application/octet-stream")) {
+            // octet-stream is ambiguous — only treat as video if URL doesn't look like a known non-video file
+            val cleanUrl = url.substringBefore("?").lowercase()
+            val nonVideoOctet = listOf(".json", ".wasm", ".bin", ".dat", ".zip", ".gz", ".br", ".js", ".css")
+            return nonVideoOctet.none { cleanUrl.endsWith(it) }
+        }
+        return VIDEO_MIME_PREFIXES.any { lower.contains(it) }
+    }
+
     companion object {
         private val VIDEO_EXTENSIONS = listOf(
             ".mp4", ".m3u8", ".webm", ".mpd", ".ts", ".mkv", ".mov", ".m4v", ".avi", ".flv"
         )
+
+        // Video MIME types that trigger detection (matches video_detector.js isVideoMime)
+        private val VIDEO_MIME_PREFIXES = listOf(
+            "video/",
+            "application/x-mpegurl",
+            "application/vnd.apple.mpegurl",
+            "application/dash+xml",
+            "application/octet-stream" // CDNs often serve video as octet-stream
+        )
+
+        // URL patterns to SKIP Content-Type checking (never videos)
+        private val SKIP_HEAD_PATTERNS = listOf(
+            ".js", ".css", ".png", ".jpg", ".jpeg", ".gif", ".svg", ".ico",
+            ".woff", ".woff2", ".ttf", ".eot", ".json", ".xml",
+            "google-analytics.com", "googletagmanager.com", "facebook.net",
+            "doubleclick.net", "googlesyndication.com", "/api/", "/graphql"
+        )
+
+        // Lightweight OkHttp client for HEAD requests — 3s timeout, no redirects
+        private val headClient = OkHttpClient.Builder()
+            .connectTimeout(3, TimeUnit.SECONDS)
+            .readTimeout(3, TimeUnit.SECONDS)
+            .followRedirects(false)
+            .followSslRedirects(false)
+            .build()
+
+        // Track URLs already HEAD-checked to avoid re-checking
+        private val headCheckedUrls: MutableSet<String> = Collections.newSetFromMap(
+            ConcurrentHashMap<String, Boolean>()
+        )
+
+        /** Clear HEAD-checked URL cache — call on page navigation */
+        fun clearHeadCache() {
+            headCheckedUrls.clear()
+        }
 
         const val MAX_CACHE_SIZE = 500
 

@@ -1,6 +1,7 @@
 /**
  * AirCast video detector — injected before page JS via addDocumentStartJavaScript.
- * Detects video URLs via three mechanisms:
+ * Detects video URLs via four mechanisms:
+ *   0. MSE disable — forces sites to fall back to direct MP4/M3U8 URLs
  *   1. MutationObserver — dynamically added <video> elements
  *   2. XHR intercept — responses with video MIME or video URL extensions
  *   3. Fetch intercept — same as XHR but for fetch() calls
@@ -13,6 +14,18 @@
  */
 (function () {
     'use strict';
+
+    // ── MSE disable — forces sites to fall back to direct MP4/M3U8 URLs ──────
+    // Matches WVC ibfunctions.js pattern. When the page checks `if (window.MediaSource)`
+    // it gets `undefined` and falls back to <video src="direct.mp4"> or direct HLS/DASH
+    // URLs — which the MutationObserver + XHR/fetch intercepts below then catch.
+    window.MediaSource = undefined;
+    window.WebKitMediaSource = undefined;
+    window.ManagedMediaSource = undefined; // Safari 17+ variant
+    if (typeof MediaSource !== 'undefined') {
+        // Defensive: some sites check typeof before using
+        try { Object.defineProperty(window, 'MediaSource', { value: undefined, writable: false }); } catch(e) {}
+    }
 
     function reportIfVideo(url, contentType) {
         if (!url || typeof url !== 'string') return;
