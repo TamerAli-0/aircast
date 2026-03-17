@@ -29,6 +29,7 @@ import androidx.compose.material.icons.filled.VolumeDown
 import androidx.compose.material.icons.filled.VolumeUp
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Badge
+import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.ExperimentalMaterial3Api
@@ -293,6 +294,34 @@ fun CastControlScreen(
                         }
                     }
 
+                    // DLNA transport status chip — only shown for DLNA sessions
+                    uiState.dlnaTransportStatus?.let { status ->
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            horizontalArrangement = Arrangement.Center
+                        ) {
+                            val chipColor = when (status) {
+                                "Playing" -> Color(0xFF4CAF50)
+                                "Paused" -> Color(0xFFFFC107)
+                                "Buffering" -> Color(0xFF2196F3)
+                                "Stopped" -> Color.White.copy(alpha = 0.5f)
+                                "Error" -> MaterialTheme.colorScheme.error
+                                else -> Color.White.copy(alpha = 0.5f)
+                            }
+                            Text(
+                                text = status,
+                                style = MaterialTheme.typography.labelMedium,
+                                color = chipColor,
+                                modifier = Modifier
+                                    .background(
+                                        color = chipColor.copy(alpha = 0.15f),
+                                        shape = RoundedCornerShape(12.dp)
+                                    )
+                                    .padding(horizontal = 12.dp, vertical = 4.dp)
+                            )
+                        }
+                    }
+
                     // Seek bar + time labels — only visible when session active and duration known
                     if (uiState.isSessionActive && uiState.durationMs > 0) {
                         Slider(
@@ -376,15 +405,24 @@ fun CastControlScreen(
                             enabled = uiState.isSessionActive,
                             modifier = Modifier.size(56.dp)
                         ) {
-                            Icon(
-                                imageVector = if (uiState.isPlaying) Icons.Default.Pause else Icons.Default.PlayArrow,
-                                contentDescription = if (uiState.isPlaying) "Pause" else "Play",
-                                modifier = Modifier.size(36.dp),
-                                tint = if (uiState.isSessionActive)
-                                    MaterialTheme.colorScheme.primary
-                                else
-                                    Color.White.copy(alpha = 0.38f)
-                            )
+                            Box(contentAlignment = Alignment.Center) {
+                                if (uiState.isBuffering) {
+                                    CircularProgressIndicator(
+                                        modifier = Modifier.size(36.dp),
+                                        color = MaterialTheme.colorScheme.primary,
+                                        strokeWidth = 2.dp
+                                    )
+                                }
+                                Icon(
+                                    imageVector = if (uiState.isPlaying) Icons.Default.Pause else Icons.Default.PlayArrow,
+                                    contentDescription = if (uiState.isBuffering) "Buffering" else if (uiState.isPlaying) "Pause" else "Play",
+                                    modifier = Modifier.size(if (uiState.isBuffering) 24.dp else 36.dp),
+                                    tint = if (uiState.isSessionActive)
+                                        MaterialTheme.colorScheme.primary
+                                    else
+                                        Color.White.copy(alpha = 0.38f)
+                                )
+                            }
                         }
 
                         // Fast forward +10s
