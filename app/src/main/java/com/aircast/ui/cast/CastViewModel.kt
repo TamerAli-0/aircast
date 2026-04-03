@@ -1,13 +1,10 @@
 package com.aircast.ui.cast
 
-import android.content.Context
 import android.util.Log
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import androidx.media3.common.Player
-import androidx.media3.session.MediaController
 import com.aircast.cast.CastSessionCoordinator
-import com.aircast.cast.CastUrlResult
 import com.aircast.cast.PlaybackManager
 import com.aircast.data.datastore.PreferencesRepository
 import com.aircast.data.db.HistoryDao
@@ -17,43 +14,29 @@ import com.aircast.queue.QueueRepository
 import com.aircast.queue.SleepTimerManager
 import com.aircast.subtitle.AutoSubtitleManager
 import dagger.hilt.android.lifecycle.HiltViewModel
-import dagger.hilt.android.qualifiers.ApplicationContext
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
-import kotlinx.coroutines.flow.MutableStateFlow
-import kotlinx.coroutines.flow.SharingStarted
-import kotlinx.coroutines.flow.StateFlow
-import kotlinx.coroutines.flow.asStateFlow
-import kotlinx.coroutines.flow.stateIn
+import kotlinx.coroutines.flow.*
 import kotlinx.coroutines.launch
 import javax.inject.Inject
 
 private const val TAG = "CastVM"
-private const val MIN_RESUME_PROGRESS_MS = 5_000L
+private const val MIN_RESUME_MS = 5_000L
 private const val SUBTITLE_DELAY_MS = 3_000L
-private const val POLL_INTERVAL_MS = 1_000L
+private const val POLL_MS = 1_000L
 
 data class CastUiState(
-    val isPlaying: Boolean = false,
-    val currentTitle: String = "",
-    val currentUrl: String = "",
-    val pageTitle: String = "",
-    val artworkUrl: String = "",
-    val positionMs: Long = 0L,
-    val durationMs: Long = 0L,
-    val isSessionActive: Boolean = false,
-    val isBuffering: Boolean = false,
-    val dlnaTransportStatus: String? = null,
-    val volumeLevel: Float = 0.5f,
-    val error: String? = null,
-    val autoSubtitleStatus: String? = null
+    val isPlaying: Boolean = false, val currentTitle: String = "", val currentUrl: String = "",
+    val pageTitle: String = "", val artworkUrl: String = "", val positionMs: Long = 0L,
+    val durationMs: Long = 0L, val isSessionActive: Boolean = false, val isBuffering: Boolean = false,
+    val dlnaTransportStatus: String? = null, val volumeLevel: Float = 0.5f,
+    val error: String? = null, val autoSubtitleStatus: String? = null
 )
 
 @HiltViewModel
 class CastViewModel @Inject constructor(
-    @ApplicationContext private val context: Context,
     val coordinator: CastSessionCoordinator,
-    private val playbackManager: PlaybackManager,
+    val playbackManager: PlaybackManager,
     private val historyDao: HistoryDao,
     private val sleepTimerManager: SleepTimerManager,
     private val queueRepository: QueueRepository,
@@ -62,226 +45,110 @@ class CastViewModel @Inject constructor(
 ) : ViewModel() {
 
     val castAvailable: Boolean = coordinator.castAvailable
-
-    // Expose cast repository for UI screens that need it
     val castRepository get() = coordinator.castRepository
 
-    private val _uiState = MutableStateFlow(CastUiState())
-    val uiState: StateFlow<CastUiState> = _uiState.asStateFlow()
-
+    private val _ui = MutableStateFlow(CastUiState())
+    val uiState: StateFlow<CastUiState> = _ui.asStateFlow()
     val selectedDevice: StateFlow<CastDevice?> = coordinator.selectedDevice
+    val player: StateFlow<Player?> = coordinator.player
 
     private val _resumeEntry = MutableStateFlow<HistoryEntry?>(null)
     val resumeEntry: StateFlow<HistoryEntry?> = _resumeEntry.asStateFlow()
-
     val historyFlow = historyDao.getAll()
     val sleepTimerRemaining: StateFlow<Long?> = sleepTimerManager.remainingMs
-
-    val player: StateFlow<Player?> = coordinator.player
 
     private val _autoLoadedCues = MutableStateFlow<AutoSubtitleManager.AutoResult?>(null)
     val autoLoadedCues: StateFlow<AutoSubtitleManager.AutoResult?> = _autoLoadedCues.asStateFlow()
 
-    private val _proxyEnabled = prefsRepository.proxyEnabled
-        .stateIn(viewModelScope, SharingStarted.Eagerly, true)
-
-    private var chromecastPollingJob: Job? = null
+    private val proxyEnabled = prefsRepository.proxyEnabled.stateIn(viewModelScope, SharingStarted.Eagerly, true)
+    private var pollingJob: Job? = null
 
     init {
         Log.wtf(TAG, "init: castAvailable=$castAvailable")
-
-        // Sync proxy preference into coordinator
-        viewModelScope.launch {
-            _proxyEnabled.collect { enabled ->
-                coordinator.proxyEnabled(enabled)
-            }
-        }
-
-        // Wire coordinator callbacks
+        viewModelScope.launch { proxyEnabled.collect { coordinator.proxyEnabled(it) } }
         coordinator.onCastUrl = { url, title -> castUrl(url, title) }
         coordinator.onControllerReady = { controller ->
-            playbackManager.attachController(controller, viewModelScope) { snapshot ->
-                _uiState.value = _uiState.value.copy(
-                    positionMs = snapshot.positionMs,
-                    durationMs = snapshot.durationMs,
-                    isSessionActive = snapshot.isActive,
-                    isPlaying = snapshot.isPlaying,
-                    isBuffering = snapshot.isBuffering,
-                    dlnaTransportStatus = snapshot.dlnaTransportStatus
-                )
-                snapshot.volumeLevel?.let { vol ->
-                    _uiState.value = _uiState.value.copy(volumeLevel = vol)
+            playbackManager.onIsPlayingChanged = { _ui.value = _ui.value.copy(isPlaying = it) }
+            playbackManager.onPlaybackStateChanged = { active, buf -> _ui.value = _ui.value.copy(isSessionActive = active, isBuffering = buf) }
+            playbackManager.onPlayerError = { _ui.value = _ui.value.copy(error = it) }
+            playbackManager.onVolumeChanged = { _ui.value = _ui.value.copy(volumeLevel = it) }
+            playbackManager.attachController(controller, viewModelScope) { snap ->
+                if (snap.isActive || _ui.value.isSessionActive) {
+                    _ui.value = _ui.value.copy(positionMs = snap.positionMs, durationMs = snap.durationMs,
+                        isSessionActive = snap.isActive, isPlaying = snap.isPlaying,
+                        isBuffering = snap.isBuffering, dlnaTransportStatus = snap.dlnaTransportStatus)
+                    snap.volumeLevel?.let { _ui.value = _ui.value.copy(volumeLevel = it) }
                 }
             }
         }
     }
 
-    // ── Device selection ─────────────────────────────────────────────────────
-
-    fun selectDevice(device: CastDevice?) {
-        coordinator.selectDevice(device) { errorMsg ->
-            _uiState.value = _uiState.value.copy(error = errorMsg)
-        }
-    }
-
-    // ── Casting ──────────────────────────────────────────────────────────────
+    fun selectDevice(device: CastDevice?) =
+        coordinator.selectDevice(device) { _ui.value = _ui.value.copy(error = it) }
 
     fun castUrl(url: String, title: String, pageTitle: String = title, mimeType: String? = null, startPositionMs: Long = 0L) {
         recordHistory(url, title)
-        coordinator.castUrl(url, title, pageTitle, mimeType, startPositionMs) { result ->
-            applyUrlResult(result)
-        }
-    }
-
-    private fun applyUrlResult(result: CastUrlResult) {
-        _uiState.value = _uiState.value.copy(
-            currentUrl = result.currentUrl,
-            currentTitle = result.currentTitle,
-            isSessionActive = result.isSessionActive,
-            isPlaying = result.isPlaying,
-            error = result.error
-        )
-        if (result.startChromecastPolling) {
-            startChromecastPolling()
-        }
-        result.seekOnStart?.let { pos ->
-            viewModelScope.launch {
-                delay(2000L)
-                coordinator.castSessionManager_.seekTo(pos)
-            }
-        }
-        result.triggerAutoSubtitles?.let { (pageTitle, videoUrl) ->
-            triggerAutoSubtitles(pageTitle, videoUrl)
+        coordinator.castUrl(url, title, pageTitle, mimeType, startPositionMs) { r ->
+            _ui.value = _ui.value.copy(currentUrl = r.currentUrl, currentTitle = r.currentTitle,
+                isSessionActive = r.isSessionActive, isPlaying = r.isPlaying, error = r.error)
+            if (r.startChromecastPolling) startPolling()
+            r.seekOnStart?.let { pos -> viewModelScope.launch { delay(2000L); coordinator.castSessionManager_.seekTo(pos) } }
+            r.triggerAutoSubtitles?.let { (pt, vu) -> triggerSubtitles(pt, vu) }
         }
     }
 
     fun stopForLocalPlayback(): Long {
-        val position = when {
-            coordinator.castSessionManager_.isConnected.value -> coordinator.castSessionManager_.getPositionMs()
-            else -> _uiState.value.positionMs
-        }
-        stop()
-        return position
+        val pos = if (coordinator.castSessionManager_.isConnected.value)
+            coordinator.castSessionManager_.getPositionMs() else _ui.value.positionMs
+        stop(); return pos
     }
 
-    // ── History ──────────────────────────────────────────────────────────────
-
-    private fun recordHistory(url: String, title: String) {
-        viewModelScope.launch {
-            val existing = historyDao.findByVideoUrl(url)
-            if (existing != null && existing.progressMs > MIN_RESUME_PROGRESS_MS) {
-                _resumeEntry.value = existing
-            } else {
-                _resumeEntry.value = null
-                historyDao.insert(HistoryEntry(
-                    pageUrl = "", videoUrl = url, title = title,
-                    thumbnailUrl = null, progressMs = 0L
-                ))
-            }
-        }
+    private fun recordHistory(url: String, title: String) = viewModelScope.launch {
+        val existing = historyDao.findByVideoUrl(url)
+        if (existing != null && existing.progressMs > MIN_RESUME_MS) _resumeEntry.value = existing
+        else { _resumeEntry.value = null; historyDao.insert(HistoryEntry(pageUrl = "", videoUrl = url, title = title, thumbnailUrl = null, progressMs = 0L)) }
     }
 
-    fun acceptResume() {
-        val entry = _resumeEntry.value ?: return
-        _resumeEntry.value = null
-        player.value?.seekTo(entry.progressMs)
-    }
-
+    fun acceptResume() = _resumeEntry.value?.let { _resumeEntry.value = null; player.value?.seekTo(it.progressMs) }
     fun dismissResume() { _resumeEntry.value = null }
-
     fun deleteHistory(entry: HistoryEntry) = viewModelScope.launch { historyDao.delete(entry) }
 
-    // ── Playback controls ────────────────────────────────────────────────────
-
     fun pause() = playbackManager.pause()
-
     fun resume() = playbackManager.resume()
-
-    fun seekTo(positionMs: Long) = playbackManager.seekTo(positionMs)
-
-    fun seekRelative(offsetMs: Long) {
-        seekTo((_uiState.value.positionMs + offsetMs).coerceAtLeast(0L))
-    }
-
-    fun setVolume(level: Float) {
-        val clamped = level.coerceIn(0f, 1f)
-        _uiState.value = _uiState.value.copy(volumeLevel = clamped)
-        playbackManager.setVolume(clamped)
-    }
+    fun seekTo(ms: Long) = playbackManager.seekTo(ms)
+    fun seekRelative(offset: Long) = seekTo((_ui.value.positionMs + offset).coerceAtLeast(0L))
+    fun setVolume(level: Float) { _ui.value = _ui.value.copy(volumeLevel = level.coerceIn(0f, 1f)); playbackManager.setVolume(level.coerceIn(0f, 1f)) }
 
     fun stop() {
-        val url = _uiState.value.currentUrl
-        val pos = if (coordinator.castSessionManager_.isConnected.value) coordinator.castSessionManager_.getPositionMs()
-                  else player.value?.currentPosition ?: 0L
-        if (url.isNotEmpty() && pos > MIN_RESUME_PROGRESS_MS) {
-            viewModelScope.launch { historyDao.updateProgress(url, pos) }
-        }
-        sleepTimerManager.cancel()
-        chromecastPollingJob?.cancel()
-        chromecastPollingJob = null
-        playbackManager.stop()
-        _uiState.value = CastUiState()
+        val url = _ui.value.currentUrl
+        val pos = if (coordinator.castSessionManager_.isConnected.value) coordinator.castSessionManager_.getPositionMs() else player.value?.currentPosition ?: 0L
+        if (url.isNotEmpty() && pos > MIN_RESUME_MS) viewModelScope.launch { historyDao.updateProgress(url, pos) }
+        sleepTimerManager.cancel(); pollingJob?.cancel(); pollingJob = null
+        playbackManager.stop(); _ui.value = CastUiState()
     }
 
-    // ── Queue & timers ───────────────────────────────────────────────────────
-
-    fun addToQueue(url: String, title: String) {
-        queueRepository.add(
-            com.aircast.domain.model.MediaItem(url = url, title = title)
-        )
-    }
-
-    fun startSleepTimer(durationMs: Long) {
-        sleepTimerManager.start(durationMs, viewModelScope) { stop() }
-    }
-
+    fun addToQueue(url: String, title: String) = queueRepository.add(com.aircast.domain.model.MediaItem(url = url, title = title))
+    fun startSleepTimer(ms: Long) = sleepTimerManager.start(ms, viewModelScope) { stop() }
     fun cancelSleepTimer() = sleepTimerManager.cancel()
 
-    // ── Position tracking ────────────────────────────────────────────────────
-
-    private fun startChromecastPolling() {
-        chromecastPollingJob?.cancel()
-        chromecastPollingJob = viewModelScope.launch {
-            launch {
-                coordinator.castSessionManager_.isPlayingFlow.collect { playing ->
-                    if (_uiState.value.currentUrl.isNotEmpty()) {
-                        _uiState.value = _uiState.value.copy(isPlaying = playing, isSessionActive = true)
-                    }
-                }
-            }
+    private fun startPolling() {
+        pollingJob?.cancel()
+        pollingJob = viewModelScope.launch {
+            launch { coordinator.castSessionManager_.isPlayingFlow.collect { p -> if (_ui.value.currentUrl.isNotEmpty()) _ui.value = _ui.value.copy(isPlaying = p, isSessionActive = true) } }
             while (true) {
-                if (coordinator.castSessionManager_.isConnected.value && _uiState.value.currentUrl.isNotEmpty()) {
-                    _uiState.value = _uiState.value.copy(
-                        positionMs = coordinator.castSessionManager_.getPositionMs(),
-                        durationMs = coordinator.castSessionManager_.getDurationMs(),
-                        isSessionActive = true
-                    )
-                } else {
-                    break
-                }
-                delay(POLL_INTERVAL_MS)
+                if (coordinator.castSessionManager_.isConnected.value && _ui.value.currentUrl.isNotEmpty())
+                    _ui.value = _ui.value.copy(positionMs = coordinator.castSessionManager_.getPositionMs(), durationMs = coordinator.castSessionManager_.getDurationMs(), isSessionActive = true)
+                else break
+                delay(POLL_MS)
             }
         }
     }
 
-    // ── Subtitles ────────────────────────────────────────────────────────────
-
-    private fun triggerAutoSubtitles(pageTitle: String, videoUrl: String) {
-        viewModelScope.launch {
-            _uiState.value = _uiState.value.copy(autoSubtitleStatus = "Finding subtitles...")
-            delay(SUBTITLE_DELAY_MS)
-            val result = autoSubtitleManager.findAndLoad(pageTitle, videoUrl, _uiState.value.durationMs)
-            if (result != null) {
-                _uiState.value = _uiState.value.copy(autoSubtitleStatus = "Subtitles: ${result.fileName}")
-                _autoLoadedCues.value = result
-            } else {
-                _uiState.value = _uiState.value.copy(autoSubtitleStatus = null)
-            }
-        }
-    }
-
-    override fun onCleared() {
-        // coordinator outlives VM — don't release controller here
-        super.onCleared()
+    private fun triggerSubtitles(pageTitle: String, videoUrl: String) = viewModelScope.launch {
+        _ui.value = _ui.value.copy(autoSubtitleStatus = "Finding subtitles...")
+        delay(SUBTITLE_DELAY_MS)
+        val result = autoSubtitleManager.findAndLoad(pageTitle, videoUrl, _ui.value.durationMs)
+        if (result != null) { _ui.value = _ui.value.copy(autoSubtitleStatus = "Subtitles: ${result.fileName}"); _autoLoadedCues.value = result }
+        else _ui.value = _ui.value.copy(autoSubtitleStatus = null)
     }
 }
