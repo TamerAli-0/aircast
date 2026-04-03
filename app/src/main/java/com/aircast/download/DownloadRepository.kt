@@ -10,7 +10,7 @@ import com.aircast.domain.model.DownloadEntity
 import com.aircast.domain.model.DownloadStatus
 import com.aircast.domain.model.SegmentEntity
 import com.aircast.domain.model.SegmentStatus
-import com.aircast.ui.browser.BrowserWebViewClient
+import com.aircast.data.headers.HeaderStore
 import dagger.hilt.android.qualifiers.ApplicationContext
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
@@ -20,6 +20,7 @@ import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.async
 import kotlinx.coroutines.awaitAll
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import okhttp3.OkHttpClient
@@ -53,7 +54,9 @@ private fun isDashUrl(url: String) = url.substringBefore("?").lowercase().let {
 class DownloadRepository @Inject constructor(
     private val dao: DownloadDao,
     private val okHttpClient: OkHttpClient,
-    @ApplicationContext private val context: Context
+    @ApplicationContext private val context: Context,
+    private val preferencesRepository: com.aircast.data.datastore.PreferencesRepository,
+    private val headerStore: HeaderStore
 ) {
 
     private val activeJobs = ConcurrentHashMap<String, Job>()       // downloadId -> coroutine Job
@@ -65,9 +68,29 @@ class DownloadRepository @Inject constructor(
     private val lastSpeedUpdate = ConcurrentHashMap<String, Long>()
 
     companion object {
-        private const val MAX_CONCURRENT = 3
+        private const val DEFAULT_MAX_CONCURRENT = 3
         private const val SPEED_WINDOW_MS = 5000L
         private const val SPEED_UPDATE_INTERVAL_MS = 2000L
+    }
+
+    /** Read max concurrent from prefs, falling back to default */
+    private suspend fun getMaxConcurrent(): Int =
+        preferencesRepository.maxConcurrentDownloads.first()
+
+    /** Read WiFi-only preference */
+    private suspend fun isWifiOnly(): Boolean =
+        preferencesRepository.wifiOnlyDownloads.first()
+
+    /** Read default download folder from prefs */
+    private suspend fun getDefaultFolderUri(): String? =
+        preferencesRepository.downloadFolderUri.first()
+
+    /** Check if currently on WiFi */
+    private fun isOnWifi(): Boolean {
+        val cm = context.getSystemService(Context.CONNECTIVITY_SERVICE) as android.net.ConnectivityManager
+        val network = cm.activeNetwork ?: return false
+        val caps = cm.getNetworkCapabilities(network) ?: return false
+        return caps.hasTransport(android.net.NetworkCapabilities.TRANSPORT_WIFI)
     }
 
     // ──────────────────────────────────────────────────────────────────────────
@@ -80,7 +103,7 @@ class DownloadRepository @Inject constructor(
      * API 21+ for reads, so no main-thread dispatch is required.
      */
     private fun buildHeadersWithCookies(url: String): Map<String, String> {
-        val headers = BrowserWebViewClient.getCachedHeaders(url).toMutableMap()
+        val headers = headerStore.getHeaders(url).toMutableMap()
         CookieManager.getInstance().getCookie(url)?.takeIf { it.isNotBlank() }?.let {
             headers["Cookie"] = it
         }
@@ -134,11 +157,25 @@ class DownloadRepository @Inject constructor(
         }
         dao.insertSegments(segments)
 
+        // Check WiFi-only constraint
+        if (isWifiOnly() && !isOnWifi()) {
+            dao.updateDownloadProgress(entity.id, DownloadStatus.QUEUED, 0L, 0L, "Waiting for WiFi")
+            return@withContext entity.id
+        }
+
+        // Use folder from prefs if not specified per-download
+        if (folderUri.isBlank()) {
+            val prefFolder = getDefaultFolderUri()
+            if (!prefFolder.isNullOrBlank()) {
+                dao.insertDownload(entity.copy(folderUri = prefFolder))
+            }
+        }
+
         // Enforce max concurrent limit — queue if at capacity
-        if (activeJobs.size >= MAX_CONCURRENT) {
+        val maxConcurrent = getMaxConcurrent()
+        if (activeJobs.size >= maxConcurrent) {
             scope.launch {
-                // Wait for a slot to open
-                while (activeJobs.size >= MAX_CONCURRENT) {
+                while (activeJobs.size >= maxConcurrent) {
                     delay(500)
                 }
                 startDownload(entity.id)
@@ -223,9 +260,10 @@ class DownloadRepository @Inject constructor(
             )
         )
 
-        if (activeJobs.size >= MAX_CONCURRENT) {
+        val maxConcurrent = DEFAULT_MAX_CONCURRENT  // Streams use default; prefs read is suspend
+        if (activeJobs.size >= maxConcurrent) {
             scope.launch {
-                while (activeJobs.size >= MAX_CONCURRENT) { delay(500) }
+                while (activeJobs.size >= maxConcurrent) { delay(500) }
                 startStreamDownload(entity.id, selectedRepresentation)
             }
         } else {
@@ -505,6 +543,26 @@ class DownloadRepository @Inject constructor(
         scope.launch {
             val entity = dao.getDownload(downloadId) ?: return@launch
             dao.updateDownloadProgress(downloadId, entity.status, entity.downloadedBytes, speedBytesPerSec)
+        }
+    }
+
+    /**
+     * Delete the downloaded file from disk (SAF folder or default directory).
+     * Caller should also delete the Room entity via DAO.
+     */
+    suspend fun deleteFile(entity: DownloadEntity) = withContext(Dispatchers.IO) {
+        try {
+            if (entity.folderUri.isNotEmpty()) {
+                val treeUri = Uri.parse(entity.folderUri)
+                val folder = DocumentFile.fromTreeUri(context, treeUri)
+                folder?.findFile(entity.filename)?.delete()
+            } else {
+                val downloadsDir = context.getExternalFilesDir(Environment.DIRECTORY_DOWNLOADS)
+                    ?: context.filesDir
+                File(downloadsDir, entity.filename).delete()
+            }
+        } catch (_: Exception) {
+            // File may already be gone — that's fine
         }
     }
 }

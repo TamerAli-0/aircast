@@ -8,6 +8,7 @@ import androidx.datastore.preferences.core.PreferenceDataStoreFactory
 import androidx.room.Room
 import com.aircast.data.datastore.PreferencesRepository
 import com.aircast.data.db.AirCastDatabase
+import com.aircast.data.headers.HeaderStore
 import com.aircast.data.db.BookmarkDao
 import com.aircast.data.db.DownloadDao
 import com.aircast.data.db.EpgProgramDao
@@ -88,6 +89,8 @@ object AppModule {
     fun provideDownloadRepository(
         dao: DownloadDao,
         okHttpClient: OkHttpClient,
-        @ApplicationContext context: Context
-    ): DownloadRepository = DownloadRepository(dao, okHttpClient, context)
+        @ApplicationContext context: Context,
+        preferencesRepository: PreferencesRepository,
+        headerStore: HeaderStore
+    ): DownloadRepository = DownloadRepository(dao, okHttpClient, context, preferencesRepository, headerStore)
 }
