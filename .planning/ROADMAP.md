@@ -8,7 +8,7 @@
 
 | # | Phase | Goal | Requirements | Success Criteria |
 |---|-------|------|--------------|------------------|
-| 1 | 2/3 | In Progress|  | 5 |
+| 1 | 3/3 | Complete   | 2026-04-03 | 5 |
 | 2 | Bug Sweep & Settings Sync | Every toggle works, every bug fixed, app is stable | FIX-01..06, SYNC-01..04 | 10 |
 | 3 | UI Overhaul | Modern Material 3 UI — themes, animations, Library redesign, status strip | UI-01..08 | 8 |
 | 4 | GeckoView Integration | Replace WebView with GeckoView — GPU-safe browsing on every device | BROW-01, BROW-04, BROW-05, BROW-06 | 4 |
