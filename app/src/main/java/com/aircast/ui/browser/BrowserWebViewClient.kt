@@ -7,6 +7,7 @@ import android.webkit.WebResourceRequest
 import android.webkit.WebResourceResponse
 import android.webkit.WebView
 import android.webkit.WebViewClient
+import com.aircast.data.headers.HeaderStore
 import okhttp3.OkHttpClient
 import okhttp3.Request
 import java.util.Collections
@@ -31,7 +32,8 @@ open class BrowserWebViewClient(
     private val onLoadingStarted: () -> Unit,
     private val onLoadingFinished: () -> Unit,
     private val onPageChanged: (url: String, title: String, canGoBack: Boolean, canGoForward: Boolean) -> Unit,
-    private val onVideoDetected: (url: String) -> Unit
+    private val onVideoDetected: (url: String) -> Unit,
+    val headerStore: HeaderStore
 ) : WebViewClient() {
 
     private val mainHandler = Handler(Looper.getMainLooper())
@@ -80,17 +82,13 @@ open class BrowserWebViewClient(
         // ── Header + Cookie caching (runs BEFORE video check) ─────────────
         // Cache headers for EVERY request so MediaProxyServer can replay them
         // upstream. This captures Auth, Referer, User-Agent, and Cookie headers
-        // that sites require for DRM-free streams. Thread-safe: ConcurrentHashMap.
+        // that sites require for DRM-free streams. Thread-safe via HeaderStore.
         val headers = mutableMapOf<String, String>()
         headers.putAll(request.requestHeaders)
         CookieManager.getInstance().getCookie(url)?.let { cookie ->
             headers["Cookie"] = cookie
         }
-        headerCache[url] = headers
-        // LRU eviction: keep at most MAX_CACHE_SIZE entries
-        if (headerCache.size > MAX_CACHE_SIZE) {
-            headerCache.keys.iterator().let { it.next(); it.remove() }
-        }
+        headerStore.store(url, headers)
 
         // ── Video detection ────────────────────────────────────────────────
         // Only check URLs that look like video — avoids posting to main thread on every request
@@ -183,42 +181,6 @@ open class BrowserWebViewClient(
         /** Clear HEAD-checked URL cache — call on page navigation */
         fun clearHeadCache() {
             headCheckedUrls.clear()
-        }
-
-        const val MAX_CACHE_SIZE = 500
-
-        /**
-         * Shared header cache across all BrowserWebViewClient instances.
-         * Keyed by full URL → map of request headers including Cookie.
-         * Populated by shouldInterceptRequest on every WebView request.
-         */
-        val headerCache = ConcurrentHashMap<String, Map<String, String>>()
-
-        /**
-         * Returns cached headers for [url].
-         *
-         * Lookup strategy:
-         * 1. Exact URL match — most precise.
-         * 2. Domain-level fallback — any cached URL sharing the same scheme+host.
-         *    Cookies are domain-wide so this is safe and avoids misses on
-         *    query-string variations of the same video URL.
-         *
-         * Returns empty map if nothing is cached for this URL or domain.
-         */
-        fun getCachedHeaders(url: String): Map<String, String> {
-            // 1. Exact match
-            headerCache[url]?.let { return it }
-
-            // 2. Domain fallback — extract scheme+host and find any matching entry
-            val schemeHost = runCatching {
-                val parsed = java.net.URL(url)
-                "${parsed.protocol}://${parsed.host}"
-            }.getOrNull() ?: return emptyMap()
-
-            return headerCache.entries
-                .firstOrNull { it.key.startsWith(schemeHost) }
-                ?.value
-                ?: emptyMap()
         }
     }
 }

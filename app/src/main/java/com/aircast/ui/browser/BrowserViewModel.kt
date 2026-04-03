@@ -6,6 +6,7 @@ import androidx.lifecycle.viewModelScope
 import com.aircast.data.datastore.PreferencesRepository
 import com.aircast.data.db.BookmarkDao
 import com.aircast.data.db.HistoryDao
+import com.aircast.data.headers.HeaderStore
 import com.aircast.data.repository.SiteSettingsRepository
 import com.aircast.domain.model.Bookmark
 import com.aircast.domain.model.HistoryEntry
@@ -13,8 +14,10 @@ import com.aircast.domain.model.SiteSettingsEntity
 import android.util.Log
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 import javax.inject.Inject
 
@@ -41,7 +44,8 @@ class BrowserViewModel @Inject constructor(
     private val historyDao: HistoryDao,
     private val bookmarkDao: BookmarkDao,
     private val preferencesRepository: PreferencesRepository,
-    private val siteSettingsRepository: SiteSettingsRepository
+    private val siteSettingsRepository: SiteSettingsRepository,
+    val headerStore: HeaderStore
 ) : ViewModel() {
 
     private val _uiState = MutableStateFlow(BrowserUiState())
@@ -53,28 +57,57 @@ class BrowserViewModel @Inject constructor(
     private val detectedUrlSet = mutableSetOf<String>()
 
     private val _disabledDomains = MutableStateFlow<Set<String>>(emptySet())
+    /** In-memory mirror updated synchronously on toggle — eliminates DataStore race. */
+    private val _localDisabledDomains = mutableSetOf<String>()
+
+    // ── Settings flows (wired to SettingsScreen preferences) ──────────
+
+    private var _adBlockGlobal = true
+    private var _desktopMode = false
+    private var _jsEnabled = true
+
+    val searchEngine: StateFlow<String> = preferencesRepository.searchEngine
+        .stateIn(viewModelScope, SharingStarted.Eagerly, "google")
+    val desktopMode: StateFlow<Boolean> = preferencesRepository.desktopMode
+        .stateIn(viewModelScope, SharingStarted.Eagerly, false)
+    val browserJavascript: StateFlow<Boolean> = preferencesRepository.browserJavascript
+        .stateIn(viewModelScope, SharingStarted.Eagerly, true)
+    val mseDisableEnabled: StateFlow<Boolean> = preferencesRepository.mseDisableEnabled
+        .stateIn(viewModelScope, SharingStarted.Eagerly, true)
 
     init {
         viewModelScope.launch {
             preferencesRepository.adBlockDisabledDomains.collect { disabled ->
                 _disabledDomains.value = disabled
+                _localDisabledDomains.clear()
+                _localDisabledDomains.addAll(disabled)
                 updateAdBlockState()
             }
+        }
+        viewModelScope.launch {
+            preferencesRepository.adBlockGlobal.collect { global ->
+                _adBlockGlobal = global
+                updateAdBlockState()
+            }
+        }
+        viewModelScope.launch {
+            preferencesRepository.desktopMode.collect { _desktopMode = it }
+        }
+        viewModelScope.launch {
+            preferencesRepository.browserJavascript.collect { _jsEnabled = it }
         }
     }
 
     private fun updateAdBlockState() {
-        val host = android.net.Uri.parse(_uiState.value.currentUrl).host?.lowercase()?.removePrefix("www.") ?: ""
-        val enabled = host.isBlank() || !_disabledDomains.value.contains(host)
-        _uiState.value = _uiState.value.copy(adBlockEnabled = enabled)
+        _uiState.value = _uiState.value.copy(adBlockEnabled = _adBlockGlobal)
     }
 
     fun toggleAdBlock() {
-        val host = android.net.Uri.parse(_uiState.value.currentUrl).host?.lowercase()?.removePrefix("www.") ?: return
-        if (host.isBlank()) return
+        // Global toggle — synced with Settings "Ad Blocker" switch
+        _adBlockGlobal = !_adBlockGlobal
+        updateAdBlockState()
         viewModelScope.launch {
-            preferencesRepository.toggleAdBlock(host)
-            // _disabledDomains collector will pick up the change and call updateAdBlockState()
+            preferencesRepository.setAdBlockGlobal(_adBlockGlobal)
         }
     }
 
@@ -228,14 +261,20 @@ class BrowserViewModel @Inject constructor(
         _uiState.value = _uiState.value.copy(showBookmarksSheet = false)
     }
 
-    companion object {
-        /** Normalize user input to a loadable URL */
-        fun normalizeUrl(input: String): String {
-            val trimmed = input.trim()
-            return when {
-                trimmed.startsWith("http://") || trimmed.startsWith("https://") -> trimmed
-                trimmed.contains(".") -> "https://$trimmed"
-                else -> "https://www.google.com/search?q=${Uri.encode(trimmed)}"
+    /** Normalize user input to a loadable URL, using the configured search engine */
+    fun normalizeUrl(input: String): String {
+        val trimmed = input.trim()
+        return when {
+            trimmed.startsWith("http://") || trimmed.startsWith("https://") -> trimmed
+            trimmed.contains(".") -> "https://$trimmed"
+            else -> {
+                val q = Uri.encode(trimmed)
+                when (searchEngine.value) {
+                    "duckduckgo" -> "https://duckduckgo.com/?q=$q"
+                    "bing" -> "https://www.bing.com/search?q=$q"
+                    "yahoo" -> "https://search.yahoo.com/search?p=$q"
+                    else -> "https://www.google.com/search?q=$q"
+                }
             }
         }
     }

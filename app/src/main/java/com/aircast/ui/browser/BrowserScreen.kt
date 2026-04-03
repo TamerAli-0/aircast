@@ -86,6 +86,7 @@ import androidx.navigation.NavController
 import coil3.compose.AsyncImage
 import android.content.Intent
 import com.aircast.billing.SubscriptionTier
+import com.aircast.data.headers.HeaderStore
 import com.aircast.domain.model.CastDevice
 import com.aircast.download.DownloadService
 import com.aircast.ui.cast.CastViewModel
@@ -110,6 +111,9 @@ fun BrowserScreen(
     val bookmarks by viewModel.bookmarks.collectAsStateWithLifecycle(initialValue = emptyList())
     val selectedDevice by castViewModel.selectedDevice.collectAsStateWithLifecycle()
     val defaultSegmentCount by downloadViewModel.defaultSegmentCount.collectAsStateWithLifecycle()
+    val desktopModeVal by viewModel.desktopMode.collectAsStateWithLifecycle()
+    val jsEnabled by viewModel.browserJavascript.collectAsStateWithLifecycle()
+    val mseDisable by viewModel.mseDisableEnabled.collectAsStateWithLifecycle()
     val clipboardManager = LocalClipboardManager.current
     val context = LocalContext.current
 
@@ -164,7 +168,7 @@ fun BrowserScreen(
                     if (!focused) urlText = uiState.currentUrl
                 },
                 onNavigate = { url ->
-                    webViewRef?.loadUrl(BrowserViewModel.normalizeUrl(url))
+                    webViewRef?.loadUrl(viewModel.normalizeUrl(url))
                     isFocused = false
                 },
                 onBack = { webViewRef?.goBack() },
@@ -217,14 +221,32 @@ fun BrowserScreen(
                 }
             }
 
+            // Status alerts
+            com.aircast.ui.theme.StatusAlertCard(
+                visible = !uiState.adBlockEnabled,
+                icon = Icons.Filled.Security,
+                message = "Ad blocker is off",
+                color = MaterialTheme.colorScheme.error
+            )
+            com.aircast.ui.theme.StatusAlertCard(
+                visible = desktopModeVal,
+                icon = Icons.Filled.Cast,
+                message = "Desktop mode active",
+                color = MaterialTheme.colorScheme.tertiary
+            )
+
             CastWebView(
                 userAgent = CHROME_MOBILE_USER_AGENT,
+                headerStore = viewModel.headerStore,
                 onWebViewCreated = { webViewRef = it },
                 onWebViewClientCreated = { webViewClientRef = it },
                 onPageChanged = onPageChanged,
                 onLoadingChanged = onLoadingChanged,
                 onVideoDetected = onVideoDetected,
                 adBlockEnabled = uiState.adBlockEnabled,
+                desktopMode = desktopModeVal,
+                jsEnabled = jsEnabled,
+                mseDisable = mseDisable,
                 modifier = Modifier.weight(1f)
             )
 
@@ -470,20 +492,28 @@ private fun SiteInfoCard(
 @Composable
 private fun CastWebView(
     userAgent: String,
+    headerStore: HeaderStore,
     onWebViewCreated: (WebView) -> Unit,
     onWebViewClientCreated: (BrowserWebViewClient) -> Unit = {},
     onPageChanged: (String, String, Boolean, Boolean) -> Unit,
     onLoadingChanged: (Boolean) -> Unit,
     onVideoDetected: (String) -> Unit,
     adBlockEnabled: Boolean,
+    desktopMode: Boolean = false,
+    jsEnabled: Boolean = true,
+    mseDisable: Boolean = true,
     modifier: Modifier = Modifier
 ) {
     AndroidView(
         factory = { ctx ->
             WebView(ctx).apply {
-                // Prevents GPU texture competition between WebView's Chromium and Compose on Mali GPUs
+                // Mali GPU BAD_ALLOC: WebView + Compose cannot share GPU on this chipset.
+                // WebView must use SOFTWARE. Performance optimized by renderer priority +
+                // offscreen pre-raster to reduce re-draws.
                 setLayerType(android.view.View.LAYER_TYPE_SOFTWARE, null)
-                settings.javaScriptEnabled = true
+                setRendererPriorityPolicy(WebView.RENDERER_PRIORITY_BOUND, true)
+                settings.offscreenPreRaster = true
+                settings.javaScriptEnabled = jsEnabled
                 settings.domStorageEnabled = true
                 settings.databaseEnabled = true
                 settings.useWideViewPort = true
@@ -507,7 +537,8 @@ private fun CastWebView(
                     onLoadingStarted = { onLoadingChanged(true) },
                     onLoadingFinished = { onLoadingChanged(false) },
                     onPageChanged = { url, title, canBack, canFwd -> onPageChanged(url, title, canBack, canFwd) },
-                    onVideoDetected = { url -> onVideoDetected(url) }
+                    onVideoDetected = { url -> onVideoDetected(url) },
+                    headerStore = headerStore
                 ) {
                     override fun shouldInterceptRequest(
                         view: WebView, request: WebResourceRequest
@@ -622,7 +653,17 @@ private fun CastWebView(
                 loadUrl("https://www.google.com")
             }
         },
-        update = { webView -> onWebViewCreated(webView) },
+        update = { webView ->
+            onWebViewCreated(webView)
+            // Live-update settings when changed in SettingsScreen
+            webView.settings.javaScriptEnabled = jsEnabled
+            webView.settings.useWideViewPort = desktopMode
+            webView.settings.loadWithOverviewMode = !desktopMode
+            if (desktopMode) {
+                webView.settings.userAgentString = webView.settings.userAgentString
+                    .replace("Mobile ", "")
+            }
+        },
         modifier = modifier
     )
 }
