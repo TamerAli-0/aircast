@@ -18,8 +18,8 @@
 
 - [ ] **CODE-01**: Split BrowserScreen.kt (700+ lines) into composable sub-files
 - [ ] **CODE-02**: Decompose CastViewModel (556 lines, 14 deps) into thin ViewModel + injected managers
-- [ ] **CODE-03**: Extract HeaderStore singleton from BrowserWebViewClient — break UI→data layer coupling
-- [ ] **CODE-04**: Convert all preferences `.first()` calls to `.stateIn()` flows — settings sync instantly everywhere
+- [x] **CODE-03**: Extract HeaderStore singleton from BrowserWebViewClient — break UI→data layer coupling
+- [x] **CODE-04**: Convert all preferences `.first()` calls to `.stateIn()` flows — settings sync instantly everywhere
 - [ ] **CODE-05**: Split DownloadRepository into scheduler + task runner
 
 ### Settings Sync
