@@ -23,6 +23,7 @@ import androidx.compose.material.icons.filled.Bookmark
 import androidx.compose.material.icons.filled.Cast
 import androidx.compose.material.icons.filled.ContentCopy
 import androidx.compose.material.icons.filled.Edit
+import androidx.compose.material.icons.filled.Security
 import androidx.compose.material.icons.filled.Share
 import androidx.compose.material3.Badge
 import androidx.compose.material3.Button
@@ -30,6 +31,7 @@ import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.FloatingActionButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
+import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.OutlinedButton
@@ -46,6 +48,43 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import coil3.compose.AsyncImage
+
+@Composable
+internal fun BrowserStatusBar(
+    isLoading: Boolean,
+    slowLoadWarning: Boolean,
+    adBlockEnabled: Boolean,
+    desktopMode: Boolean
+) {
+    AnimatedVisibility(visible = isLoading) {
+        Column {
+            LinearProgressIndicator(modifier = Modifier.fillMaxWidth())
+            AnimatedVisibility(visible = slowLoadWarning) {
+                Text(
+                    text = "Slow connection — page is taking longer than usual",
+                    style = MaterialTheme.typography.labelSmall,
+                    color = MaterialTheme.colorScheme.error.copy(alpha = 0.8f),
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .background(MaterialTheme.colorScheme.errorContainer.copy(alpha = 0.2f))
+                        .padding(horizontal = 12.dp, vertical = 4.dp)
+                )
+            }
+        }
+    }
+    com.aircast.ui.theme.StatusAlertCard(
+        visible = !adBlockEnabled,
+        icon = Icons.Filled.Security,
+        message = "Ad blocker is off",
+        color = MaterialTheme.colorScheme.error
+    )
+    com.aircast.ui.theme.StatusAlertCard(
+        visible = desktopMode,
+        icon = Icons.Filled.Cast,
+        message = "Desktop mode active",
+        color = MaterialTheme.colorScheme.tertiary
+    )
+}
 
 @Composable
 internal fun SiteInfoCard(

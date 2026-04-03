@@ -1,61 +1,13 @@
 package com.aircast.ui.browser
 
-import android.net.Uri
-import android.webkit.DownloadListener
-import android.webkit.WebChromeClient
-import android.webkit.WebResourceRequest
-import android.webkit.WebResourceResponse
+import android.content.Intent
 import android.webkit.WebView
 import androidx.activity.compose.BackHandler
-import androidx.webkit.WebViewCompat
-import androidx.webkit.WebViewFeature
-import com.aircast.adblock.AdBlockEngine
-import com.aircast.app.R
-import androidx.compose.foundation.background
-import androidx.compose.animation.AnimatedVisibility
-import androidx.compose.animation.fadeIn
-import androidx.compose.animation.fadeOut
-import androidx.compose.animation.slideInVertically
-import androidx.compose.animation.slideOutVertically
-import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.filled.ArrowBack
-import androidx.compose.material.icons.automirrored.filled.ArrowForward
-import androidx.compose.material.icons.filled.Bookmark
-import androidx.compose.material.icons.filled.BookmarkBorder
-import androidx.compose.material.icons.filled.Cast
-import androidx.compose.material.icons.filled.CastConnected
-import androidx.compose.material.icons.filled.Close
-import androidx.compose.material.icons.filled.ContentCopy
-import androidx.compose.material.icons.filled.Edit
-import androidx.compose.material.icons.filled.Refresh
-import androidx.compose.material.icons.filled.Security
-import androidx.compose.material.icons.filled.Share
-import androidx.compose.material3.Button
-import androidx.compose.material3.ModalBottomSheet
-import androidx.compose.material3.OutlinedButton
-import androidx.compose.material3.rememberModalBottomSheetState
-import androidx.compose.material3.Badge
 import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.FloatingActionButton
-import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
-import androidx.compose.material3.LinearProgressIndicator
-import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedTextField
-import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
@@ -66,28 +18,15 @@ import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.foundation.text.KeyboardActions
-import androidx.compose.foundation.text.KeyboardOptions
-import androidx.compose.ui.focus.FocusRequester
-import androidx.compose.ui.focus.focusRequester
-import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.platform.LocalClipboardManager
 import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.platform.LocalFocusManager
-import androidx.compose.ui.platform.LocalSoftwareKeyboardController
-import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.AnnotatedString
-import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.viewinterop.AndroidView
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.navigation.NavController
-import coil3.compose.AsyncImage
-import android.content.Intent
+import com.aircast.adblock.AdBlockEngine
 import com.aircast.billing.SubscriptionTier
-import com.aircast.data.headers.HeaderStore
-import com.aircast.domain.model.CastDevice
 import com.aircast.download.DownloadService
 import com.aircast.ui.cast.CastViewModel
 import com.aircast.ui.downloads.DownloadViewModel
@@ -199,35 +138,11 @@ fun BrowserScreen(
                 }
             )
 
-            AnimatedVisibility(visible = uiState.isLoading) {
-                Column {
-                    LinearProgressIndicator(modifier = Modifier.fillMaxWidth())
-                    AnimatedVisibility(visible = uiState.slowLoadWarning) {
-                        Text(
-                            text = "Slow connection — page is taking longer than usual",
-                            style = MaterialTheme.typography.labelSmall,
-                            color = MaterialTheme.colorScheme.error.copy(alpha = 0.8f),
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .background(MaterialTheme.colorScheme.errorContainer.copy(alpha = 0.2f))
-                                .padding(horizontal = 12.dp, vertical = 4.dp)
-                        )
-                    }
-                }
-            }
-
-            // Status alerts
-            com.aircast.ui.theme.StatusAlertCard(
-                visible = !uiState.adBlockEnabled,
-                icon = Icons.Filled.Security,
-                message = "Ad blocker is off",
-                color = MaterialTheme.colorScheme.error
-            )
-            com.aircast.ui.theme.StatusAlertCard(
-                visible = desktopModeVal,
-                icon = Icons.Filled.Cast,
-                message = "Desktop mode active",
-                color = MaterialTheme.colorScheme.tertiary
+            BrowserStatusBar(
+                isLoading = uiState.isLoading,
+                slowLoadWarning = uiState.slowLoadWarning,
+                adBlockEnabled = uiState.adBlockEnabled,
+                desktopMode = desktopModeVal
             )
 
             CastWebView(
@@ -321,4 +236,3 @@ fun BrowserScreen(
         )
     }
 }
-
