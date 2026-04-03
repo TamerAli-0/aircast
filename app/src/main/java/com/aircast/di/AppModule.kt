@@ -8,7 +8,6 @@ import androidx.datastore.preferences.core.PreferenceDataStoreFactory
 import androidx.room.Room
 import com.aircast.data.datastore.PreferencesRepository
 import com.aircast.data.db.AirCastDatabase
-import com.aircast.data.headers.HeaderStore
 import com.aircast.data.db.BookmarkDao
 import com.aircast.data.db.DownloadDao
 import com.aircast.data.db.EpgProgramDao
@@ -17,7 +16,6 @@ import com.aircast.data.db.IptvChannelDao
 import com.aircast.data.db.IptvPlaylistDao
 import com.aircast.data.db.SiteSettingsDao
 import com.aircast.data.repository.SiteSettingsRepository
-import com.aircast.download.DownloadRepository
 import dagger.Module
 import dagger.Provides
 import dagger.hilt.InstallIn
@@ -84,13 +82,6 @@ object AppModule {
     @Singleton
     fun provideOkHttpClient(): OkHttpClient = OkHttpClient.Builder().build()
 
-    @Provides
-    @Singleton
-    fun provideDownloadRepository(
-        dao: DownloadDao,
-        okHttpClient: OkHttpClient,
-        @ApplicationContext context: Context,
-        preferencesRepository: PreferencesRepository,
-        headerStore: HeaderStore
-    ): DownloadRepository = DownloadRepository(dao, okHttpClient, context, preferencesRepository, headerStore)
+    // DownloadRepository, DownloadScheduler, DownloadTaskRunner, CastSessionCoordinator,
+    // and PlaybackManager all use @Singleton @Inject constructor — Hilt provides them automatically.
 }

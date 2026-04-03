@@ -17,6 +17,7 @@ import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.async
 import kotlinx.coroutines.awaitAll
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import okhttp3.OkHttpClient
 import okhttp3.Request
@@ -274,8 +275,3 @@ class DownloadTaskRunner @Inject constructor(
         }
 }
 
-// Extension to allow scope.launch in the task runner (mirrors the Kotlin stdlib pattern)
-private fun CoroutineScope.launch(
-    context: kotlin.coroutines.CoroutineContext = kotlinx.coroutines.Dispatchers.IO,
-    block: suspend CoroutineScope.() -> Unit
-) = kotlinx.coroutines.launch(context, block = block)
