@@ -2,7 +2,7 @@ package com.aircast.proxy
 
 import android.content.Context
 import android.net.wifi.WifiManager
-import com.aircast.ui.browser.BrowserWebViewClient
+import com.aircast.data.headers.HeaderStore
 import dagger.hilt.android.qualifiers.ApplicationContext
 import fi.iki.elonen.NanoHTTPD
 import okhttp3.ConnectionPool
@@ -36,7 +36,8 @@ import javax.inject.Singleton
  */
 @Singleton
 class MediaProxyServer @Inject constructor(
-    @ApplicationContext private val context: Context
+    @ApplicationContext private val context: Context,
+    private val headerStore: HeaderStore
 ) : NanoHTTPD(0) {   // port 0 → OS assigns a free port
 
     // ── Registry ────────────────────────────────────────────────────────────
@@ -82,7 +83,7 @@ class MediaProxyServer @Inject constructor(
 
         // Merge: cached browser headers as base, explicit headers override
         val mergedHeaders = mutableMapOf<String, String>()
-        mergedHeaders.putAll(BrowserWebViewClient.getCachedHeaders(sourceUrl))
+        mergedHeaders.putAll(headerStore.getHeaders(sourceUrl))
         mergedHeaders.putAll(headers)
 
         registry[token] = ProxyEntry(sourceUrl, mergedHeaders, mimeType)
