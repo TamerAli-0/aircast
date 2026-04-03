@@ -1,257 +1,120 @@
-# Requirements: AirCast
+# Requirements: AirCast v3.0
 
-**Defined:** 2026-03-16
-**Core Value:** User finds any video or audio on the internet and casts it to their TV in under 3 taps — with the smoothest, most premium-feeling casting experience on Android.
+**Defined:** 2026-04-03
+**Core Value:** Cast or download any video from any website to any screen, on any device, with zero friction.
 
-## v1 Requirements (Shipped)
+## v1 Requirements
 
-### Casting Protocols
+### Browser Engine
 
-- [x] **CAST-01**: User can discover Chromecast/Android TV/Google TV devices on local network
-- [x] **CAST-02**: User can cast video URL to Chromecast with play/pause/seek controls
-- [x] **CAST-03**: User can discover DLNA/UPnP smart TVs (LG, Sony, Xiaomi, etc.)
-- [x] **CAST-04**: User can cast video URL to DLNA device with play/pause/seek controls
-- [x] **CAST-05**: Device discovery auto-scans on app open, remembers last-used device, instant reconnect
-- [x] **CAST-06**: User can manually enter device IP if auto-discovery fails (mesh WiFi fallback)
-- [x] **CAST-07**: Cast session persists when app is backgrounded or phone screen is off
-- [x] **CAST-08**: Foreground service with media notification (play/pause/seek/stop from notification)
+- [ ] **BROW-01**: Replace Android WebView with GeckoView — no GPU crashes on any device (Mali, Adreno, PowerVR)
+- [ ] **BROW-02**: Video detection via bundled WebExtension (webRequest.onBeforeRequest) — detect HLS/DASH/MP4/WebM
+- [ ] **BROW-03**: Ad blocker at engine level (GeckoView ContentBlocking + WebExtension) — global toggle synced with Settings
+- [ ] **BROW-04**: Basic browser features: URL bar, back/forward, refresh, bookmarks, history
+- [ ] **BROW-05**: Desktop mode toggle in toolbar
+- [ ] **BROW-06**: Browser feels fast and responsive on budget devices (Infinix X6833B baseline)
 
-### Browser & Video Detection
+### Code Quality
 
-- [x] **BROW-01**: Built-in WebView browser with URL bar and navigation (back/forward/refresh)
-- [x] **BROW-02**: JS injection detects video URLs on any webpage (XHR/fetch/blob/MutationObserver)
-- [x] **BROW-03**: Floating "Cast" button appears when video is detected on current page
-- [x] **BROW-04**: User can bookmark websites for quick access
-- [x] **BROW-05**: Browser history shows real URLs and page titles
-- [x] **BROW-06**: Picture-in-Picture mode — browse for next video while current one is casting
+- [ ] **CODE-01**: Split BrowserScreen.kt (700+ lines) into composable sub-files
+- [ ] **CODE-02**: Decompose CastViewModel (556 lines, 14 deps) into thin ViewModel + injected managers
+- [ ] **CODE-03**: Extract HeaderStore singleton from BrowserWebViewClient — break UI→data layer coupling
+- [ ] **CODE-04**: Convert all preferences `.first()` calls to `.stateIn()` flows — settings sync instantly everywhere
+- [ ] **CODE-05**: Split DownloadRepository into scheduler + task runner
 
-### Subtitles
+### Settings Sync
 
-- [x] **SUBT-01**: User can load external subtitle files (SRT, VTT, ASS)
-- [x] **SUBT-02**: Auto-detect and load subtitles from web page when available
-- [x] **SUBT-03**: Search and download subtitles from OpenSubtitles
-- [x] **SUBT-04**: Real-time subtitle sync adjustment (+/- milliseconds slider while watching)
-- [x] **SUBT-05**: Subtitle position on screen is user-configurable (top/middle/bottom, or drag to place)
-- [x] **SUBT-06**: Subtitle font size, color, background color, opacity all editable
-- [x] **SUBT-07**: Subtitle style preferences persist across sessions
-- [x] **SUBT-08**: Changes to subtitle style/position reflect on TV instantly without restart
-- [x] **SUBT-09**: Custom Cast receiver WebApp for rendering styled subtitles on TV
+- [ ] **SYNC-01**: Every Settings toggle reflects in UI icons instantly (shield, desktop mode, etc.)
+- [ ] **SYNC-02**: Download folder, segment count, max concurrent, WiFi-only all read by DownloadRepository
+- [ ] **SYNC-03**: Auto-connect, auto-resume, skip interval all verified working end-to-end
+- [ ] **SYNC-04**: MSE disable, proxy toggle, subtitle language all verified working
 
-### Video Queue & Playback
+### Bug Fixes
 
-- [x] **QUEUE-01**: User can queue multiple videos to play back-to-back
-- [x] **QUEUE-02**: User can reorder, add, remove items in queue
-- [x] **QUEUE-03**: Auto-advance to next video in queue when current finishes
-- [x] **QUEUE-04**: Next episode detection on web pages (detects "next episode" links)
-- [x] **QUEUE-05**: Video history with progress — resume from where user left off
-- [x] **QUEUE-06**: Sleep timer — auto-stop casting after user-set duration
+- [ ] **FIX-01**: Cast bar never shows without an active cast session
+- [ ] **FIX-02**: Ad blocker shield is global toggle — on/off for all sites, synced with Settings
+- [ ] **FIX-03**: WebView casting works (proxy sends correct Referer + cookies)
+- [ ] **FIX-04**: Downloads: delete from list, delete file, cancel, clear completed all work
+- [ ] **FIX-05**: Completed downloads don't show progress bars
+- [ ] **FIX-06**: Video picker shows clean cards (one per video) not 3 rows per video
 
-### M3U / IPTV
+### UI Overhaul
 
-- [x] **IPTV-01**: User can load local or remote M3U/M3U8 playlist files
-- [x] **IPTV-02**: Channel browser — browse, search, filter channels from loaded playlist
-- [x] **IPTV-03**: Cast any IPTV channel to TV
-- [x] **IPTV-04**: EPG (Electronic Program Guide) support if playlist includes it
+- [ ] **UI-01**: Unified Library screen — vertical scroll with sections (Continue Watching, Downloads, Local Media, IPTV, NAS), no tabs
+- [ ] **UI-02**: Dynamic color theme (Android 12+ wallpaper-based) with fallback
+- [ ] **UI-03**: Pure Black AMOLED theme option
+- [ ] **UI-04**: Animated expand/collapse on all expandable UI elements
+- [ ] **UI-05**: Status alert cards in browser (ad blocker off, desktop mode on)
+- [ ] **UI-06**: Download filter chips (All / Active / Done / Failed) with animated checkmark
+- [ ] **UI-07**: Live Status Strip above nav bar — shows download progress/speed across all screens
+- [ ] **UI-08**: Transparent nav bar (edge-to-edge feel)
 
-### Local Media
+### Casting
 
-- [x] **LOCAL-01**: User can browse and cast video/audio files from phone storage
-- [x] **LOCAL-02**: Supported formats: MP4, MKV, AVI, WebM, MOV, MP3, FLAC
+- [ ] **CAST-01**: Dual health check for cast sessions (CastSession.isConnected + RemoteMediaClient.getMediaStatus != null)
+- [ ] **CAST-02**: Device discovery fast — devices appear within 2-3 seconds
+- [ ] **CAST-03**: Queue auto-advance works without race conditions
 
-### Gesture Remote
+### Downloads
 
-- [x] **GEST-01**: Swipe left/right to seek forward/backward on TV
-- [x] **GEST-02**: Swipe up/down to control volume on TV
-- [x] **GEST-03**: Tap to play/pause
-- [x] **GEST-04**: Double-tap to skip forward/backward
-- [x] **GEST-05**: Remote control screen with traditional buttons as alternative to gestures
+- [ ] **DL-01**: Download dialog shows file size estimate + editable segments (defaults from Settings)
+- [ ] **DL-02**: TS-to-MP4 conversion after HLS downloads (users can't play .ts files)
+- [ ] **DL-03**: Progress notification with pause/cancel actions (rate-limited, not spammy)
+- [ ] **DL-04**: WiFi-only mode queues downloads with "Waiting for WiFi" message
 
-### UI / Theme
+### Play Store Readiness
 
-- [x] **UI-01**: Dark glassmorphism design — frosted glass cards, glow accents, premium feel
-- [x] **UI-02**: 4 switchable theme variants: Electric Cyan, Violet Pulse, Amber Fire, Neon Mint
-- [x] **UI-03**: Every button and UI element is functional — no dead/placeholder elements
-- [x] **UI-04**: Ambient "Now Playing" screen with glassmorphism effects while casting
-- [x] **UI-05**: Smooth animations and transitions throughout
-- [x] **UI-06**: Intuitive navigation — user understands where to go without instructions
+- [ ] **STORE-01**: R8/ProGuard obfuscation with tested release APK (Media3 keep rules verified)
+- [ ] **STORE-02**: Android 14+ foreground service type declarations (dataSync, mediaPlayback, connectedDevice)
+- [ ] **STORE-03**: Crash-free on budget + flagship devices
+- [ ] **STORE-04**: No hardcoded streaming site URLs — user navigates to their own sites
+- [ ] **STORE-05**: Privacy policy + store listing emphasizes "casting" not "downloading"
 
-### Auth & Monetization
+### Manual Test Matrix
 
-- [x] **AUTH-01**: Google Sign-In for account creation and login
-- [x] **AUTH-02**: Subscription system via Google Play Billing (tiers TBD)
-- [x] **AUTH-03**: Free tier with ads (non-intrusive, no interrupting video)
-- [x] **AUTH-04**: Premium tier removes ads + unlocks premium features (TBD)
+- [ ] **TEST-01**: Every casting path tested (Chromecast, DLNA) with proxy on/off
+- [ ] **TEST-02**: Every download path tested (HTTP multi-segment, HLS, DASH) — pause, resume, cancel
+- [ ] **TEST-03**: Every settings toggle verified working end-to-end
+- [ ] **TEST-04**: R8 release build tested with all features
+- [ ] **TEST-05**: Budget device (Infinix) + flagship (if available) tested
 
 ## v2 Requirements
 
-### Proxy Server
+### Post-Launch Features
 
-- [x] **PROXY-01**: Phone runs local HTTP proxy that relays media URLs to cast devices with original cookies/headers
-- [x] **PROXY-02**: Proxy handles HLS streams (relays .m3u8 manifest + .ts segments with auth)
-- [x] **PROXY-03**: Cast devices receive `http://PHONE_IP:PORT/proxy/ID/` URLs instead of raw source URLs
-- [x] **PROXY-04**: Proxy supports range requests (HTTP 206) for seek on DLNA devices
-
-### Video Detection (Enhanced)
-
-- [x] **DETECT-01**: MSE disable injection — `window.MediaSource = null` forces sites to fall back to direct MP4/M3U8
-- [x] **DETECT-02**: HTTP-level Content-Type inspection catches video MIME types from all requests (not just JS bridge)
-- [x] **DETECT-03**: Combined detection: JS bridge + HTTP intercept + MSE disable work together
-- [x] **DETECT-04**: Detected video URLs are automatically routed through the proxy before casting
-
-### Session Resilience
-
-- [x] **SESS-01**: Cast session reconnects automatically after WiFi blip or brief disconnect
-- [x] **SESS-02**: `setEnableReconnectionService(true)` enabled for Chromecast sessions
-- [x] **SESS-03**: DLNA polling recovers gracefully from temporary network loss
-
-### Local Playback
-
-- [x] **PLAY-01**: In-app ExoPlayer plays video on phone when no cast device is available
-- [x] **PLAY-02**: Video rotation via `setRequestedOrientation()` in local player
-- [x] **PLAY-03**: Local player supports same formats as casting (MP4, MKV, WebM, HLS)
-- [x] **PLAY-04**: User can switch between local playback and casting mid-video
-
-### Bug Fixes & Stability
-
-- [x] **FIX-01**: URL bar text sync fixed (no clobbering user input during navigation)
-- [x] **FIX-02**: Bottom sheet controls respond correctly during buffering states
-- [x] **FIX-03**: DLNA transport status displays accurate play/pause/stop state
-
-### Download Engine
-
-- [x] **DL-01**: User can download any detected video/audio with a single tap from the Cast button menu
-- [x] **DL-02**: Downloads split into 1-32 segments with byte-range requests for maximum speed
-- [x] **DL-03**: Download progress shows per-segment status, speed (bytes/sec), and ETA
-- [x] **DL-04**: Interrupted downloads resume from exact byte position (per-segment state in Room DB)
-- [x] **DL-05**: User can pause, resume, cancel, and retry downloads
-- [x] **DL-06**: Download notification with progress bar and pause/cancel controls
-- [x] **DL-07**: User can choose download folder via SAF folder picker
-- [x] **DL-08**: Completed downloads appear in a download list with file size, date, and open/share actions
-
-### HLS/DASH Downloads
-
-- [x] **HLSDL-01**: HLS streams download all .ts segments and merge to single MP4 file
-- [x] **HLSDL-02**: HLS AES-128 encrypted segments decrypted using key from #EXT-X-KEY
-- [x] **HLSDL-03**: DASH MPD manifests parsed to extract segment URLs and media representations
-- [x] **HLSDL-04**: User can select quality/resolution before downloading HLS/DASH streams
-- [x] **HLSDL-05**: Segment download progress visible (e.g., "segment 45/120")
-
-### Smart Ad Blocker
-
-- [x] **ADBLK-01**: Domain-based ad blocking via shouldInterceptRequest filter list
-- [x] **ADBLK-02**: Cosmetic CSS filters injected to hide ad DOM elements visually
-- [x] **ADBLK-03**: Popup/redirect blocker prevents ad-triggered navigation
-- [x] **ADBLK-04**: User can toggle ad blocker on/off per site
-- [x] **ADBLK-05**: Ad blocker does not break legitimate site JS, video players, or navigation
-
-### Per-Site Settings & Header Caching
-
-- [ ] **SITE-01**: All request headers cached from shouldInterceptRequest per URL (ConcurrentHashMap)
-- [ ] **SITE-02**: Cached headers replayed through proxy when casting or downloading
-- [x] **SITE-03**: User can set custom user agent per domain
-- [x] **SITE-04**: Per-site download thread count configurable (for rate-limited sites)
-- [x] **SITE-05**: Per-site cookie handling (auto-attach session cookies from WebView)
-
-### ConnectSDK Migration
-
-- [x] **CSDK-01**: ConnectSDK replaces UPnPCast for DLNA — more robust DIDL-Lite metadata
-- [x] **CSDK-02**: Roku device discovery and casting via ConnectSDK
-- [x] **CSDK-03**: Amazon Fire TV discovery and casting via ConnectSDK
-- [x] **CSDK-04**: LG WebOS native API support via ConnectSDK (replaces generic DLNA for LG TVs)
-- [x] **CSDK-05**: Samsung Smart TV support via DIAL protocol
-- [x] **CSDK-06**: Device picker shows protocol badge per device (Chromecast/DLNA/Roku/Fire TV/WebOS)
-
-## Future Requirements
-
-### Music Integration
-
-- **MUS-01**: Spotify integration — cast Spotify audio to TV/speakers via Spotify App Remote SDK
-- **MUS-02**: Apple Music integration (requires Apple Developer account evaluation)
-- **MUS-03**: Audio capture casting — capture system audio and cast to TV (AudioPlaybackCapture API)
-
-### Advanced Casting
-
-- **ADV-01**: AirPlay protocol support (HTTP v1 experimental — legal review required)
-- **ADV-02**: Multi-screen casting — cast different content to 2+ TVs simultaneously
-- **ADV-03**: SMB/NAS file browsing and casting
-
-### Advanced Features
-
-- **ASUB-01**: VobSub (image-based) subtitle support
-- **ASUB-02**: Subtitle burn-in for DLNA devices (local FFmpeg transcode)
-- **TORR-01**: Torrent downloads via jlibtorrent (BitTorrent protocol)
-- **GRAB-01**: Website grabber — download all resources from a page
+- **POST-01**: Web receiver (phone as localhost server, any browser as receiver)
+- **POST-02**: WiFi Direct fallback (no router needed)
+- **POST-03**: Multi-screen casting (serve to multiple receivers)
+- **POST-04**: 4-digit code pairing via aircast.app/go domain
+- **POST-05**: Batch download (detect all videos on a playlist page)
+- **POST-06**: Download scheduler (off-peak/WiFi-only scheduling)
+- **POST-07**: Tabs (multiple browser tabs)
+- **POST-08**: Incognito mode
+- **POST-09**: Speed dial / most visited on new tab
 
 ## Out of Scope
 
 | Feature | Reason |
 |---------|--------|
-| Screen mirroring / Miracast | Different technology stack, misleads users, not the product |
-| YouTube casting | YouTube actively blocks third-party casting — ongoing maintenance with no stable solution |
-| DRM-protected content (Netflix, Disney+, etc.) | Requires Widevine licensing — not technically solvable without studio deals |
-| iOS version | Android first — iOS deferred until revenue funds Mac + Apple Developer account |
-| Cloud sync / user accounts beyond auth | Overengineering for v2 — local storage sufficient |
-| Built-in piracy sources | Play Store policy violation |
+| Social media extractors | DMCA lawsuit risk — Google removes apps targeting YouTube/Instagram by name |
+| Screen mirroring | Play Store cracking down on scam cast apps. GPU-intensive, drains battery. |
+| VPN / proxy service | Scope creep, separate Play Store policies |
+| Torrent client | Google periodically purges torrent apps from Play Store |
+| AI-powered features | Buzzword, no real value. Fast reliable detection IS what users want. |
+| Cloud sync / accounts | Requires backend infrastructure, overkill for v3.0 |
+| Per-site ad blocker rules | UX complexity for marginal benefit. Global toggle is enough. |
 
 ## Traceability
 
-Updated during roadmap creation — v2.0 milestone.
-
 | Requirement | Phase | Status |
 |-------------|-------|--------|
-| FIX-01 | Phase 9 | Complete |
-| FIX-02 | Phase 9 | Complete |
-| FIX-03 | Phase 9 | Complete |
-| SESS-01 | Phase 10 | Complete |
-| SESS-02 | Phase 10 | Complete |
-| SESS-03 | Phase 10 | Complete |
-| PROXY-01 | Phase 11 | Complete |
-| PROXY-02 | Phase 11 | Complete |
-| PROXY-03 | Phase 11 | Complete |
-| PROXY-04 | Phase 11 | Complete |
-| DETECT-01 | Phase 12 | Complete |
-| DETECT-02 | Phase 12 | Complete |
-| DETECT-03 | Phase 12 | Complete |
-| DETECT-04 | Phase 12 | Complete |
-| PLAY-01 | Phase 13 | Complete |
-| PLAY-02 | Phase 13 | Complete |
-| PLAY-03 | Phase 13 | Complete |
-| PLAY-04 | Phase 13 | Complete |
-| DL-01 | Phase 14 | Complete |
-| DL-02 | Phase 14 | Complete |
-| DL-03 | Phase 14 | Complete |
-| DL-04 | Phase 14 | Complete |
-| DL-05 | Phase 14 | Complete |
-| DL-06 | Phase 14 | Complete |
-| DL-07 | Phase 14 | Complete |
-| DL-08 | Phase 14 | Complete |
-| HLSDL-01 | Phase 15 | Complete |
-| HLSDL-02 | Phase 15 | Complete |
-| HLSDL-03 | Phase 15 | Complete |
-| HLSDL-04 | Phase 15 | Complete |
-| HLSDL-05 | Phase 15 | Complete |
-| ADBLK-01 | Phase 16 | Complete |
-| ADBLK-02 | Phase 16 | Complete |
-| ADBLK-03 | Phase 16 | Complete |
-| ADBLK-04 | Phase 16 | Complete |
-| ADBLK-05 | Phase 16 | Complete |
-| SITE-01 | Phase 17 | Pending |
-| SITE-02 | Phase 17 | Pending |
-| SITE-03 | Phase 17 | Complete |
-| SITE-04 | Phase 17 | Complete |
-| SITE-05 | Phase 17 | Complete |
-| CSDK-01 | Phase 18 | Complete |
-| CSDK-02 | Phase 18 | Complete |
-| CSDK-03 | Phase 18 | Complete |
-| CSDK-04 | Phase 18 | Complete |
-| CSDK-05 | Phase 18 | Complete |
-| CSDK-06 | Phase 18 | Complete |
+| (To be filled by roadmap) | | |
 
 **Coverage:**
-- v2 requirements: 47 total
-- Mapped to phases: 47
-- Unmapped: 0
+- v1 requirements: 37 total
+- Mapped to phases: 0
+- Unmapped: 37
 
 ---
-*Requirements defined: 2026-03-16*
-*Last updated: 2026-03-17 after dropping Social Media Extractors (phases 9-18)*
+*Requirements defined: 2026-04-03*
+*Last updated: 2026-04-03 after research synthesis*
