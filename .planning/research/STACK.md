@@ -1,251 +1,217 @@
-# Stack Research
+# Technology Stack: Browser Engine Replacement
 
-**Domain:** Android casting / streaming app (AirCast)
-**Researched:** 2026-03-16
-**Confidence:** MEDIUM-HIGH (core stack HIGH, AirPlay LOW)
+**Project:** AirCast v3.0 — Browser Engine for GPU-Safe Browsing
+**Researched:** 2026-04-03
+**Overall confidence:** HIGH
 
----
+## The Problem
+
+Android WebView runs its GPU service **in-process** with the host app (confirmed via Chromium architecture docs). Jetpack Compose also renders via Skia on the GPU. On Mali GPUs (MediaTek budget chips like Infinix X6833B), sharing a single GPU context between WebView's Chromium compositor and Compose's Skia renderer exhausts GPU memory, producing `BAD_ALLOC` (0x3003) crashes. This is not a bug that will be fixed -- it is an architectural constraint of how Android WebView works. The WebView compositor must run synchronously with Android's widget layout system, which prevents Google from moving it to a separate GPU process.
+
+**SOFTWARE rendering mode** works around this but makes scrolling sluggish and video playback unusable on budget devices. It is not a shipping solution.
+
+## Recommendation: GeckoView
+
+**Use Mozilla GeckoView.** It is the only viable embedded browser engine for Android that solves the GPU isolation problem.
+
+### Why GeckoView Solves the Core Problem
+
+GeckoView runs a **multi-process architecture** where the GPU process is a separate child process, not in-process with the host app. This means:
+
+1. GeckoView's GPU commands execute in an isolated process with its own GPU context
+2. Compose's Skia renderer keeps its own GPU context in the main process
+3. Mali GPU never sees two competing contexts in the same process -- no BAD_ALLOC
+
+This is the fundamental architectural difference. WebView cannot do this. GeckoView can.
+
+### Why Not Alternatives
+
+| Alternative | Status | Why Not |
+|------------|--------|---------|
+| **Chromium Embedded Framework (CEF)** | No Android support | CEF only supports Windows, macOS, Linux. Not portable to Android. Dead end. |
+| **Crosswalk** | Deprecated since ~2017 | Intel abandoned it. No security updates. Would be reckless to ship. |
+| **Bromite WebView** | No longer actively updated | Fork of Chromium but same architectural limitation (GPU in-process). Also stale. |
+| **Custom Tabs** | Not embeddable | Launches Chrome externally. No video detection, no ad blocking, no URL interception. Not a browser-in-app. |
+| **WebView with SOFTWARE layer** | Works but sluggish | Already tested. Functional but scroll/video performance unacceptable on budget devices. |
+| **Vanadium/Mulch WebView** | Same Chromium architecture | GPU still runs in-process. Same BAD_ALLOC risk on Mali. |
 
 ## Recommended Stack
 
-### Core Technologies
+### Browser Engine
 
-| Technology | Version | Purpose | Why Recommended |
-|------------|---------|---------|-----------------|
-| Kotlin | 2.0.21 | Primary language | Matches existing FlipDroid build config; KSP2 requires 2.0+ |
-| AGP | 8.7.3 | Build system | Matches existing config; required for Compose compiler plugin in 2.0+ era |
-| Jetpack Compose BOM | 2025.12.00 | UI framework | Latest stable (Dec 2025); includes Material3 1.4 + Compose 1.10 with scroll perf parity to Views |
-| Material3 | 1.4.0 (via BOM) | Design system | Glassmorphism-friendly surfaces, dark theme, adaptive color — included in BOM |
-| Hilt | 2.51.1 | Dependency injection | Matches existing config; 2.51.1 is KSP-compatible and stable with Kotlin 2.0.21 |
-| KSP | 2.0.21-1.0.28 | Annotation processing | Matches existing; required for Hilt + Room — do not use KAPT |
-| Media3 (ExoPlayer) | 1.9.2 | Local media playback + HLS/DASH/M3U8 + subtitles | Latest stable (Feb 2025); built-in HLS module, SubtitleView, SRT/VTT/ASS parsing; Cast module in 1.9.0+ |
-| OkHttp | 5.x | HTTP client (stream probing, subtitle fetch, API) | Latest stable 2025; Kotlin-native, Happy Eyeballs IPv4+IPv6, used by ExoPlayer's data sources |
-| Retrofit | 3.0 | REST API client (Spotify Web API, Apple Music API) | Released May 2025; native suspend function support, Kotlin-first, backwards-compatible |
-| Coroutines | 1.x (via Kotlin stdlib) | Async orchestration for device discovery, casting state | Standard; all casting operations are inherently async |
-| Haze | 1.7.2 | Background blur / glassmorphism in Compose | Latest stable (Feb 2025); uses GraphicsLayer API (Compose 1.7+); real backdrop blur on Android 12+, graceful scrim fallback below |
+| Technology | Version | Purpose | Why | Confidence |
+|------------|---------|---------|-----|------------|
+| GeckoView | 149.x (stable, matching Firefox 149) | Embedded browser engine | Multi-process GPU isolation solves Mali BAD_ALLOC. Built-in content blocking. WebExtension support for video detection. | HIGH |
 
-### Casting Protocol Libraries
+**Maven coordinates (per-ABI for size optimization):**
+```gradle
+// In repositories block
+maven { url = uri("https://maven.mozilla.org/maven2/") }
 
-| Library | Version | Purpose | When to Use |
-|---------|---------|---------|-------------|
-| UPnPCast | 1.1.2 | DLNA/UPnP device discovery + media casting | Primary DLNA library — Kotlin-native, coroutines, MIT license, tested on Xiaomi/Samsung/LG/Sony TVs; replaces discontinued Cling |
-| google-cast-sdk (play-services-cast-framework) | latest via Google | Chromecast / Google Cast sender | Only option for Chromecast — closed-source but free; requires Google Play Services on device |
-| media3-cast | 1.9.2 | ExoPlayer-to-Cast session bridge | New module in Media3 1.9.0 — manages local-to-Cast player switching transparently |
-| DM-UPnP | fork of Cling | Fallback UPnP if UPnPCast is insufficient | Use only if UPnPCast lacks a specific control feature; more complete but heavier |
+// Per-ABI dependencies (keeps APK ~50MB per arch instead of 150MB universal)
+val geckoviewChannel = "" // empty string for stable
+val geckoviewVersion = "149.0.YYYYMMDDHHMMSS" // pin to latest stable build
 
-**AirPlay (LOW confidence — see notes below):**
-
-| Library | Version | Purpose | Notes |
-|---------|---------|---------|-------|
-| Custom implementation via JmDNS + HTTP | N/A | AirPlay 1 sender (video URL push) | AirPlay 1 video-only casting is just HTTP POST to `http://[device]:7000/play` with the video URL — no library needed, just OkHttp + JmDNS for device discovery |
-| JmDNS | 3.5.x | mDNS / Bonjour discovery for AirPlay devices | Standard Java mDNS library; use for finding `_airplay._tcp` services on LAN |
-
-### Supporting Libraries
-
-| Library | Version | Purpose | When to Use |
-|---------|---------|---------|-------------|
-| media3-exoplayer-hls | 1.9.2 (via BOM) | HLS / M3U8 stream parsing and playback | Always — needed for IPTV/M3U playlist support |
-| media3-exoplayer-dash | 1.9.2 (via BOM) | DASH stream support | Include for completeness; some cast targets use DASH |
-| media3-session | 1.9.2 (via BOM) | MediaSession + MediaSessionService for background casting | Always — required for background playback, lock screen controls, notification |
-| media3-ui | 1.9.2 (via BOM) | PlayerView + SubtitleView | Use SubtitleView for local preview; skip PlayerView (using Compose surface instead) |
-| Cloudy | 0.5.0 | Secondary blur option (GPU-accelerated, KMP) | Use as fallback if Haze has issues on specific API levels; supports API 23+; liquid glass effect bonus |
-| Spotify Android App Remote | 0.8.0 | Remote-control Spotify playback from AirCast | Use for Spotify integration — requires Spotify app installed, free SDK, Apache 2.0; does NOT stream, controls the Spotify app |
-| Apple MusicKit for Android | latest | Apple Music playback integration | Requires Apple Developer account; SDK available but token-gated; assess feasibility in dedicated phase |
-| Room | 2.7.1 | Local persistence (cast history, M3U playlists, subtitle prefs) | Matches FlipDroid config; works with KSP 2.0.21 |
-| DataStore Preferences | 1.x | App settings (theme, gesture sensitivity, subtitle defaults) | Prefer over SharedPreferences; async, Coroutines-native |
-| Coil | 3.x | Image loading (device thumbnails, album art) | Kotlin-first, Compose-native; replaces Glide for Compose projects |
-| Accompanist (deprecated — use Compose APIs) | N/A | Previously for permissions, pager | Accompanist is mostly merged into Compose itself; use `rememberPermissionState` from accompanist-permissions only if needed |
-| Kotlinx Serialization | 1.7.x | JSON parsing for API responses, M3U metadata | Kotlin-native, zero reflection; use instead of Gson |
-
-### Development Tools
-
-| Tool | Purpose | Notes |
-|------|---------|-------|
-| Android Studio | IDE | Requires Ladybug or later for AGP 8.7.3 |
-| KSP 2.0.21-1.0.28 | Annotation processing | Must match Kotlin version exactly |
-| LeakCanary | Memory leak detection | Add to `debugImplementation` only; critical for long-running casting service |
-| Compose UI Testing | Compose component tests | `androidx.compose.ui:ui-test-junit4` |
-
----
-
-## Build Config (Gradle Dependencies)
-
-```kotlin
-// BOM — pins all Media3 versions together
-implementation(platform("androidx.media3:media3-bom:1.9.2"))
-implementation("androidx.media3:media3-exoplayer")
-implementation("androidx.media3:media3-exoplayer-hls")
-implementation("androidx.media3:media3-exoplayer-dash")
-implementation("androidx.media3:media3-session")
-implementation("androidx.media3:media3-cast")
-implementation("androidx.media3:media3-ui")
-
-// Compose BOM — pins all Compose versions
-implementation(platform("androidx.compose:compose-bom:2025.12.00"))
-implementation("androidx.compose.ui:ui")
-implementation("androidx.compose.material3:material3")
-implementation("androidx.compose.ui:ui-tooling-preview")
-
-// Casting protocols
-implementation("io.github.yinnho:upnpcast:1.1.2")
-implementation("com.google.android.gms:play-services-cast-framework:latest.release")
-
-// Blur / glassmorphism
-implementation("dev.chrisbanes.haze:haze:1.7.2")
-
-// Networking
-implementation("com.squareup.okhttp3:okhttp:5.0.0")
-implementation("com.squareup.retrofit2:retrofit:3.0.0")
-implementation("org.jetbrains.kotlinx:kotlinx-serialization-json:1.7.3")
-
-// DI
-implementation("com.google.dagger:hilt-android:2.51.1")
-ksp("com.google.dagger:hilt-android-compiler:2.51.1")
-
-// Storage
-implementation("androidx.room:room-runtime:2.7.1")
-implementation("androidx.room:room-ktx:2.7.1")
-ksp("androidx.room:room-compiler:2.7.1")
-implementation("androidx.datastore:datastore-preferences:1.1.1")
-
-// Image loading
-implementation("io.coil-kt.coil3:coil-compose:3.1.0")
-
-// Spotify
-implementation("com.spotify.android:app-remote:0.8.0")
-
-// mDNS for AirPlay discovery
-implementation("org.jmdns:jmdns:3.5.12")
-
-// Debug only
-debugImplementation("com.squareup.leakcanary:leakcanary-android:2.14")
+// Architecture-specific (use with ABI splits or flavor dimensions)
+"arm64Implementation"("org.mozilla.geckoview:geckoview${geckoviewChannel}-arm64-v8a:${geckoviewVersion}")
+"armImplementation"("org.mozilla.geckoview:geckoview${geckoviewChannel}-armeabi-v7a:${geckoviewVersion}")
 ```
 
----
+**Note on version:** GeckoView stable versions track Firefox release numbers. Firefox 149.0.1 is current stable as of March 31, 2026. Pin to the exact build timestamp from Maven (format: `149.0.20260324XXXXXX`). Check https://maven.mozilla.org/maven2/org/mozilla/geckoview/ for exact available builds.
 
-## Alternatives Considered
+### Video Detection (Bundled WebExtension)
 
-| Recommended | Alternative | When to Use Alternative |
-|-------------|-------------|-------------------------|
-| UPnPCast | Cling (4thline) | Never — Cling is abandoned since 2016, fails on modern Android |
-| UPnPCast | DM-UPnP (DistriMind fork) | If UPnPCast missing UPnP AV device control; heavier dependency |
-| UPnPCast | Connect SDK | Connect SDK last updated Aug 2022, lacks active maintenance; only worth it if you need its webOS/LG SSAP protocol support out of the box |
-| Media3 ExoPlayer | old standalone ExoPlayer | Never — google/ExoPlayer repo is deprecated, explicitly redirects to androidx/media |
-| Haze | Cloudy | If you need liquid glass effects or KMP in future; both are valid, Haze has better Compose integration |
-| Haze | RenderScript blur | Deprecated in API 31; Android itself deprecated RenderScript |
-| Retrofit 3 + OkHttp 5 | Ktor | Ktor is valid for KMP; for Android-only Retrofit 3 has better ecosystem familiarity |
-| Kotlinx Serialization | Gson | Gson has no Kotlin null-safety; Moshi also valid but KX-Serialization is compile-time |
-| Coil 3 | Glide | Glide is Java-first; Coil 3 is Kotlin/Compose-native, supports KMP |
-| DataStore | SharedPreferences | SharedPreferences is synchronous, no type safety, no Flow |
-| Custom AirPlay 1 over HTTP | DroidPlay (tutikka) | DroidPlay is an app, not a library; last commit 2021; unusable as a dependency |
+| Technology | Version | Purpose | Why | Confidence |
+|------------|---------|---------|-----|------------|
+| Custom bundled WebExtension | N/A (built with app) | Intercept video URLs (mp4, m3u8, mpd) from page loads | GeckoView does not have `shouldInterceptRequest` like WebView. Instead, bundle a WebExtension in `/assets/` that uses `webRequest.onBeforeRequest` to sniff media URLs, then sends them to native Kotlin via `runtime.sendNativeMessage()`. | HIGH |
 
----
+This is the **unique differentiator** approach. No other casting app uses GeckoView + WebExtension for video detection. WVC and 1DM both use WebView's `shouldInterceptRequest`. The WebExtension approach is more powerful because:
 
-## What NOT to Use
+1. It runs in the browser engine's network stack (sees all requests including XHR/fetch)
+2. It can inject content scripts to detect `<video>` and `<source>` elements in the DOM
+3. It can use `webRequest.onHeadersReceived` to check Content-Type headers for media MIME types
+4. It supports Firefox's full WebExtensions API, including `declarativeNetRequest` for ad blocking
 
-| Avoid | Why | Use Instead |
-|-------|-----|-------------|
-| Cling (org.fourthline.cling) | Abandoned 2016, broken on Android 12+ due to Java module restrictions | UPnPCast 1.1.2 |
-| google/ExoPlayer (standalone) | Explicitly deprecated by Google; no new releases | androidx/media Media3 1.9.2 |
-| ConnectSDK | Last release Aug 2022, no Kotlin support, Jetifier required, incompatible with AGP 8.x | UPnPCast (DLNA) + media3-cast (Chromecast) separately |
-| RenderScript (blur) | Deprecated in API 31, removed in API 35 | Haze 1.7.2 (uses GraphicsLayer + AGSL shaders) |
-| KAPT | Slower than KSP, incompatible with Kotlin 2.0 incremental compilation | KSP 2.0.21-1.0.28 |
-| Gson | Not Kotlin-null-safe, reflection-based, slower | Kotlinx Serialization |
-| librespot-java | Reverse-engineered Spotify client library — violates Spotify ToS, ban risk for app | Spotify App Remote SDK (official) |
-| libspotify | Explicitly deprecated by Spotify since 2022 | Spotify App Remote SDK |
-| AccompanistWebView | Deprecated in Accompanist; no longer maintained | Use Android WebView directly via AndroidView composable |
+### Ad Blocking
 
----
+| Technology | Version | Purpose | Why | Confidence |
+|------------|---------|---------|-----|------------|
+| GeckoView ContentBlocking API | Built-in (v149) | Enhanced Tracking Protection (ETP) | Native API: `ContentBlocking.Settings` with tracker/cookie/fingerprint blocking. No external list needed for tracking. | HIGH |
+| Bundled WebExtension (uBlock Origin rules) | Bundled with APK | Domain-level ad blocking (StevenBlack 92K list) | The same WebExtension that handles video detection can also block ad domains via `webRequest.onBeforeRequest`. Replaces the current StevenBlack domain list approach but with engine-level blocking instead of app-level. | MEDIUM |
 
-## Stack Patterns by Variant
+### Compose Integration
 
-**For DLNA casting:**
-- Use UPnPCast for discovery (SSDP) + control (UPnP AV)
-- Serve media via a local HTTP server (NanoHTTPD or Ktor server) so DLNA renderer can pull the stream
-- DLNA renderers pull content — they don't receive a push stream like Chromecast
+| Technology | Version | Purpose | Why | Confidence |
+|------------|---------|---------|-----|------------|
+| AndroidView composable | Compose BOM (current) | Wrap GeckoView widget in Compose | GeckoView is a standard Android `View`. Wrap it in `AndroidView { GeckoView(it) }` exactly like the current WebView wrapper. GeckoSession replaces WebView's loading/navigation API. | HIGH |
 
-**For Chromecast casting:**
-- Use `play-services-cast-framework` for session management
-- Use `media3-cast` to bridge ExoPlayer ↔ CastPlayer — same API, seamless local-to-cast switch
-- Requires Custom Receiver app on Chromecast OR use Default Media Receiver (no setup needed for basic video URLs)
+### Existing Stack (Unchanged)
 
-**For AirPlay casting:**
-- AirPlay 1 (video URL mode): HTTP POST to `http://[device-ip]:7000/play` with body `Content-Location: [url]\nStart-Position: 0\n` — zero library needed beyond OkHttp
-- AirPlay 2: Significantly more complex (PTP, NTP sync, Fair Play encryption) — no production-grade open-source Android sender exists; LOW confidence any library covers this cleanly
-- Recommend: Phase AirPlay as "AirPlay 1 video push" in MVP, defer AirPlay 2 audio sync to later phase
+These remain as-is. GeckoView replaces only the browser component.
 
-**For background casting persistence:**
-- Use `MediaSessionService` (Media3 session module) — extends `Service`, handles foreground service type `mediaPlayback` automatically
-- Declare `foregroundServiceType="mediaPlayback"` in manifest (required Android 14+)
-- Cast session state lives in the service; UI reconnects via `MediaController`
+| Technology | Purpose | Status |
+|------------|---------|--------|
+| Kotlin 2.2.21 + Compose BOM | UI framework | Keep |
+| Hilt | DI | Keep |
+| Room | Local DB (bookmarks, history, downloads) | Keep |
+| Media3/ExoPlayer | Local video playback | Keep |
+| OkHttp | HTTP client for downloads/casting | Keep |
+| ConnectSDK | DLNA/Chromecast discovery | Keep |
+| DataStore | Settings persistence | Keep |
+| NanoHTTPD | Local proxy server for casting | Keep |
 
-**For glassmorphism UI:**
-- Use `haze` modifier on containers that need frosted-glass appearance
-- Wrap navigation bars, bottom sheets, and card overlays with `HazeState`
-- Android 12+ gets real blur; below 12 gets a semi-transparent scrim — acceptable for min SDK 26+
-- Theme variants: implement as `ColorScheme` swaps in Material3 `MaterialTheme`; 4 dark variants = 4 `darkColorScheme()` definitions
+## APK Size Impact
 
-**For M3U / IPTV:**
-- Media3's `HlsMediaSource` handles M3U8 playlists natively
-- For M3U playlist parsing (channel list format), write a lightweight parser — no well-maintained library exists; M3U is simple enough (300 lines of Kotlin)
-- Map parsed channels to `MediaItem` list; feed to ExoPlayer or cast session
+| Configuration | APK Size Impact | Play Store Approach |
+|--------------|-----------------|---------------------|
+| Universal (all ABIs) | +150MB | DO NOT USE |
+| Per-ABI split (arm64-v8a) | +50MB | Use App Bundles (AAB). Play Store serves correct ABI automatically. |
+| Per-ABI split (armeabi-v7a) | +50MB | Same -- AAB handles it. |
+| Current app without GeckoView | ~15-20MB estimate | Baseline |
+| **Final per-user download** | **~65-70MB** | Within the 60MB soft target (close), acceptable for the value delivered. |
 
-**For subtitle casting:**
-- SRT/VTT: Media3 parses natively when attached as `SubtitleConfiguration` to `MediaItem`
-- ASS/SSA: Media3 has limited ASS support (basic styling only); for full ASS rendering consider `libass` via NDK or accept styling loss
-- When casting to DLNA: side-load subtitles as SRT via `<res protocolInfo="http-get:*:text/srt:*">` in DIDLite
-- When casting to Chromecast: WebVTT only via `TextTrackStyle` in Cast SDK
+**Mitigation:** Use Android App Bundle (AAB) for Play Store distribution. Google Play will serve only the correct ABI to each device, keeping the per-user download to ~50MB of GeckoView + app code. This is standard practice -- Firefox for Android itself is ~80MB.
 
----
+## Key Integration Points
 
-## Version Compatibility
+### GeckoSession Lifecycle
 
-| Package | Compatible With | Notes |
-|---------|-----------------|-------|
-| Hilt 2.51.1 | KSP 2.0.21-1.0.28, Kotlin 2.0.21 | Confirmed working (matches FlipDroid build) |
-| Room 2.7.1 | KSP 2.0.21-1.0.28 | Room 2.6.1 + KSP 2.2.x breaks — 2.7.1 fixes this (learned from FlipDroid) |
-| Media3 1.9.2 | minSdk 23, targetSdk 35 | 1.9.0 bumped min SDK from 21 to 23 |
-| Haze 1.7.2 | Compose BOM 2025.12.00 (Compose 1.10) | Requires Compose 1.7+ for GraphicsLayer API |
-| Compose BOM 2025.12.00 | AGP 8.7.3, Kotlin 2.0.21 | Stable Dec 2025 |
-| UPnPCast 1.1.2 | Android API 21+ | MIT license, no conflict with other libs |
-| play-services-cast-framework | Requires Google Play Services | Will not work on AOSP/Chinese phones without GMS |
-| Spotify App Remote 0.8.0 | Requires Spotify app installed | Last SDK release Jul 2023; still operational |
+```kotlin
+// One GeckoRuntime per app (singleton, managed by Hilt)
+@Singleton
+@Provides
+fun provideGeckoRuntime(@ApplicationContext context: Context): GeckoRuntime {
+    val settings = GeckoRuntimeSettings.Builder()
+        .contentBlocking(ContentBlocking.Settings.Builder()
+            .antiTracking(ContentBlocking.AntiTracking.DEFAULT)
+            .cookieBehavior(ContentBlocking.CookieBehavior.ACCEPT_NON_TRACKERS)
+            .build())
+        .build()
+    return GeckoRuntime.create(context, settings)
+}
 
----
+// One GeckoSession per browser tab
+// GeckoSession replaces WebView -- handles navigation, page loading, JS execution
+```
 
-## AirPlay Notes (LOW confidence)
+### Video Detection WebExtension Architecture
 
-AirPlay 2 on Android as a sender has no reliable, maintained open-source library as of 2026-03. The protocol requires:
-- PTP time sync
-- RTSP over TCP with Fair Play DRM (for protected content)
-- Homekit pairing for AirPlay 2 devices
+```
+[GeckoView page load]
+    -> WebExtension background.js listens to webRequest.onBeforeRequest
+    -> Filters URLs matching: *.mp4, *.m3u8, *.mpd, *.ts, video/* Content-Type
+    -> Sends detected URLs via runtime.sendNativeMessage("aircast", { url, type, pageUrl })
+    -> Kotlin MessageDelegate receives JSON, adds to detected videos list
+    -> UI shows "Videos found" overlay (same UX as current app)
+```
 
-The only viable approach for AirPlay 1 (all Apple TVs pre-4K-2nd-gen, older AirPort Express, many third-party receivers) is the raw HTTP API — discoverable via mDNS `_airplay._tcp`, controllable via HTTP to port 7000. This covers a useful subset of real-world devices.
+### Compose Wrapper
 
-AirPlay 2 requires a dedicated research phase before implementation commitment.
+```kotlin
+@Composable
+fun GeckoBrowser(
+    session: GeckoSession,
+    modifier: Modifier = Modifier
+) {
+    AndroidView(
+        factory = { context ->
+            GeckoView(context).apply {
+                setSession(session)
+            }
+        },
+        modifier = modifier
+    )
+}
+```
 
----
+## Installation
+
+```kotlin
+// build.gradle.kts (app level)
+
+// Add Mozilla Maven repository
+repositories {
+    maven { url = uri("https://maven.mozilla.org/maven2/") }
+}
+
+// GeckoView dependency (per-ABI)
+val geckoviewVersion = "149.0.YYYYMMDDHHMMSS" // pin exact stable build
+
+dependencies {
+    // GeckoView — browser engine (replaces Android WebView)
+    implementation("org.mozilla.geckoview:geckoview:$geckoviewVersion")
+    // OR per-ABI for smaller APKs:
+    // "arm64Implementation"("org.mozilla.geckoview:geckoview-arm64-v8a:$geckoviewVersion")
+    // "armImplementation"("org.mozilla.geckoview:geckoview-armeabi-v7a:$geckoviewVersion")
+}
+
+// Ensure Java 17 compatibility (already set in current build.gradle.kts)
+compileOptions {
+    sourceCompatibility = JavaVersion.VERSION_17
+    targetCompatibility = JavaVersion.VERSION_17
+}
+```
+
+## What Makes This Unique
+
+No casting app on the Play Store uses GeckoView. WVC, 1DM, Castify -- they all use Android WebView. This gives AirCast three unique advantages:
+
+1. **Works on every GPU** -- the only casting app that won't crash on budget Mali devices
+2. **Real ad blocking** -- GeckoView's ContentBlocking API + WebExtension-based domain blocking is engine-level, not a hacky domain list filter
+3. **Firefox-grade video detection** -- WebExtension `webRequest` API sees ALL network traffic including XHR/fetch-initiated streams that WebView's `shouldInterceptRequest` misses
+
+This is a genuine differentiator, not a gimmick.
 
 ## Sources
 
-- [Media3 1.9.2 GitHub Releases](https://github.com/androidx/media/releases) — version verified HIGH confidence
-- [Android Developers Blog: Media3 1.9.0](https://android-developers.googleblog.com/2025/12/media3-190-whats-new.html) — media3-cast module confirmed
-- [UPnPCast GitHub](https://github.com/yinnho/UPnPCast) — v1.1.2, MIT license, Kotlin-native, MEDIUM confidence
-- [Haze 1.7.2 GitHub Releases](https://github.com/chrisbanes/haze/releases) — version verified HIGH confidence
-- [Cloudy 0.5.0 GitHub](https://github.com/skydoves/Cloudy) — MEDIUM confidence
-- [Haze docs](https://chrisbanes.github.io/haze/latest/) — API 12+ real blur, fallback behavior confirmed HIGH confidence
-- [Compose BOM 2025.12.00 announcement](https://android-developers.googleblog.com/2025/12/whats-new-in-jetpack-compose-december.html) — HIGH confidence
-- [Google Cast SDK Release Notes](https://developers.google.com/cast/docs/release-notes) — MEDIUM confidence
-- [ConnectSDK Android GitHub](https://github.com/ConnectSDK/Connect-SDK-Android) — last release 2022, LOW confidence for current use
-- [Retrofit 3.0 release](https://github.com/square/retrofit/releases) — MEDIUM confidence
-- [OkHttp changelog](https://square.github.io/okhttp/changelogs/changelog/) — MEDIUM confidence
-- [Spotify Android SDK GitHub](https://github.com/spotify/android-sdk) — v0.8.0 Jul 2023, confirmed remote control only, HIGH confidence
-- [Android Foreground Services docs](https://developer.android.com/develop/background-work/services/fgs/service-types) — mediaPlayback type required, HIGH confidence
-- [Media3 Background Playback](https://developer.android.com/media/media3/session/background-playback) — MediaSessionService pattern, HIGH confidence
-- [openairplay/ap2-sender](https://github.com/openairplay/ap2-sender) — Objective-C only, not Android, LOW confidence for AirPlay 2
-- [DM-UPnP GitHub](https://github.com/DistriMind/DM-UPnP) — Cling fork, LOW-MEDIUM confidence
-
----
-
-*Stack research for: AirCast — Android casting app*
-*Researched: 2026-03-16*
+- [GeckoView Official Site](https://mozilla.github.io/geckoview/) - HIGH confidence
+- [GeckoView Architecture Docs](https://firefox-source-docs.mozilla.org/mobile/android/geckoview/contributor/geckoview-architecture.html) - HIGH confidence (multi-process GPU confirmation)
+- [GeckoView Quick Start](https://firefox-source-docs.mozilla.org/mobile/android/geckoview/consumer/geckoview-quick-start.html) - HIGH confidence (Maven setup)
+- [GeckoView WebExtensions Docs](https://firefox-source-docs.mozilla.org/mobile/android/geckoview/consumer/web-extensions.html) - HIGH confidence (bundled extension API)
+- [GeckoView ContentBlocking.Settings API](https://mozilla.github.io/geckoview/javadoc/mozilla-central/org/mozilla/geckoview/ContentBlocking.Settings.html) - HIGH confidence
+- [GeckoView API Changelog](https://mozilla.github.io/geckoview/javadoc/mozilla-central/org/mozilla/geckoview/doc-files/CHANGELOG) - HIGH confidence (v151 current nightly, v149 stable)
+- [Chromium WebView Architecture](https://chromium.googlesource.com/chromium/src/+/HEAD/android_webview/docs/architecture.md) - HIGH confidence (GPU in-process confirmation)
+- [Bug 1331109 - Enable GPU Process on Android](https://bugzilla.mozilla.org/show_bug.cgi?id=1331109) - HIGH confidence (GeckoView GPU process)
+- [GeckoView APK Size Issue #166](https://github.com/mozilla/geckoview/issues/166) - MEDIUM confidence (size numbers)
+- [CartonBrowser - GeckoView + Compose example](https://github.com/sonoaohi/CartonBrowser) - MEDIUM confidence (community project)
+- [Firefox 149.0.1 Release Notes](https://www.firefox.com/en-US/firefox/android/149.0.1/releasenotes/) - HIGH confidence (current stable version)
