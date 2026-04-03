@@ -1,81 +1,71 @@
-# AirCast
+# AirCast v3.0 — Production-Ready
 
 ## What This Is
 
-A premium Android casting app that lets users cast any video, audio, or IPTV stream from their phone to any TV or speaker. Features a built-in browser with intelligent video detection, M3U/IPTV playlist support, Spotify integration, video queue, subtitle casting, and gesture-based remote control. Dark glassmorphism UI with multiple theme variants. Published on Google Play Store with Google Sign-In and subscription model.
+AirCast is an Android app that combines video casting (Chromecast, DLNA, AirPlay), downloading (multi-segment, HLS/DASH), and in-app browsing into one app. It's the only app on the Play Store that does all three. Built for every Android user — budget Infinix to flagship Samsung — the app must feel fast, responsive, and complete on every device.
 
 ## Core Value
 
-User finds any video or audio on the internet and casts it to their TV in under 3 taps — with the smoothest, most premium-feeling casting experience on Android.
+Cast or download any video from any website to any screen, on any device, with zero friction. If the user finds a video, the app handles the rest — no matter the phone, the TV, or the connection.
 
 ## Requirements
 
 ### Validated
 
-(None yet — ship to validate)
+- Browser with ad blocker, video detection, bookmark/history
+- Device discovery (NSD + SSDP) with manual IP entry
+- DLNA + Chromecast casting with proxy server
+- Multi-segment download engine (1-32 segments, pause/resume)
+- HLS/DASH stream downloads with AES-128 decryption
+- Local video playback (ExoPlayer, rotation, cast handoff)
+- Settings screen with theme picker, download config, player config
+- Queue management with sleep timer
+- Subtitle support (auto-search, file import, SRT/VTT/ASS)
+- IPTV (M3U parser, EPG, channel browser)
+- Gesture remote control for cast sessions
 
 ### Active
 
-- [ ] Built-in WebView browser with smart video/audio URL detection (JS injection, not just HTTP intercept)
-- [ ] Cast to DLNA/UPnP devices (Samsung, LG, Sony, Xiaomi, most smart TVs)
-- [ ] Cast to Chromecast / Google Cast (Chromecast, Android TV, Google TV)
-- [ ] Cast to AirPlay devices (Apple TV, AirPlay-enabled TVs/speakers)
-- [ ] Auto device discovery — scan, remember devices, instant reconnect
-- [ ] M3U/IPTV playlist support — load local/remote M3U files, browse channels, cast
-- [ ] Video queue — queue multiple videos to play back-to-back on TV
-- [ ] External subtitle support — load SRT/VTT/ASS files, cast with video stream
-- [ ] Auto subtitle detection from web pages
-- [ ] Gesture remote — swipe phone screen to control volume/seek/brightness on TV
-- [ ] Cast history + resume — remember where user stopped, resume on any device
-- [ ] Background casting — keep casting when phone screen is off or app is closed
-- [ ] Spotify integration — connect Spotify account, cast music to TV/speakers
-- [ ] Apple Music integration — cast Apple Music to TV/speakers
-- [ ] Cast local files from phone storage (video + audio)
-- [ ] Google Sign-In for account/preferences sync
-- [ ] Subscription system (tiers TBD)
-- [ ] Dark glassmorphism UI with 4 switchable theme variants (Cyan, Violet, Amber, Mint)
-- [ ] Premium feel — every button works, intuitive flow, no dead UI elements
-- [ ] Sleep timer — auto-stop casting after user-set duration
-- [ ] Picture-in-Picture browser — browse while casting
-- [ ] Bookmarks for frequently visited sites
-- [ ] Play Store compliant — no bundled piracy sources, user provides their own URLs
+- [ ] Replace Android WebView with a browser engine that works on ALL GPUs — no Mali BAD_ALLOC, smooth on budget and flagship devices alike. Must be unique, not a knockoff of existing casting apps.
+- [ ] Full UI overhaul — Library redesigned as unified vertical scroll (no tabs), video picker as clean cards, dynamic color themes, AMOLED pure black theme, animated expand/collapse, status alert cards, download filter chips, live status strip
+- [ ] Settings sync — every toggle reflects instantly across the entire app. Shield icon, settings page, and feature behavior all in lockstep. No race conditions, no stale state.
+- [ ] Code architecture audit — split bloated Kotlin files, proper package structure, extract shared logic, senior-level code quality
+- [ ] Bug sweep — fix every known issue: cast bar showing without session, ad blocker toggle behavior, download settings not wired, WebView casting failures, incomplete download management
+- [ ] Manual test matrix — every feature verified working on device with logcat evidence
+- [ ] Play Store readiness — R8/ProGuard obfuscation, crash-free, proper error handling, store listing assets
 
 ### Out of Scope
 
-- Screen mirroring / Miracast — different tech, different app
-- Built-in piracy sources — Play Store policy violation
-- DRM bypass — illegal and would get app removed
-- iOS version — Android first, iOS later when revenue allows
-- Transcoding/encoding on device — TV plays the stream directly
+- Social media video extractors (Instagram/TikTok/Facebook) — DMCA lawsuit risk
+- Web receiver / WiFi Direct / multi-screen casting — post-launch feature (documented in memory)
+- iOS version — Android only for now
+- Subscription/payment integration testing — billing code exists but not priority for v3.0 launch
 
 ## Context
 
-- Developer has experience with OmniStream (streaming app with casting) and FlipDroid (hardware tool app)
-- OmniStream's WebView JS injection technique for video URL detection can be reused
-- Build config: Kotlin, AGP 8.7.3, KSP, Hilt (same stack as FlipDroid/OmniStream)
-- Target: Google Play Store publication
-- Monetization: Google Sign-In + subscriptions (pricing TBD)
-- Competitor: Web Video Caster (50M+ downloads, outdated UI, missing features — queue, M3U, subtitles, gesture remote)
-- Differentiators: JS injection video detection (catches what WVC misses), M3U/IPTV, queue, gesture remote, premium dark UI, Spotify casting, background persistence
+- **Test device:** Infinix X6833B (Android 14, Mali GPU, 8GB RAM) — budget chipset, worst-case scenario for GPU
+- **TV:** Xiaomi Mi TV Box (Chromecast + DLNA)
+- **Competitor intel:** WVC (50M+ downloads) and 1DM (66M+ downloads) fully reverse-engineered. 6 deobfuscation docs in `.planning-v2-archive/`
+- **Known GPU issue:** Android WebView + Jetpack Compose both use GPU (Skia + Chromium). On Mali GPUs, this causes BAD_ALLOC crashes. HARDWARE, SOFTWARE, and NONE layer types all tested — SOFTWARE is stable but sluggish, HARDWARE and NONE crash. A different browser engine is required.
+- **Code state:** 100 Kotlin files, all features built but many untested. Some files are bloated (BrowserScreen.kt 700+ lines). Settings save to DataStore but several features don't read from it. Ad blocker has 92K domains (StevenBlack list).
+- **Build config:** Kotlin 2.2.21, AGP 8.7.3, KSP, Hilt, Compose, Media3, compileSdk 35, minSdk 26
 
 ## Constraints
 
-- **Platform**: Android only (Kotlin native) — iOS deferred
-- **Play Store**: Must comply with Google Play policies — no piracy, no DRM bypass
-- **Spotify**: Needs Spotify Developer API approval — may limit initial Spotify features
-- **Casting protocols**: DLNA/Chromecast well-supported in Android SDK. AirPlay needs third-party library.
-- **Hardware**: Must work on devices with 4GB+ RAM, Android 8.0+
-- **Budget**: Zero budget — open-source libraries only, no paid SDKs
+- **GPU compatibility**: Must work on Mali (budget MediaTek), Adreno (Qualcomm), Mali-G (Samsung). No GPU-specific code paths — one solution for all.
+- **APK size**: Keep under 60MB if possible. GeckoView adds ~30MB — acceptable if it solves the GPU problem.
+- **minSdk 26**: Android 8.0+ (covers 95%+ of active devices)
+- **No build without permission**: Never run gradle build or adb install without Tamer explicitly saying to. Gradle daemons heat up the laptop.
 
 ## Key Decisions
 
 | Decision | Rationale | Outcome |
 |----------|-----------|---------|
-| Kotlin native over Flutter | Better casting API access, developer knows the stack, iOS deferred | — Pending |
-| WebView JS injection over HTTP intercept | Catches dynamically loaded videos that HTTP intercept misses | — Pending |
-| Dark glassmorphism UI | Premium feel, stands out from competitor's dated UIs | — Pending |
-| 4 theme variants | User choice, can A/B test which becomes default | — Pending |
-| No bundled sources | Play Store compliance, user provides URLs | — Pending |
+| Replace WebView with alternative engine | Mali BAD_ALLOC unsolvable with Android WebView + Compose | — Pending (research needed) |
+| Software rendering as temporary fix | Only stable option on Mali while WebView is in use | ⚠️ Revisit after engine switch |
+| StevenBlack 92K domain list for ad blocker | Previous 1,958 list was ineffective | ✓ Good |
+| Global ad blocker toggle (not per-site) | User expects shield = global on/off, synced with Settings | ✓ Good |
+| Unified Library (no tabs) | 6 tabs is overwhelming, modern apps use vertical sections | — Pending |
 
 ---
-*Last updated: 2026-03-16 after initialization*
+*Last updated: 2026-04-03 after v3.0 initialization*
