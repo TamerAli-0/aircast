@@ -1,322 +1,201 @@
-# Roadmap: AirCast
+# Roadmap: AirCast v3.0
 
-## Overview
+**Created:** 2026-04-03
+**Phases:** 7
+**Requirements:** 37 mapped
 
-**v1.0 (Phases 1-8): COMPLETE.** Foundation, device discovery, Chromecast, DLNA, browser/video detection, subtitles/queue, M3U/IPTV/local media, gesture remote + polish. All 8 phases shipped.
+## Phase Overview
 
-**v2.0 (Phases 9-13): Stability & Casting Pipeline.** Close the gap with WVC's reliability. Make casting work on real streaming sites through a local proxy server, aggressive video detection (MSE disable + HTTP intercept on top of the existing JS bridge), session resilience for WiFi blips, and an in-app local player. Bug fixes ship first to stabilize what exists before adding infrastructure.
-
-Phases execute in strict dependency order: 9 (fixes) → 10 (session resilience) → 11 (proxy server) → 12 (enhanced detection, needs proxy) → 13 (local playback, independent but last priority per WVC analysis).
-
-## Phases
-
-**Phase Numbering:**
-- Integer phases (1, 2, 3): Planned milestone work
-- Decimal phases (2.1, 2.2): Urgent insertions (marked with INSERTED)
-
-Decimal phases appear between their surrounding integers in numeric order.
-
-### v1.0 Phases (Complete)
-
-- [x] **Phase 1: Foundation** — Project skeleton, domain models, DI graph, Room DB, theme system, auth + billing wiring
-- [x] **Phase 2: Device Discovery** — SSDP + NSD merged device scan, manual IP fallback, device picker UI
-- [x] **Phase 3: Chromecast + Foreground Service** — Cast session, background casting, media notification
-- [x] **Phase 4: DLNA Protocol** — DLNA cast behind ICastProtocol, MIME types, LG/Sony/Xiaomi compatibility
-- [x] **Phase 5: Browser + Video Detection** — WebView browser, JS injection video detection, PiP, bookmarks
-- [x] **Phase 6: Subtitles + Queue** — Subtitle engine, custom Cast receiver, queue manager, sleep timer, history
-- [x] **Phase 7: M3U/IPTV + Local Media** — M3U playlist import, channel browser, EPG, local file casting
-- [x] **Phase 8: Gesture Remote + Polish** — Gesture touchpad, ambient Now Playing screen, full UI polish
-
-### v2.0 Phases (Current Milestone)
-
-- [x] **Phase 9: Bug Fixes** — URL bar sync, bottom sheet controls, DLNA status display (completed 2016-03-17)
-- [x] **Phase 10: Session Resilience** — Auto-reconnect after WiFi blip, Chromecast reconnection service, DLNA recovery (completed 2016-03-17)
-- [x] **Phase 11: Proxy Server** — Local HTTP proxy relays media with cookies/headers, HLS manifest relay, range request support (completed 2026-03-17)
-- [x] **Phase 12: Enhanced Video Detection** — MSE disable injection, HTTP-level Content-Type intercept, combined detection pipeline routed through proxy (completed 2026-03-17)
-- [x] **Phase 13: Local Playback** — In-app ExoPlayer for phone playback, rotation, format support, mid-video switch to cast (completed 2026-03-17)
+| # | Phase | Goal | Requirements | Success Criteria |
+|---|-------|------|--------------|------------------|
+| 1 | Code Cleanup | Senior-level architecture — split bloated files, fix data flow | CODE-01..05 | 5 |
+| 2 | Bug Sweep & Settings Sync | Every toggle works, every bug fixed, app is stable | FIX-01..06, SYNC-01..04 | 10 |
+| 3 | UI Overhaul | Modern Material 3 UI — themes, animations, Library redesign, status strip | UI-01..08 | 8 |
+| 4 | GeckoView Integration | Replace WebView with GeckoView — GPU-safe browsing on every device | BROW-01, BROW-04, BROW-05, BROW-06 | 4 |
+| 5 | Video Detection & Ad Blocker | WebExtension-based detection + engine-level ad blocking | BROW-02, BROW-03 | 2 |
+| 6 | Casting & Downloads Hardening | Dual health check, TS-to-MP4, download dialog, notifications, WiFi-only | CAST-01..03, DL-01..04 | 7 |
+| 7 | Play Store Launch | R8, foreground service types, release testing, manual test matrix | STORE-01..05, TEST-01..05 | 10 |
 
 ## Phase Details
 
-### Phase 1: Foundation
-**Goal**: The project compiles with a working design system, domain models, DI graph, Room DB, and auth/billing wiring — every subsequent phase builds on this without refactoring
-**Depends on**: Nothing (first phase)
-**Requirements**: UI-01, UI-02, UI-03, UI-05, UI-06, AUTH-01, AUTH-02, AUTH-03, AUTH-04
-**Status**: COMPLETE (2016-03-16)
-**Success Criteria** (what must be TRUE):
-  1. App launches to a home screen with the glassmorphism dark theme applied and all 4 theme variants switchable from a settings entry
-  2. Google Sign-In completes and the account persists across app restarts
-  3. Google Play Billing subscription purchase flow completes end-to-end (sandbox) with free/premium tier distinction visible in the UI
-  4. All domain models (CastDevice, CastState, MediaItem, SubtitleTrack) exist and are injectable via Hilt with no compile errors
-  5. Navigation between all top-level screens (Browser, Devices, Queue, Library, Settings) works with no dead buttons or placeholder screens
-**Plans:** 3/3 complete
+### Phase 1: Code Cleanup
+**Goal:** Restructure the codebase to senior-level quality so all subsequent phases work with clean, maintainable code.
 
-### Phase 2: Device Discovery
-**Goal**: Users can find every TV and speaker on their network automatically, see a persistent device list, and still cast if auto-discovery fails on their mesh WiFi
-**Depends on**: Phase 1
-**Requirements**: CAST-01, CAST-03, CAST-05, CAST-06
-**Status**: COMPLETE (2016-03-16)
-**Success Criteria** (what must be TRUE):
-  1. App auto-scans on open and shows Chromecast and DLNA devices within 5 seconds on a standard home network
-  2. Tapping a device selects it and the selection persists across app restarts (last-used device remembered)
-  3. User can manually enter a device IP address and the device appears in the list as if discovered
-  4. Device list updates when a new device is powered on without requiring a manual refresh
-**Plans:** 5/5 complete
+**Requirements:** CODE-01, CODE-02, CODE-03, CODE-04, CODE-05
 
-### Phase 3: Chromecast + Foreground Service
-**Goal**: Users can cast a video URL to a Chromecast device and the cast session keeps playing when the phone screen turns off, the app is backgrounded, or the user switches apps
-**Depends on**: Phase 2
-**Requirements**: CAST-02, CAST-07, CAST-08
-**Status**: COMPLETE (2016-03-16)
-**Success Criteria** (what must be TRUE):
-  1. User can enter a direct video URL, select a Chromecast device, and the video starts playing on the TV with play/pause/seek controls on the phone
-  2. Cast session continues playing after the user locks their phone screen
-  3. A media notification appears showing the current video with play/pause/stop controls that work from the notification shade
-  4. Cast session survives the user switching to another app and returning
-  5. App handles gracefully when launched on a device without Google Play Services (no crash, Chromecast UI hidden)
-**Plans:** 3/3 complete
+**Why first:** Every other phase touches these files. Cleaning them first means less merge pain and fewer bugs introduced by working in bloated god-objects.
 
-### Phase 4: DLNA Protocol
-**Goal**: Users with LG, Sony, Xiaomi, or other DLNA-capable smart TVs can cast video URLs the same way they cast to Chromecast
-**Depends on**: Phase 3
-**Requirements**: CAST-04
-**Status**: COMPLETE (2016-03-16)
-**Success Criteria** (what must be TRUE):
-  1. User can cast a video URL to a DLNA smart TV (LG WebOS, Sony Bravia, or Xiaomi TV) with the same play/pause/seek controls as Chromecast
-  2. DLNA device responds correctly to MIME type headers for MP4, MKV, WebM, and HLS streams
-  3. Device picker correctly distinguishes Chromecast devices from DLNA devices and routes to the correct protocol automatically
-  4. Compatibility note for Samsung 2019+ TVs is visible in the UI (use Chromecast instead)
-**Plans:** 1/1 complete
-
-### Phase 5: Browser + Video Detection
-**Goal**: Users can browse any website in the built-in browser and cast detected videos to their TV without leaving the app — including videos loaded by JavaScript
-**Depends on**: Phase 3
-**Requirements**: BROW-01, BROW-02, BROW-03, BROW-04, BROW-05, BROW-06
-**Status**: COMPLETE (2016-03-16)
-**Success Criteria** (what must be TRUE):
-  1. User can navigate to any website using the URL bar and browser controls (back/forward/refresh)
-  2. A "Cast" button appears on screen when a video URL is detected on the current page — including videos loaded via XHR/fetch or JavaScript
-  3. Tapping the Cast button immediately starts casting the detected video to the selected device
-  4. User can bookmark a site and access it from a bookmarks list in under 2 taps
-  5. Browser history shows previously visited pages with real titles and URLs
-  6. User can enter Picture-in-Picture mode while casting so they can browse for the next video while the current one plays
-**Plans:** 3/3 complete
-
-### Phase 6: Subtitles + Queue
-**Goal**: Users can watch any video with subtitles rendered on the TV screen and queue multiple videos to play back-to-back — with progress saved so they can resume from where they stopped
-**Depends on**: Phase 3, Phase 5
-**Requirements**: SUBT-01, SUBT-02, SUBT-03, SUBT-04, SUBT-05, SUBT-06, SUBT-07, SUBT-08, SUBT-09, QUEUE-01, QUEUE-02, QUEUE-03, QUEUE-04, QUEUE-05, QUEUE-06
-**Status**: COMPLETE (2016-03-16)
-**Success Criteria** (what must be TRUE):
-  1. User can load an SRT, VTT, or ASS subtitle file and see subtitles rendered on the TV screen while casting to Chromecast
-  2. User can search OpenSubtitles from within the app and load a result directly without leaving the cast session
-  3. User can adjust subtitle timing offset with a slider and see the change reflected on TV in under 1 second
-  4. User can change subtitle font size, color, and position and the changes appear on the TV immediately without restarting
-  5. User can add multiple videos to a queue and they play back-to-back automatically without interaction
-  6. Cast history shows previously watched videos and tapping one resumes from the position where the user stopped
-  7. Sleep timer stops casting after the user-set duration and shows a countdown
-**Plans:** 5/5 complete
-
-### Phase 7: M3U/IPTV + Local Media
-**Goal**: Users can load an IPTV playlist and browse/cast live channels, and cast video or audio files directly from their phone storage
-**Depends on**: Phase 3
-**Requirements**: IPTV-01, IPTV-02, IPTV-03, IPTV-04, LOCAL-01, LOCAL-02
-**Status**: COMPLETE (2016-03-16)
-**Success Criteria** (what must be TRUE):
-  1. User can load a remote M3U8 playlist URL or a local M3U file and see all channels in a browsable list
-  2. User can search and filter channels by name and cast any channel to the TV in under 2 taps
-  3. If the M3U playlist includes EPG data (XMLTV), the current and next program is shown alongside each channel
-  4. User can browse their phone's video and audio files and cast any of them to the TV
-  5. Supported local formats (MP4, MKV, AVI, WebM, MOV, MP3, FLAC) all play correctly on the TV
-**Plans:** 3/3 complete
-
-### Phase 8: Gesture Remote + Polish
-**Goal**: Users can control their TV using phone gestures as a touchpad and experience the full glassmorphism ambient Now Playing screen — making AirCast feel premium from every angle
-**Depends on**: Phase 3
-**Requirements**: GEST-01, GEST-02, GEST-03, GEST-04, GEST-05, UI-04
-**Status**: COMPLETE (2016-03-16)
-**Success Criteria** (what must be TRUE):
-  1. Swiping left/right on the gesture touchpad seeks the video on TV in that direction
-  2. Swiping up/down controls TV volume
-  3. Tapping the touchpad plays/pauses and double-tapping skips forward/backward
-  4. A traditional D-pad remote control screen is available as an alternative to gestures
-  5. The ambient Now Playing screen shows the current video with glassmorphism effects and all controls while casting
-**Plans:** 3/3 complete
+**Success Criteria:**
+1. BrowserScreen.kt split into 4+ composable files (toolbar, webview, sheets, fab) — no file over 250 lines
+2. CastViewModel decomposed: thin ViewModel + CastSessionCoordinator + PlaybackManager — no class over 200 lines
+3. HeaderStore singleton exists in `data/` package — no UI-layer imports in DownloadRepository or MediaProxyServer
+4. Every preference read uses `.stateIn()` Flow collection, zero `.first()` calls on preferences
+5. DownloadRepository split into DownloadScheduler + DownloadTaskRunner
 
 ---
 
-## v2.0 Phase Details
+### Phase 2: Bug Sweep & Settings Sync
+**Goal:** Fix every known bug and wire every settings toggle end-to-end. App should feel "complete" — nothing broken, nothing disconnected.
 
-### Phase 9: Bug Fixes
-**Goal**: Known bugs in the existing cast pipeline are eliminated so the v2 infrastructure lands on a stable base
-**Depends on**: Nothing (stabilization, no new infrastructure required)
-**Requirements**: FIX-01, FIX-02, FIX-03
-**Success Criteria** (what must be TRUE):
-  1. Typing a URL in the browser bar while a page is loading does not lose or overwrite the user's text mid-input
-  2. Tapping play/pause/seek in the bottom sheet control bar responds correctly when the cast session is in a buffering state — no frozen controls or stale state
-  3. The DLNA transport status chip (Playing / Paused / Stopped) reflects the actual TV state in real time, not a stale or incorrect value
-**Plans:** 2/2 plans complete
-Plans:
-- [ ] 09-01-PLAN.md — Fix URL bar text sync (select-all on focus, re-sync on unfocus)
-- [ ] 09-02-PLAN.md — Fix buffering controls + DLNA transport status display
+**Requirements:** FIX-01, FIX-02, FIX-03, FIX-04, FIX-05, FIX-06, SYNC-01, SYNC-02, SYNC-03, SYNC-04
 
-### Phase 10: Session Resilience
-**Goal**: Cast sessions survive temporary WiFi blips and network interruptions without requiring the user to manually reconnect
-**Depends on**: Phase 9 (stable cast pipeline)
-**Requirements**: SESS-01, SESS-02, SESS-03
-**Success Criteria** (what must be TRUE):
-  1. A Chromecast session that drops due to a brief WiFi interruption reconnects automatically and resumes playback without user interaction
-  2. Chromecast reconnection service is enabled so the cast session can be rejoined from the notification even after the app process is killed
-  3. DLNA polling continues gracefully through a temporary network loss — the session recovers and polling resumes when connectivity returns, with no crash or permanent disconnect
-**Plans:** 1/1 plans complete
-Plans:
-- [ ] 10-01-PLAN.md — Chromecast reconnection service + suspended state tracking, DLNA polling retry with exponential backoff
+**Why second:** Bugs are easier to fix in clean code. After Phase 1, the split files make each fix isolated and testable.
 
-### Phase 11: Proxy Server
-**Goal**: The phone acts as a transparent media gateway — cast devices receive phone-proxied URLs so cookies, headers, and HLS segment auth travel with every request
-**Depends on**: Phase 9 (stable cast pipeline to integrate with)
-**Requirements**: PROXY-01, PROXY-02, PROXY-03, PROXY-04
-**Success Criteria** (what must be TRUE):
-  1. A video URL from a site that requires session cookies plays correctly on the TV (cookies travel through the proxy, not stripped by the cast device's HTTP client)
-  2. HLS streams (.m3u8 + .ts segments) play on the TV via proxy — the phone rewrites manifest URLs to go through itself and relays each segment with the original auth headers
-  3. Cast devices (both Chromecast and DLNA) receive `http://PHONE_IP:PORT/proxy/ID/` URLs and never see the raw source URL
-  4. Seek on DLNA devices works for MP4 files served through the proxy — the proxy correctly handles HTTP Range requests and returns 206 Partial Content
-**Plans:** 2/2 plans complete
-Plans:
-- [ ] 11-01-PLAN.md — Header caching in BrowserWebViewClient + MediaProxyServer core (OkHttp relay, range support)
-- [ ] 11-02-PLAN.md — HLS manifest rewriting + CastViewModel proxy integration
+**Success Criteria:**
+1. Cast bar only shows during active cast (PlaybackPositionTracker + CastViewModel verified)
+2. Shield icon reflects global ad blocker state, synced with Settings toggle
+3. WebView casting sends correct Referer + cookies via proxy — test on 3 streaming sites
+4. Downloads: delete from list, delete file, cancel active, clear completed — all work
+5. Video picker shows one card per video with Cast/Play/Save buttons
+6. Every Settings toggle change reflects immediately in the corresponding feature and UI icon
+7. Download folder, segments, max concurrent, WiFi-only all read from preferences
+8. Auto-connect, auto-resume, skip interval verified working
+9. MSE disable, proxy toggle, subtitle language verified working
+10. No stale state anywhere — toggling back and forth 5 times produces correct state every time
 
-### Phase 12: Enhanced Video Detection
-**Goal**: Video detection on streaming sites is aggressive enough to catch what the JS bridge alone misses — MSE-disabled sites fall back to direct URLs, and every HTTP request is inspected for video MIME types
-**Depends on**: Phase 11 (DETECT-04 routes detected URLs through proxy — proxy must exist first)
-**Requirements**: DETECT-01, DETECT-02, DETECT-03, DETECT-04
-**Success Criteria** (what must be TRUE):
-  1. On sites that use Media Source Extensions (MSE), disabling `window.MediaSource` causes the site to fall back to a direct MP4 or M3U8 URL that the JS bridge then detects and surfaces as a Cast button
-  2. A video MIME type (`video/mp4`, `video/webm`, `application/x-mpegurl`, etc.) appearing in any HTTP response Content-Type triggers detection — even if the JS bridge did not fire
-  3. All three detection layers (JS bridge, HTTP intercept, MSE disable) operate simultaneously without duplicate detections or conflicts — a single Cast button appears per video
-  4. The URL handed to CastViewModel when the user taps Cast is already a proxied `http://PHONE_IP:PORT/proxy/ID/` URL, not the raw source URL
-**Plans:** 1/1 plans complete
-Plans:
-- [ ] 12-01-PLAN.md — MSE disable + Content-Type HEAD detection + dedup pipeline
+---
 
-### Phase 13: Local Playback
-**Goal**: Users without a cast device can watch detected videos directly on their phone using ExoPlayer, and can switch between phone playback and casting mid-video
-**Depends on**: Phase 9 (stable existing pipeline)
-**Requirements**: PLAY-01, PLAY-02, PLAY-03, PLAY-04
-**Success Criteria** (what must be TRUE):
-  1. When no cast device is selected, tapping the Cast/Play button opens an in-app ExoPlayer screen and plays the video on the phone
-  2. While in the local player, the user can rotate the phone and the video rotates to landscape without restarting or interrupting playback
-  3. MP4, MKV, WebM, and HLS streams all play in the local player without a separate format configuration step
-  4. A "Cast to TV" button in the local player screen stops local playback and hands the current video position off to the cast pipeline so playback continues on the TV from where the user left off
-**Plans:** 2/2 plans complete
-Plans:
-- [ ] 13-01-PLAN.md — LocalPlayerViewModel + LocalPlayerScreen (ExoPlayer, rotation, format support)
-- [ ] 13-02-PLAN.md — Cast handoff wiring (Play on Phone, Cast to TV, position handoff)
+### Phase 3: UI Overhaul
+**Goal:** Transform the app from "functional prototype" to "Play Store premium." Dynamic themes, AMOLED black, unified Library, animations, status strip.
 
-### Phase 14: Download Engine
-**Goal**: Users can download any detected video or audio file with multi-threaded segmented downloads, pause/resume, and a full download manager UI
-**Depends on**: Phase 11 (proxy server provides header relay), Phase 12 (detection feeds download URLs)
-**Requirements**: DL-01, DL-02, DL-03, DL-04, DL-05, DL-06, DL-07, DL-08
-**Success Criteria** (what must be TRUE):
-  1. User can tap "Download" on any detected video and it downloads with visible progress, speed, and ETA
-  2. Downloads split into multiple segments that download in parallel — visibly faster than single-threaded
-  3. Interrupted download resumes from exact byte position after app restart (no re-download)
-  4. Download notification shows progress with pause/cancel controls
-  5. Completed downloads appear in a list with open/share actions
-**Plans:** 3/3 plans complete
-Plans:
-- [ ] 14-01-PLAN.md — DownloadEntity + SegmentEntity Room DB schema + migration 3→4 + DI wiring
-- [ ] 14-02-PLAN.md — HttpDownloadTask (segmented OkHttp Range downloader) + DownloadRepository + DownloadService foreground service
-- [ ] 14-03-PLAN.md — VideoPickerSheet Download option + DownloadDialog + DownloadsScreen + LibraryScreen Downloads tab
+**Requirements:** UI-01, UI-02, UI-03, UI-04, UI-05, UI-06, UI-07, UI-08
 
-### Phase 15: HLS/DASH Downloads
-**Goal**: Users can download HLS and DASH streams as single MP4 files with quality selection and encrypted stream support
-**Depends on**: Phase 14 (download engine infrastructure)
-**Requirements**: HLSDL-01, HLSDL-02, HLSDL-03, HLSDL-04, HLSDL-05
-**Success Criteria** (what must be TRUE):
-  1. HLS .m3u8 stream downloads all .ts segments and produces a single playable MP4 file
-  2. AES-128 encrypted HLS streams decrypt and merge correctly
-  3. DASH MPD manifests parse to show available qualities — user picks before download
-  4. Segment-level progress visible during HLS/DASH download
-**Plans**: 3 plans
-Plans:
-- [ ] 15-01-PLAN.md — HlsDownloadTask (segment download, AES-128 decrypt, merge)
-- [ ] 15-02-PLAN.md — DashDownloadTask (MPD parse, segment download, merge)
-- [ ] 15-03-PLAN.md — DownloadRepository routing + quality picker UI + segment progress display
+**Why third:** UI changes are high-risk for regressions. Doing them after bugs are fixed means we start from a stable baseline.
 
-### Phase 16: Smart Ad Blocker
-**Goal**: Users can browse streaming sites without ad redirects, popups, or visual ad clutter — while all legitimate site functionality continues to work
-**Depends on**: Phase 5 (existing browser)
-**Requirements**: ADBLK-01, ADBLK-02, ADBLK-03, ADBLK-04, ADBLK-05
-**Success Criteria** (what must be TRUE):
-  1. Known ad domains blocked — no redirects or popups on common streaming sites
-  2. Cosmetic CSS filters hide ad DOM elements (banners, overlays) visually
-  3. Popup/redirect blocker prevents ad-triggered navigation without breaking real links
-  4. User can toggle ad blocker per site from browser toolbar
-  5. Video players, navigation, and JS functionality work normally with blocker enabled
-**Plans**: 3 plans
-Plans:
-- [ ] 16-01-PLAN.md — AdBlockEngine singleton + domain block list asset + cosmetic filter asset
-- [ ] 16-02-PLAN.md — Wire AdBlockEngine into BrowserWebViewClient (domain block + CSS injection + popup block)
-- [ ] 16-03-PLAN.md — Per-site toggle: DataStore persistence + ViewModel state + shield icon in toolbar
+**Success Criteria:**
+1. Library is one vertical scroll with sections: Continue Watching, Downloads (with progress), Local Media, IPTV, NAS — each with horizontal carousel and "See All"
+2. 6 theme options work: System Dynamic, Electric Cyan, Violet Pulse, Amber Fire, Neon Mint, Pure Black
+3. Pure Black theme shows true #000000 backgrounds on AMOLED
+4. All expandable sections animate with expandIn/shrinkOut (settings, video picker, device details)
+5. Status alert cards show in browser when ad blocker is off or desktop mode is on
+6. Download filter chips (All/Active/Done/Failed) filter the list with animated checkmark
+7. Live Status Strip shows above nav bar when downloads are active — tapping navigates to downloads
+8. Nav bar is semi-transparent with content visible underneath
 
-### Phase 17: Per-Site Settings & Header Caching
-**Goal**: The app intelligently adapts to each site — caching headers for proxy relay, allowing custom user agents, and respecting per-site rate limits
-**Depends on**: Phase 11 (proxy server uses cached headers)
-**Requirements**: SITE-01, SITE-02, SITE-03, SITE-04, SITE-05
-**Note**: SITE-01 (header caching) and SITE-02 (proxy replay) shipped in Phase 11. Plans cover SITE-03, SITE-04, SITE-05.
-**Success Criteria** (what must be TRUE):
-  1. All HTTP request headers from browser are cached per URL and available to proxy/download engine
-  2. Casting through proxy replays original browser cookies/referer/auth headers automatically
-  3. User can set a custom user agent for specific domains in settings
-  4. Per-site download thread count configurable (default + overrides)
-  5. Session cookies from WebView auto-attach to proxy and download requests
-**Plans**: 3 plans
-Plans:
-- [ ] 17-01-PLAN.md — SiteSettingsEntity + SiteSettingsDao + Room v4→v5 migration + SiteSettingsRepository + DI wiring
-- [ ] 17-02-PLAN.md — Custom UA: bookmark long-press → Site Settings sheet + BrowserWebViewClient UA application (SITE-03)
-- [ ] 17-03-PLAN.md — Per-site thread count in DownloadDialog + cookie auto-attach in DownloadRepository (SITE-04, SITE-05)
+---
 
-### Phase 18: ConnectSDK Migration
-**Goal**: AirCast discovers and casts to every major smart TV and streaming device — Chromecast, DLNA, Roku, Fire TV, LG WebOS, Samsung — all through one unified protocol layer
-**Depends on**: Phase 9 (stable cast pipeline)
-**Requirements**: CSDK-01, CSDK-02, CSDK-03, CSDK-04, CSDK-05, CSDK-06
-**Success Criteria** (what must be TRUE):
-  1. DLNA casting works with ConnectSDK (more robust than UPnPCast) with proper DIDL-Lite metadata
-  2. Roku devices discovered and castable via ConnectSDK
-  3. Amazon Fire TV devices discovered and castable via ConnectSDK
-  4. LG WebOS TVs use native WebOS API instead of generic DLNA
-  5. Samsung TVs discoverable via DIAL protocol
-  6. Device picker shows protocol badge per device
-**Plans**: 4 plans
-Plans:
-- [ ] 18-01-PLAN.md — ConnectSDK dependency + CastProtocol enum extension + AirCastApp init
-- [ ] 18-02-PLAN.md — ConnectSDKProtocol (ICastProtocol wrapper) + CastViewModel dispatch
-- [ ] 18-03-PLAN.md — ConnectSDKDiscoverySource + DeviceDiscoveryRepository migration + UPnPCast removal
-- [ ] 18-04-PLAN.md — Protocol badge UI in device picker
+### Phase 4: GeckoView Integration
+**Goal:** Replace Android WebView with GeckoView. App browses the web using Mozilla's engine with GPU isolation — no crashes on any device.
 
-## Progress
+**Requirements:** BROW-01, BROW-04, BROW-05, BROW-06
 
-**Execution Order:**
-v1.0 complete (phases 1-8). v2.0 phases execute in order:
-9 (done) → 10 → 11 → 12 → 13 → 14 → 15 → 16 → 17 → 18
+**Why fourth:** This is the highest-risk change. By this point, code is clean (Phase 1), bugs are fixed (Phase 2), and UI is polished (Phase 3). We're swapping the engine in a stable app, not a broken one.
 
-| Phase | Plans Complete | Status | Completed |
-|-------|----------------|--------|-----------|
-| 1. Foundation | 3/3 | COMPLETE | 2026-03-16 |
-| 2. Device Discovery | 5/5 | COMPLETE | 2026-03-16 |
-| 3. Chromecast + Foreground Service | 3/3 | COMPLETE | 2026-03-16 |
-| 4. DLNA Protocol | 1/1 | COMPLETE | 2026-03-16 |
-| 5. Browser + Video Detection | 3/3 | COMPLETE | 2026-03-16 |
-| 6. Subtitles + Queue | 5/5 | COMPLETE | 2026-03-16 |
-| 7. M3U/IPTV + Local Media | 3/3 | COMPLETE | 2026-03-16 |
-| 8. Gesture Remote + Polish | 3/3 | COMPLETE | 2026-03-16 |
-| 9. Bug Fixes | 2/2 | COMPLETE | 2026-03-17 |
-| 10. Session Resilience | 1/1 | COMPLETE | 2026-03-17 |
-| 11. Proxy Server | 2/2 | COMPLETE | 2026-03-17 |
-| 12. Enhanced Video Detection | 1/1 | COMPLETE | 2026-03-17 |
-| 13. Local Playback | 2/2 | COMPLETE | 2026-03-17 |
-| 14. Download Engine | 3/3 | COMPLETE | 2026-03-17 |
-| 15. HLS/DASH Downloads | 3/3 | COMPLETE | 2026-03-17 |
-| 16. Smart Ad Blocker | 3/3 | COMPLETE | 2026-03-17 |
-| 17. Per-Site Settings | 3/3 | Complete    | 2026-03-17 |
-| 18. ConnectSDK Migration | 4/4 | Complete   | 2026-03-17 |
+**Success Criteria:**
+1. GeckoView renders web pages — URL navigation, back/forward, refresh all work
+2. No Mali BAD_ALLOC errors on Infinix X6833B (budget Mali GPU)
+3. Scrolling is smooth — no software rendering sluggishness
+4. Bookmarks and history work with GeckoView (may need adapter)
+
+---
+
+### Phase 5: Video Detection & Ad Blocker
+**Goal:** Build the bundled WebExtension that detects video URLs and blocks ads at the engine level. This restores the core value prop after the engine swap.
+
+**Requirements:** BROW-02, BROW-03
+
+**Why fifth:** Depends on GeckoView being integrated (Phase 4). Can't build a WebExtension without the engine running.
+
+**Success Criteria:**
+1. WebExtension detects HLS (.m3u8), DASH (.mpd), MP4, WebM URLs via webRequest.onBeforeRequest
+2. Detected URLs appear in the FAB with badge count — tapping opens the video picker
+3. Ad blocker uses GeckoView ContentBlocking API + WebExtension blocking — 92K domain list active
+4. Ad blocker toggle in toolbar and Settings are synced
+
+---
+
+### Phase 6: Casting & Downloads Hardening
+**Goal:** Ensure casting and downloading work reliably end-to-end. No silent failures, no ghost sessions, no broken downloads.
+
+**Requirements:** CAST-01, CAST-02, CAST-03, DL-01, DL-02, DL-03, DL-04
+
+**Why sixth:** With the new browser engine (Phases 4-5) providing video URLs, we now harden the pipeline from detection → cast/download → completion.
+
+**Success Criteria:**
+1. Cast sessions use dual health check — no ghost "Now Casting" state
+2. Devices appear within 2-3 seconds of opening Devices screen
+3. Queue auto-advance plays next video without race conditions
+4. Download dialog shows file size + editable segment count (from Settings default)
+5. HLS downloads produce .mp4 files (TS segments merged + remuxed)
+6. Download notification shows progress with Pause/Cancel actions, updates max 1/sec
+7. WiFi-only enabled → downloads on mobile data show "Waiting for WiFi"
+
+---
+
+### Phase 7: Play Store Launch
+**Goal:** R8 obfuscation, release build testing, foreground service compliance, manual test matrix on physical devices. Ready to submit.
+
+**Requirements:** STORE-01, STORE-02, STORE-03, STORE-04, STORE-05, TEST-01, TEST-02, TEST-03, TEST-04, TEST-05
+
+**Why last:** Everything must work before we test. R8 can break things that work in debug. This phase catches the final issues.
+
+**Success Criteria:**
+1. R8-minified release APK runs all features without crashes (Media3 keep rules applied)
+2. AndroidManifest declares foreground service types: dataSync, mediaPlayback, connectedDevice
+3. No crashes on budget device (Infinix) through full test matrix
+4. No hardcoded streaming site URLs anywhere in code
+5. Store listing ready: title, description, screenshots, privacy policy — emphasizes "casting"
+6. Every casting path tested (Chromecast + DLNA, proxy on/off)
+7. Every download path tested (HTTP segments, HLS, DASH — pause, resume, cancel, retry)
+8. Every settings toggle verified in release build
+9. Release APK tested on budget device (Infinix X6833B)
+10. Zero known P0 bugs remaining
+
+## Requirement Traceability
+
+| Requirement | Phase | Status |
+|-------------|-------|--------|
+| CODE-01 | 1 | Pending |
+| CODE-02 | 1 | Pending |
+| CODE-03 | 1 | Pending |
+| CODE-04 | 1 | Pending |
+| CODE-05 | 1 | Pending |
+| FIX-01 | 2 | Pending |
+| FIX-02 | 2 | Pending |
+| FIX-03 | 2 | Pending |
+| FIX-04 | 2 | Pending |
+| FIX-05 | 2 | Pending |
+| FIX-06 | 2 | Pending |
+| SYNC-01 | 2 | Pending |
+| SYNC-02 | 2 | Pending |
+| SYNC-03 | 2 | Pending |
+| SYNC-04 | 2 | Pending |
+| UI-01 | 3 | Pending |
+| UI-02 | 3 | Pending |
+| UI-03 | 3 | Pending |
+| UI-04 | 3 | Pending |
+| UI-05 | 3 | Pending |
+| UI-06 | 3 | Pending |
+| UI-07 | 3 | Pending |
+| UI-08 | 3 | Pending |
+| BROW-01 | 4 | Pending |
+| BROW-04 | 4 | Pending |
+| BROW-05 | 4 | Pending |
+| BROW-06 | 4 | Pending |
+| BROW-02 | 5 | Pending |
+| BROW-03 | 5 | Pending |
+| CAST-01 | 6 | Pending |
+| CAST-02 | 6 | Pending |
+| CAST-03 | 6 | Pending |
+| DL-01 | 6 | Pending |
+| DL-02 | 6 | Pending |
+| DL-03 | 6 | Pending |
+| DL-04 | 6 | Pending |
+| STORE-01 | 7 | Pending |
+| STORE-02 | 7 | Pending |
+| STORE-03 | 7 | Pending |
+| STORE-04 | 7 | Pending |
+| STORE-05 | 7 | Pending |
+| TEST-01 | 7 | Pending |
+| TEST-02 | 7 | Pending |
+| TEST-03 | 7 | Pending |
+| TEST-04 | 7 | Pending |
+| TEST-05 | 7 | Pending |
+
+**Coverage:**
+- v1 requirements: 37 total
+- Mapped to phases: 37
+- Unmapped: 0 ✓
+
+---
+*Roadmap created: 2026-04-03*
