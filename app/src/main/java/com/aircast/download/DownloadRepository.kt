@@ -20,7 +20,6 @@ import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.async
 import kotlinx.coroutines.awaitAll
 import kotlinx.coroutines.delay
-import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import okhttp3.OkHttpClient
@@ -67,23 +66,24 @@ class DownloadRepository @Inject constructor(
     // Throttle speed updates: last update timestamp per download
     private val lastSpeedUpdate = ConcurrentHashMap<String, Long>()
 
+    // Preference fields — kept current via Flow collection in init block
+    private var maxConcurrent = DEFAULT_MAX_CONCURRENT
+    private var wifiOnly = false
+    private var defaultFolderUri: String? = null
+
+    init {
+        scope.launch {
+            launch { preferencesRepository.maxConcurrentDownloads.collect { maxConcurrent = it } }
+            launch { preferencesRepository.wifiOnlyDownloads.collect { wifiOnly = it } }
+            launch { preferencesRepository.downloadFolderUri.collect { defaultFolderUri = it } }
+        }
+    }
+
     companion object {
         private const val DEFAULT_MAX_CONCURRENT = 3
         private const val SPEED_WINDOW_MS = 5000L
         private const val SPEED_UPDATE_INTERVAL_MS = 2000L
     }
-
-    /** Read max concurrent from prefs, falling back to default */
-    private suspend fun getMaxConcurrent(): Int =
-        preferencesRepository.maxConcurrentDownloads.first()
-
-    /** Read WiFi-only preference */
-    private suspend fun isWifiOnly(): Boolean =
-        preferencesRepository.wifiOnlyDownloads.first()
-
-    /** Read default download folder from prefs */
-    private suspend fun getDefaultFolderUri(): String? =
-        preferencesRepository.downloadFolderUri.first()
 
     /** Check if currently on WiFi */
     private fun isOnWifi(): Boolean {
@@ -158,21 +158,20 @@ class DownloadRepository @Inject constructor(
         dao.insertSegments(segments)
 
         // Check WiFi-only constraint
-        if (isWifiOnly() && !isOnWifi()) {
+        if (wifiOnly && !isOnWifi()) {
             dao.updateDownloadProgress(entity.id, DownloadStatus.QUEUED, 0L, 0L, "Waiting for WiFi")
             return@withContext entity.id
         }
 
         // Use folder from prefs if not specified per-download
         if (folderUri.isBlank()) {
-            val prefFolder = getDefaultFolderUri()
+            val prefFolder = defaultFolderUri
             if (!prefFolder.isNullOrBlank()) {
                 dao.insertDownload(entity.copy(folderUri = prefFolder))
             }
         }
 
         // Enforce max concurrent limit — queue if at capacity
-        val maxConcurrent = getMaxConcurrent()
         if (activeJobs.size >= maxConcurrent) {
             scope.launch {
                 while (activeJobs.size >= maxConcurrent) {
