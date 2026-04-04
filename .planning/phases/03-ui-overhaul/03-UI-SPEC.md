@@ -57,7 +57,7 @@ Declared values (multiples of 4 only):
 |-------|-------|-------|
 | xs | 4dp | Icon gaps, inline chip padding |
 | sm | 8dp | Card internal spacing, list item gaps, icon-to-text gap |
-| md | 12dp | Card internal padding (matches existing `padding(12.dp)` pattern) |
+| md | 16dp | Card internal padding, medium gaps |
 | lg | 16dp | Screen horizontal padding, section header padding |
 | xl | 24dp | Section vertical spacing, bottom sheet padding |
 | 2xl | 32dp | Major section breaks |
@@ -78,17 +78,15 @@ Exceptions:
 | Role | Size | Weight | Line Height | Material3 Token | Usage |
 |------|------|--------|-------------|-----------------|-------|
 | Body | 14sp | 400 (Normal) | 1.5 | `bodyMedium` | Card titles, list items, description text |
-| Label | 11sp | 500 (Medium) | 1.4 | `labelSmall` | Status chips, speed readout, metadata text, filter chip labels |
+| Label | 11sp | 400 (Normal) | 1.4 | `labelSmall` | Status chips, speed readout, metadata text, filter chip labels |
 | Heading | 16sp | 600 (SemiBold) | 1.3 | `titleMedium` | Section headers ("Continue Watching"), sheet titles, empty state heading |
-| Display | 20sp | 700 (Bold) | 1.2 | `titleLarge` | Screen titles, player track title |
+| Display | 20sp | 600 (SemiBold) | 1.2 | `titleLarge` | Screen titles, player track title |
 
 **Font upgrade for this phase:** Declare `Inter` as `fontFamily` in `Type.kt` using Android downloadable fonts API. Apply to `AirCastTypography` with the 4 role definitions above. Fallback: Roboto.
 
 Weight map:
-- 400 = `FontWeight.Normal`
-- 500 = `FontWeight.Medium`
-- 600 = `FontWeight.SemiBold`
-- 700 = `FontWeight.Bold`
+- 400 = `FontWeight.Normal` — body text, labels
+- 600 = `FontWeight.SemiBold` — headings, display
 
 ---
 
