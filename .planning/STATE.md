@@ -4,12 +4,12 @@ milestone: v3.0
 milestone_name: milestone
 current_plan: Not started
 status: unknown
-last_updated: "2026-04-04T12:46:16.913Z"
+last_updated: "2026-04-04T19:55:05.943Z"
 progress:
   total_phases: 7
   completed_phases: 4
-  total_plans: 13
-  completed_plans: 13
+  total_plans: 15
+  completed_plans: 14
 ---
 
 # State: AirCast v3.0
@@ -76,6 +76,8 @@ See: .planning/PROJECT.md (updated 2026-04-03)
 | 4-3 | sessionRef is a plain var (not remembered) — GeckoWebView owns session lifecycle; BrowserScreen only holds reference for imperative calls |
 | 4-3 | BrowserWebViewClient.clearHeadCache() removed — HEAD cache is WebView-only; GeckoSessionAdapter has no equivalent |
 | 4-3 | mseDisableEnabled flow still collected in BrowserScreen (suppressed) — Phase 5 MSE control will use it; removing would break settings wiring |
+- [Phase 5-1]: blocked_domains.json trimmed to 15K entries — full 91,974-domain list is 2.05MB JSON (exceeds 2MB threshold); trimmed to 0.30MB
+- [Phase 5-1]: ExtensionManifestTest reads manifest via File('src/main/assets/...') — Gradle unit test CWD is app/ module root, not project root
 
 ## Performance Metrics
 
@@ -97,4 +99,5 @@ See: .planning/PROJECT.md (updated 2026-04-03)
 
 ---
 *Last session: 2026-04-03 — Completed 04-03-PLAN.md (1/1 auto tasks — BrowserScreen GeckoView cutover, CastWebView+BrowserWebViewClient deleted, awaiting device verify checkpoint)*
+| Phase 05 P01 | 290 | 2 tasks | 5 files |
 

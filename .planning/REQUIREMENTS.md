@@ -8,8 +8,8 @@
 ### Browser Engine
 
 - [x] **BROW-01**: Replace Android WebView with GeckoView — no GPU crashes on any device (Mali, Adreno, PowerVR)
-- [ ] **BROW-02**: Video detection via bundled WebExtension (webRequest.onBeforeRequest) — detect HLS/DASH/MP4/WebM
-- [ ] **BROW-03**: Ad blocker at engine level (GeckoView ContentBlocking + WebExtension) — global toggle synced with Settings
+- [x] **BROW-02**: Video detection via bundled WebExtension (webRequest.onBeforeRequest) — detect HLS/DASH/MP4/WebM
+- [x] **BROW-03**: Ad blocker at engine level (GeckoView ContentBlocking + WebExtension) — global toggle synced with Settings
 - [x] **BROW-04**: Basic browser features: URL bar, back/forward, refresh, bookmarks, history
 - [x] **BROW-05**: Desktop mode toggle in toolbar
 - [x] **BROW-06**: Browser feels fast and responsive on budget devices (Infinix X6833B baseline)
