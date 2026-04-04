@@ -12,7 +12,7 @@
 | 3 | 3/3 | Complete   | 2026-04-04 | 8 |
 | 4 | 3/3 | Complete   | 2026-04-04 | 4 |
 | 5 | Video Detection & Ad Blocker | WebExtension-based detection + engine-level ad blocking | BROW-02, BROW-03 | 2 |
-| 6 | 2/3 | In Progress|  | 7 |
+| 6 | 3/3 | Complete   | 2026-04-04 | 7 |
 | 7 | Play Store Launch | R8, foreground service types, release testing, manual test matrix | STORE-01..05, TEST-01..05 | 10 |
 
 ## Phase Details
@@ -147,7 +147,7 @@ Plans:
 6. Download notification shows progress with Pause/Cancel actions, updates max 1/sec
 7. WiFi-only enabled → downloads on mobile data show "Waiting for WiFi"
 
-**Plans:** 2/3 plans executed
+**Plans:** 3/3 plans complete
 
 Plans:
 - [ ] 06-01-PLAN.md — CAST-01 audit + CastBarVisibilityTest + CAST-03 isAdvancing guard + QueueManagerTest update (CAST-01, CAST-02, CAST-03)

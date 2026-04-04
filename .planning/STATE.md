@@ -4,12 +4,12 @@ milestone: v3.0
 milestone_name: milestone
 current_plan: Not started
 status: unknown
-last_updated: "2026-04-04T20:48:05.326Z"
+last_updated: "2026-04-04T20:54:20.583Z"
 progress:
   total_phases: 7
-  completed_phases: 5
+  completed_phases: 6
   total_plans: 18
-  completed_plans: 17
+  completed_plans: 18
 ---
 
 # State: AirCast v3.0
@@ -87,6 +87,8 @@ See: .planning/PROJECT.md (updated 2026-04-03)
 - [Phase 06-02]: formatFileSize/computeSizeLabel extracted as internal top-level functions — testable without Android context
 - [Phase 06-02]: fileSizeBytes passed as parameter to VideoPickerSheet — BrowserScreen collects downloadFileSize StateFlow and passes down, keeping composables stateless
 - [Phase 06-02]: computeStatusLabel extracted as internal top-level function — pure Kotlin with DownloadStatus enum, no Android deps, WIFI_SENTINEL private const matches DownloadScheduler sentinel
+- [Phase 06-03]: remuxTsToMp4 uses multi-pass (one pass per track) — correct A/V sync, fallback to raw TS on failure so download is never lost
+- [Phase 06-03]: shouldNotifyProgress extracted as internal package-level function — pure Kotlin, zero Android deps, JVM testable, completion path not gated
 
 ## Performance Metrics
 
@@ -112,4 +114,5 @@ See: .planning/PROJECT.md (updated 2026-04-03)
 | Phase 05 P02 | 192 | 2 tasks | 3 files |
 | Phase 06 P01 | 351 | 2 tasks | 5 files |
 | Phase 06 P02 | 337 | 2 tasks | 6 files |
+| Phase 06 P03 | 480 | 2 tasks | 4 files |
 

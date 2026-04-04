@@ -58,8 +58,8 @@
 ### Downloads
 
 - [x] **DL-01**: Download dialog shows file size estimate + editable segments (defaults from Settings)
-- [ ] **DL-02**: TS-to-MP4 conversion after HLS downloads (users can't play .ts files)
-- [ ] **DL-03**: Progress notification with pause/cancel actions (rate-limited, not spammy)
+- [x] **DL-02**: TS-to-MP4 conversion after HLS downloads (users can't play .ts files)
+- [x] **DL-03**: Progress notification with pause/cancel actions (rate-limited, not spammy)
 - [x] **DL-04**: WiFi-only mode queues downloads with "Waiting for WiFi" message
 
 ### Play Store Readiness
