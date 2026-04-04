@@ -3,25 +3,33 @@ package com.aircast.ui.browser
 import android.net.Uri
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.selection.selectable
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Cast
 import androidx.compose.material.icons.filled.Download
 import androidx.compose.material.icons.filled.PhoneAndroid
-import androidx.compose.foundation.selection.selectable
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
+import androidx.compose.material3.ButtonDefaults
+import androidx.compose.material3.Card
+import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.Icon
-import androidx.compose.material3.ListItem
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.OutlinedButton
@@ -36,12 +44,25 @@ import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
-import androidx.compose.ui.semantics.Role
-import com.aircast.download.DashRepresentation
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import com.aircast.download.DashRepresentation
+
+internal fun formatFileSize(bytes: Long): String = when {
+    bytes >= 1_073_741_824L -> "~${bytes / 1_073_741_824L} GB"
+    bytes >= 1_048_576L     -> "~${bytes / 1_048_576L} MB"
+    bytes >= 1024L          -> "~${bytes / 1024L} KB"
+    else                    -> "~${bytes} B"
+}
+
+internal fun computeSizeLabel(fileSizeBytes: Long?): String = when {
+    fileSizeBytes == null -> "Fetching size..."
+    fileSizeBytes < 0L   -> "Unknown size"
+    else                 -> formatFileSize(fileSizeBytes)
+}
 
 /** Returns true if the URL points to an HLS or DASH manifest. */
 private fun isStreamUrl(url: String): Boolean {
@@ -62,9 +83,9 @@ fun VideoPickerSheet(
     onDownload: ((url: String, filename: String, segmentCount: Int, folderUri: String) -> Unit)? = null,
     onDownloadStream: ((url: String, filename: String, folderUri: String) -> Unit)? = null,
     defaultSegmentCount: Int = 8,
-    onDownloadTapped: (url: String) -> Unit = {}
+    onDownloadTapped: (url: String) -> Unit = {},
+    fileSizeBytes: Long? = null
 ) {
-    // Download dialog state lifted to sheet scope so it overlays the bottom sheet
     var showDownloadDialog by remember { mutableStateOf(false) }
     var showStreamQualityPicker by remember { mutableStateOf(false) }
     var pendingUrl by remember { mutableStateOf("") }
@@ -75,15 +96,9 @@ fun VideoPickerSheet(
         sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
     ) {
         Text(
-            "Cast Video",
+            "Videos Found",
             style = MaterialTheme.typography.titleMedium,
             modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp)
-        )
-        Text(
-            "Tip: \"Auto Quality\" adapts to your internet speed",
-            style = MaterialTheme.typography.labelSmall,
-            color = MaterialTheme.colorScheme.primary.copy(alpha = 0.7f),
-            modifier = Modifier.padding(start = 16.dp, end = 16.dp, bottom = 8.dp)
         )
 
         val sortedUrls = remember(videoUrls) {
@@ -99,66 +114,34 @@ fun VideoPickerSheet(
             })
         }
 
-        LazyColumn(modifier = Modifier.fillMaxWidth().navigationBarsPadding()) {
+        LazyColumn(
+            modifier = Modifier
+                .fillMaxWidth()
+                .navigationBarsPadding()
+                .padding(horizontal = 12.dp),
+            verticalArrangement = Arrangement.spacedBy(8.dp)
+        ) {
             items(sortedUrls) { videoUrl ->
                 val (label, subtitle) = remember(videoUrl) { labelVideoUrl(videoUrl) }
                 val isAdaptive = label.startsWith("Auto")
-                ListItem(
-                    headlineContent = {
-                        Text("Cast to TV — $label", maxLines = 1,
-                            color = if (isAdaptive) MaterialTheme.colorScheme.primary
-                                    else MaterialTheme.colorScheme.onSurface)
-                    },
-                    supportingContent = {
-                        Text(subtitle, maxLines = 1, overflow = TextOverflow.Ellipsis,
-                            style = MaterialTheme.typography.bodySmall,
-                            color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.5f))
-                    },
-                    trailingContent = {
-                        if (isAdaptive) Text("Recommended",
-                            style = MaterialTheme.typography.labelSmall,
-                            color = MaterialTheme.colorScheme.primary)
-                    },
-                    modifier = Modifier.clickable {
+
+                VideoCard(
+                    label = label,
+                    subtitle = subtitle,
+                    isAdaptive = isAdaptive,
+                    hasDevice = hasDevice,
+                    onCast = {
                         onDismiss()
                         onCast(videoUrl, pageTitle.ifBlank { label })
-                    }
-                )
-                if (onPlayLocal != null) {
-                    ListItem(
-                        headlineContent = {
-                            Text("Play on Phone", color = MaterialTheme.colorScheme.onSurface)
-                        },
-                        leadingContent = {
-                            Icon(Icons.Default.PhoneAndroid, contentDescription = null,
-                                tint = MaterialTheme.colorScheme.primary)
-                        },
-                        supportingContent = {
-                            Text(subtitle, maxLines = 1, overflow = TextOverflow.Ellipsis,
-                                style = MaterialTheme.typography.bodySmall,
-                                color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.5f))
-                        },
-                        modifier = Modifier.clickable {
+                    },
+                    onPlayLocal = if (onPlayLocal != null) {
+                        {
                             onDismiss()
                             onPlayLocal(videoUrl, pageTitle.ifBlank { label })
                         }
-                    )
-                }
-                if (onDownload != null || onDownloadStream != null) {
-                    ListItem(
-                        headlineContent = {
-                            Text("Download", color = MaterialTheme.colorScheme.onSurface)
-                        },
-                        leadingContent = {
-                            Icon(Icons.Default.Download, contentDescription = null,
-                                tint = MaterialTheme.colorScheme.primary)
-                        },
-                        supportingContent = {
-                            Text(subtitle, maxLines = 1, overflow = TextOverflow.Ellipsis,
-                                style = MaterialTheme.typography.bodySmall,
-                                color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.5f))
-                        },
-                        modifier = Modifier.clickable {
+                    } else null,
+                    onDownload = if (onDownload != null || onDownloadStream != null) {
+                        {
                             pendingUrl = videoUrl
                             pendingTitle = pageTitle.ifBlank { label }
                             onDownloadTapped(videoUrl)
@@ -168,9 +151,10 @@ fun VideoPickerSheet(
                                 showDownloadDialog = true
                             }
                         }
-                    )
-                }
+                    } else null
+                )
             }
+            item { Spacer(Modifier.height(8.dp)) }
         }
     }
 
@@ -183,6 +167,7 @@ fun VideoPickerSheet(
             url = pendingUrl,
             suggestedFilename = suggestedFilename,
             defaultSegmentCount = defaultSegmentCount,
+            fileSizeBytes = fileSizeBytes,
             onConfirm = { filename, segmentCount, folderUri ->
                 showDownloadDialog = false
                 onDismiss()
@@ -200,7 +185,7 @@ fun VideoPickerSheet(
         StreamQualityDialog(
             url = pendingUrl,
             suggestedFilename = suggestedFilename,
-            representations = emptyList(),  // HLS: no quality list; DASH quality selection is auto (highest bandwidth)
+            representations = emptyList(),
             isLoading = false,
             onConfirm = { filename, _, folderUri ->
                 showStreamQualityPicker = false
@@ -213,10 +198,110 @@ fun VideoPickerSheet(
 }
 
 @Composable
+private fun VideoCard(
+    label: String,
+    subtitle: String,
+    isAdaptive: Boolean,
+    hasDevice: Boolean,
+    onCast: () -> Unit,
+    onPlayLocal: (() -> Unit)?,
+    onDownload: (() -> Unit)?
+) {
+    Card(
+        shape = RoundedCornerShape(12.dp),
+        colors = CardDefaults.cardColors(
+            containerColor = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.6f)
+        )
+    ) {
+        Column(modifier = Modifier.padding(12.dp)) {
+            // Quality label + recommended badge
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.SpaceBetween,
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Text(
+                    label,
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = if (isAdaptive) MaterialTheme.colorScheme.primary
+                            else MaterialTheme.colorScheme.onSurface,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                    modifier = Modifier.weight(1f)
+                )
+                if (isAdaptive) {
+                    Text(
+                        "Recommended",
+                        style = MaterialTheme.typography.labelSmall,
+                        color = MaterialTheme.colorScheme.primary
+                    )
+                }
+            }
+
+            // Host
+            Text(
+                subtitle,
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.5f),
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis
+            )
+
+            Spacer(Modifier.height(10.dp))
+
+            // Action buttons row
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.spacedBy(8.dp)
+            ) {
+                // Cast button
+                FilledTonalButton(
+                    onClick = onCast,
+                    enabled = hasDevice,
+                    modifier = Modifier.weight(1f),
+                    contentPadding = ButtonDefaults.ButtonWithIconContentPadding
+                ) {
+                    Icon(Icons.Default.Cast, null, modifier = Modifier.size(16.dp))
+                    Spacer(Modifier.width(4.dp))
+                    Text("Cast", style = MaterialTheme.typography.labelMedium)
+                }
+
+                // Play on phone button
+                if (onPlayLocal != null) {
+                    OutlinedButton(
+                        onClick = onPlayLocal,
+                        modifier = Modifier.weight(1f),
+                        contentPadding = ButtonDefaults.ButtonWithIconContentPadding
+                    ) {
+                        Icon(Icons.Default.PhoneAndroid, null, modifier = Modifier.size(16.dp))
+                        Spacer(Modifier.width(4.dp))
+                        Text("Play", style = MaterialTheme.typography.labelMedium)
+                    }
+                }
+
+                // Download button
+                if (onDownload != null) {
+                    OutlinedButton(
+                        onClick = onDownload,
+                        modifier = Modifier.weight(1f),
+                        contentPadding = ButtonDefaults.ButtonWithIconContentPadding
+                    ) {
+                        Icon(Icons.Default.Download, null, modifier = Modifier.size(16.dp))
+                        Spacer(Modifier.width(4.dp))
+                        Text("Save", style = MaterialTheme.typography.labelMedium)
+                    }
+                }
+            }
+        }
+    }
+}
+
+@Composable
 internal fun DownloadDialog(
     url: String,
     suggestedFilename: String,
     defaultSegmentCount: Int = 8,
+    fileSizeBytes: Long? = null,
     onConfirm: (filename: String, segmentCount: Int, folderUri: String) -> Unit,
     onDismiss: () -> Unit
 ) {
@@ -238,6 +323,11 @@ internal fun DownloadDialog(
                     label = { Text("Filename") },
                     singleLine = true,
                     modifier = Modifier.fillMaxWidth()
+                )
+                Text(
+                    computeSizeLabel(fileSizeBytes),
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.6f)
                 )
                 Text("Segments: $segmentCount", style = MaterialTheme.typography.bodySmall)
                 Slider(
@@ -274,14 +364,6 @@ internal fun DownloadDialog(
     )
 }
 
-/**
- * Quality picker dialog shown when tapping Download on an HLS or DASH URL.
- *
- * - HLS: no quality list shown (variant is already encoded in the master playlist URL);
- *   user only selects filename + optional folder.
- * - DASH: quality list shows each representation as "HEIGHTp — BANDWIDTHkbps".
- *   If [representations] is empty, shows a loading spinner when [isLoading] is true.
- */
 @Composable
 internal fun StreamQualityDialog(
     url: String,
@@ -319,7 +401,7 @@ internal fun StreamQualityDialog(
                     representations.isNotEmpty() -> {
                         Text("Select quality:", style = MaterialTheme.typography.bodySmall)
                         representations.forEach { repr ->
-                            val label = when {
+                            val reprLabel = when {
                                 repr.height > 0 -> "${repr.height}p — ${repr.bandwidth / 1000}kbps"
                                 repr.width > 0 -> "${repr.width}x${repr.height} — ${repr.bandwidth / 1000}kbps"
                                 else -> "${repr.bandwidth / 1000}kbps"
@@ -339,7 +421,7 @@ internal fun StreamQualityDialog(
                                     selected = selectedRepId == repr.id,
                                     onClick = { selectedRepId = repr.id }
                                 )
-                                Text(label, style = MaterialTheme.typography.bodySmall,
+                                Text(reprLabel, style = MaterialTheme.typography.bodySmall,
                                     modifier = Modifier.padding(start = 8.dp))
                             }
                         }

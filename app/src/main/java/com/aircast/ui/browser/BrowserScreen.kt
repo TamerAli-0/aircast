@@ -44,6 +44,7 @@ fun BrowserScreen(
     val bookmarks by viewModel.bookmarks.collectAsStateWithLifecycle(initialValue = emptyList())
     val selectedDevice by castViewModel.selectedDevice.collectAsStateWithLifecycle()
     val defaultSegmentCount by downloadViewModel.defaultSegmentCount.collectAsStateWithLifecycle()
+    val downloadFileSize by downloadViewModel.downloadFileSize.collectAsStateWithLifecycle()
     val desktopModeVal by viewModel.desktopMode.collectAsStateWithLifecycle()
     val jsEnabled by viewModel.browserJavascript.collectAsStateWithLifecycle()
     @Suppress("UNUSED_VARIABLE")
@@ -190,7 +191,11 @@ fun BrowserScreen(
                 context.startService(Intent(context, DownloadService::class.java))
             },
             defaultSegmentCount = defaultSegmentCount,
-            onDownloadTapped = { url -> downloadViewModel.loadPerSiteDefault(url) }
+            onDownloadTapped = { url ->
+                downloadViewModel.loadPerSiteDefault(url)
+                downloadViewModel.fetchDownloadSize(url)
+            },
+            fileSizeBytes = downloadFileSize
         )
     }
 

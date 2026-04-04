@@ -8,10 +8,12 @@ import com.aircast.data.repository.SiteSettingsRepository
 import com.aircast.domain.model.DownloadEntity
 import com.aircast.download.DashRepresentation
 import com.aircast.download.DownloadRepository
+import com.aircast.download.DownloadTaskRunner
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
@@ -22,7 +24,8 @@ class DownloadViewModel @Inject constructor(
     private val repository: DownloadRepository,
     private val dao: DownloadDao,
     private val siteSettingsRepository: SiteSettingsRepository,
-    private val preferencesRepository: PreferencesRepository
+    private val preferencesRepository: PreferencesRepository,
+    private val taskRunner: DownloadTaskRunner
 ) : ViewModel() {
 
     val downloads: StateFlow<List<DownloadEntity>> =
@@ -38,6 +41,17 @@ class DownloadViewModel @Inject constructor(
         prefsSegmentCount, _segmentOverride
     ) { pref, override -> override ?: pref }
         .stateIn(viewModelScope, SharingStarted.Eagerly, 8)
+
+    private val _downloadFileSize = MutableStateFlow<Long?>(null)
+    val downloadFileSize: StateFlow<Long?> = _downloadFileSize.asStateFlow()
+
+    fun fetchDownloadSize(url: String) {
+        _downloadFileSize.value = null  // reset to "Fetching size..."
+        viewModelScope.launch {
+            val headers = taskRunner.buildHeadersWithCookies(url)
+            _downloadFileSize.value = taskRunner.fetchContentLength(url, headers)
+        }
+    }
 
     fun pause(id: String) = viewModelScope.launch { repository.pause(id) }
     fun resume(id: String) = viewModelScope.launch { repository.resume(id) }
