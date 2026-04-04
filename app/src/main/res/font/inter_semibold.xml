@@ -4,5 +4,4 @@
     app:fontProviderPackage="com.google.android.gms"
     app:fontProviderQuery="Inter:wght@600"
     app:fontProviderCerts="@array/com_google_android_gms_fonts_certs">
-    <font app:fontStyle="normal" app:fontWeight="600" app:font="@font/inter_semibold" />
 </font-family>

@@ -4,5 +4,4 @@
     app:fontProviderPackage="com.google.android.gms"
     app:fontProviderQuery="Inter"
     app:fontProviderCerts="@array/com_google_android_gms_fonts_certs">
-    <font app:fontStyle="normal" app:fontWeight="400" app:font="@font/inter_regular" />
 </font-family>
