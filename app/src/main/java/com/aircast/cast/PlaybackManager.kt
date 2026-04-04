@@ -106,7 +106,15 @@ class PlaybackManager @Inject constructor(
             override fun onPlaybackStateChanged(playbackState: Int) {
                 Log.wtf(TAG, "onPlaybackStateChanged: state=$playbackState")
                 val hasMedia = controller.mediaItemCount > 0
-                val active = hasMedia && (playbackState == Player.STATE_READY || playbackState == Player.STATE_BUFFERING)
+                // Dual health check: at least one protocol must be active (Chromecast session
+                // connected, AirPlay session active, or ConnectSDK session active) before the
+                // cast bar is shown. This prevents false-positive "Now Casting" when the
+                // MediaController has stale state from a prior session.
+                val protocolActive = castSessionManager.isConnected.value ||
+                    airPlayProtocol.isSessionActive.value ||
+                    connectSdkProtocol.isSessionActive.value
+                val active = protocolActive && hasMedia &&
+                    (playbackState == Player.STATE_READY || playbackState == Player.STATE_BUFFERING)
                 val buffering = playbackState == Player.STATE_BUFFERING
                 chromecastProtocol.setSessionActive(active)
                 onPlaybackStateChanged?.invoke(active, buffering)
