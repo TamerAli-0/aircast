@@ -6,6 +6,7 @@ import android.util.Log
 import androidx.core.content.ContextCompat
 import androidx.media3.session.MediaController
 import androidx.media3.session.SessionToken
+import com.aircast.data.datastore.PreferencesRepository
 import com.aircast.data.discovery.ConnectSDKDiscoverySource
 import com.aircast.domain.model.CastDevice
 import com.aircast.domain.model.CastProtocol
@@ -19,6 +20,7 @@ import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 import javax.inject.Inject
 import javax.inject.Singleton
@@ -42,7 +44,8 @@ class CastSessionCoordinator @Inject constructor(
     private val connectSdkProtocol: ConnectSDKProtocol,
     private val reachabilityChecker: DeviceReachabilityChecker,
     private val urlDispatcher: CastUrlDispatcher,
-    private val queueManager: QueueManager
+    private val queueManager: QueueManager,
+    private val preferencesRepository: PreferencesRepository
 ) {
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Main)
 
@@ -65,6 +68,26 @@ class CastSessionCoordinator @Inject constructor(
     init {
         if (castAvailable) connectToService()
         observeCastSession()
+        attemptAutoConnect()
+    }
+
+    private fun attemptAutoConnect() {
+        scope.launch {
+            val autoConnect = preferencesRepository.autoConnectLastDevice.first()
+            if (!autoConnect) return@launch
+            val address = preferencesRepository.getSelectedDeviceAddress() ?: return@launch
+            val name = preferencesRepository.getSelectedDeviceName() ?: return@launch
+            val id = preferencesRepository.selectedDeviceId.first() ?: return@launch
+            if (address.isBlank()) return@launch
+            val device = CastDevice(
+                id = id,
+                name = name,
+                ipAddress = address,
+                port = 8009,
+                protocol = CastProtocol.CHROMECAST
+            )
+            selectDevice(device) { /* silent — status handled by observeCastSession */ }
+        }
     }
 
     // ── URL dispatch — delegated to CastUrlDispatcher ────────────────────────

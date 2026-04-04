@@ -36,7 +36,9 @@ import androidx.compose.material.icons.filled.Stop
 import androidx.compose.material.icons.filled.Tv
 import androidx.compose.material.icons.filled.VideoLibrary
 import androidx.compose.material.icons.filled.VolumeUp
+import androidx.compose.material.icons.filled.Download
 import androidx.compose.material3.Button
+import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -69,11 +71,13 @@ import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
 import androidx.navigation.compose.currentBackStackEntryAsState
 import androidx.navigation.toRoute
+import com.aircast.domain.model.DownloadStatus
 import com.aircast.ui.browser.BrowserScreen
 import com.aircast.ui.cast.CastControlScreen
 import com.aircast.ui.cast.CastViewModel
 import com.aircast.ui.cast.RemoteScreen
 import com.aircast.ui.devices.DevicesScreen
+import com.aircast.ui.downloads.DownloadViewModel
 import com.aircast.ui.library.LibraryScreen
 import com.aircast.ui.main.MainViewModel
 import com.aircast.ui.queue.QueueScreen
@@ -94,8 +98,11 @@ private fun cleanDeviceName(name: String): String {
 fun AppNavGraph(navController: NavHostController) {
     val mainViewModel: MainViewModel = hiltViewModel()
     val castViewModel: CastViewModel = hiltViewModel()
+    val downloadViewModel: DownloadViewModel = hiltViewModel()
     val castUiState by castViewModel.uiState.collectAsStateWithLifecycle()
     val selectedDevice by castViewModel.selectedDevice.collectAsStateWithLifecycle()
+    val skipIntervalMs by castViewModel.skipIntervalMs.collectAsStateWithLifecycle()
+    val downloads by downloadViewModel.downloads.collectAsStateWithLifecycle()
     val navBackStackEntry by navController.currentBackStackEntryAsState()
     val currentDestination = navBackStackEntry?.destination
     val subscriptionTier by mainViewModel.subscriptionTier.collectAsStateWithLifecycle()
@@ -106,14 +113,28 @@ fun AppNavGraph(navController: NavHostController) {
     var showConnectionSheet by remember { mutableStateOf(false) }
     var showPlayerSheet by remember { mutableStateOf(false) }
 
+    // Live status strip state
+    val activeDownloads = remember(downloads) { downloads.filter { it.status == DownloadStatus.DOWNLOADING } }
+    val totalDownloadProgress = remember(activeDownloads) {
+        if (activeDownloads.isEmpty()) 0f
+        else {
+            val totalBytes = activeDownloads.sumOf { it.totalBytes }
+            val downloadedBytes = activeDownloads.sumOf { it.downloadedBytes }
+            if (totalBytes > 0) (downloadedBytes.toFloat() / totalBytes).coerceIn(0f, 1f) else -1f
+        }
+    }
+    val totalSpeed = remember(activeDownloads) { activeDownloads.sumOf { it.speedBytesPerSec } }
+    val hasActiveDownloads = activeDownloads.isNotEmpty()
+
     val navBarInsetDp = with(LocalDensity.current) {
         WindowInsets.navigationBars.getBottom(this).toDp()
     }
 
-    val hasActiveSession = castUiState.isSessionActive || castUiState.currentUrl.isNotEmpty()
+    val hasActiveSession = castUiState.isSessionActive
 
     // Bottom padding: nav bar (80dp) + mini player if active (56dp) + system nav bar
-    val bottomPadding = 80.dp + navBarInsetDp + (if (hasActiveSession) 56.dp else 0.dp)
+    val statusStripHeight = if (hasActiveDownloads && !hasActiveSession) 36.dp else 0.dp
+    val bottomPadding = 80.dp + navBarInsetDp + (if (hasActiveSession) 56.dp else 0.dp) + statusStripHeight
 
     Box(
         modifier = Modifier
@@ -177,8 +198,9 @@ fun AppNavGraph(navController: NavHostController) {
                 Spacer(Modifier.size(10.dp))
                 Column(modifier = Modifier.weight(1f)) {
                     Text(
-                        castUiState.currentTitle.ifBlank { "Casting..." },
+                        castUiState.currentTitle.ifBlank { "Now Casting" },
                         style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurface,
                         maxLines = 1, overflow = TextOverflow.Ellipsis
                     )
                     selectedDevice?.let {
@@ -189,8 +211,8 @@ fun AppNavGraph(navController: NavHostController) {
                         )
                     }
                 }
-                IconButton(onClick = { castViewModel.seekRelative(-10_000L) }, modifier = Modifier.size(32.dp)) {
-                    Icon(Icons.Default.FastRewind, "-10s", modifier = Modifier.size(18.dp))
+                IconButton(onClick = { castViewModel.seekRelative(-skipIntervalMs) }, modifier = Modifier.size(32.dp)) {
+                    Icon(Icons.Default.FastRewind, "-${skipIntervalMs / 1000}s", modifier = Modifier.size(18.dp))
                 }
                 IconButton(
                     onClick = { if (castUiState.isPlaying) castViewModel.pause() else castViewModel.resume() },
@@ -201,8 +223,8 @@ fun AppNavGraph(navController: NavHostController) {
                         "Play/Pause", modifier = Modifier.size(24.dp), tint = primaryColor
                     )
                 }
-                IconButton(onClick = { castViewModel.seekRelative(10_000L) }, modifier = Modifier.size(32.dp)) {
-                    Icon(Icons.Default.FastForward, "+10s", modifier = Modifier.size(18.dp))
+                IconButton(onClick = { castViewModel.seekRelative(skipIntervalMs) }, modifier = Modifier.size(32.dp)) {
+                    Icon(Icons.Default.FastForward, "+${skipIntervalMs / 1000}s", modifier = Modifier.size(18.dp))
                 }
                 IconButton(onClick = { castViewModel.stop() }, modifier = Modifier.size(32.dp)) {
                     Icon(Icons.Default.Stop, "Stop", modifier = Modifier.size(18.dp),
@@ -231,12 +253,77 @@ fun AppNavGraph(navController: NavHostController) {
             }
         }
 
+        // ---- Live Status Strip (downloads active, above nav bar) ----
+        AnimatedVisibility(
+            visible = hasActiveDownloads && !hasActiveSession,
+            enter = slideInVertically { it } + fadeIn(),
+            exit = slideOutVertically { it } + fadeOut(),
+            modifier = Modifier
+                .align(Alignment.BottomCenter)
+                .padding(bottom = 80.dp + navBarInsetDp)
+        ) {
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .height(36.dp)
+                    .background(navBarSurfaceColor.copy(alpha = 0.95f))
+                    .clickable {
+                        navController.navigate(LibraryRoute) {
+                            popUpTo(BrowserRoute) { saveState = true }
+                            launchSingleTop = true; restoreState = true
+                        }
+                    }
+                    .padding(horizontal = 14.dp),
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Icon(
+                    Icons.Default.Download, null,
+                    modifier = Modifier.size(14.dp),
+                    tint = primaryColor
+                )
+                Spacer(Modifier.size(8.dp))
+                Text(
+                    "${activeDownloads.size} downloading",
+                    style = MaterialTheme.typography.labelSmall,
+                    color = MaterialTheme.colorScheme.onSurface
+                )
+                Spacer(Modifier.weight(1f))
+                if (totalDownloadProgress >= 0f) {
+                    LinearProgressIndicator(
+                        progress = { totalDownloadProgress },
+                        modifier = Modifier
+                            .weight(2f)
+                            .height(4.dp)
+                            .padding(horizontal = 8.dp),
+                        color = primaryColor,
+                        trackColor = primaryColor.copy(alpha = 0.15f)
+                    )
+                    Spacer(Modifier.size(8.dp))
+                    Text(
+                        "${(totalDownloadProgress * 100).toInt()}%",
+                        style = MaterialTheme.typography.labelSmall,
+                        color = primaryColor
+                    )
+                }
+                if (totalSpeed > 0) {
+                    Spacer(Modifier.size(6.dp))
+                    val speedText = if (totalSpeed > 1_000_000) "${"%.1f".format(totalSpeed / 1_000_000.0)} MB/s"
+                        else "${totalSpeed / 1000} KB/s"
+                    Text(
+                        speedText,
+                        style = MaterialTheme.typography.labelSmall,
+                        color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.5f)
+                    )
+                }
+            }
+        }
+
         // ---- Nav bar (always at bottom) ----
         NavigationBar(
             modifier = Modifier
                 .align(Alignment.BottomCenter)
                 .navigationBarsPadding(),
-            containerColor = navBarSurfaceColor.copy(alpha = 0.92f),
+            containerColor = navBarSurfaceColor.copy(alpha = 0.85f),
             tonalElevation = 0.dp
         ) {
             val navColors = NavigationBarItemDefaults.colors(
@@ -368,8 +455,8 @@ fun AppNavGraph(navController: NavHostController) {
                     horizontalArrangement = Arrangement.SpaceEvenly,
                     verticalAlignment = Alignment.CenterVertically
                 ) {
-                    IconButton(onClick = { castViewModel.seekRelative(-10_000L) }) {
-                        Icon(Icons.Default.FastRewind, "-10s", modifier = Modifier.size(28.dp))
+                    IconButton(onClick = { castViewModel.seekRelative(-skipIntervalMs) }) {
+                        Icon(Icons.Default.FastRewind, "-${skipIntervalMs / 1000}s", modifier = Modifier.size(28.dp))
                     }
                     IconButton(
                         onClick = { if (castUiState.isPlaying) castViewModel.pause() else castViewModel.resume() },
@@ -380,8 +467,8 @@ fun AppNavGraph(navController: NavHostController) {
                             "Play/Pause", modifier = Modifier.size(36.dp), tint = primaryColor
                         )
                     }
-                    IconButton(onClick = { castViewModel.seekRelative(10_000L) }) {
-                        Icon(Icons.Default.FastForward, "+10s", modifier = Modifier.size(28.dp))
+                    IconButton(onClick = { castViewModel.seekRelative(skipIntervalMs) }) {
+                        Icon(Icons.Default.FastForward, "+${skipIntervalMs / 1000}s", modifier = Modifier.size(28.dp))
                     }
                     IconButton(onClick = {
                         castViewModel.stop()

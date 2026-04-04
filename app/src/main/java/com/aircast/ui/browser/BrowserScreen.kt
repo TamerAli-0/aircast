@@ -116,7 +116,9 @@ fun BrowserScreen(
                 },
                 onCastClick = { showDevicePickerSheet = true },
                 adBlockEnabled = uiState.adBlockEnabled,
-                onAdBlockToggle = { viewModel.toggleAdBlock() }
+                onAdBlockToggle = { viewModel.toggleAdBlock() },
+                desktopModeEnabled = desktopModeVal,
+                onDesktopModeToggle = { viewModel.toggleDesktopMode() }
             )
 
             SiteInfoCard(

@@ -111,6 +111,12 @@ class BrowserViewModel @Inject constructor(
         }
     }
 
+    fun toggleDesktopMode() {
+        viewModelScope.launch {
+            preferencesRepository.setDesktopMode(!desktopMode.value)
+        }
+    }
+
     /** Called by BrowserWebViewClient.onPageFinished and doUpdateVisitedHistory */
     fun onPageChanged(url: String, title: String, canGoBack: Boolean, canGoForward: Boolean) {
         detectedUrlSet.clear()

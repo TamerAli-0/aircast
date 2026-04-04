@@ -81,6 +81,7 @@ fun CastControlScreen(
     val sleepRemaining by viewModel.sleepTimerRemaining.collectAsStateWithLifecycle()
     val selectedDevice by viewModel.selectedDevice.collectAsStateWithLifecycle()
     val autoLoadedCues by viewModel.autoLoadedCues.collectAsStateWithLifecycle()
+    val skipIntervalMs by viewModel.skipIntervalMs.collectAsStateWithLifecycle()
 
     // Auto-load subtitles when they become available from AutoSubtitleManager
     val subtitleViewModel: SubtitleViewModel = hiltViewModel()
@@ -184,11 +185,11 @@ fun CastControlScreen(
                 onTap = {
                     if (uiState.isPlaying) viewModel.pause() else viewModel.resume()
                 },
-                onDoubleTapLeft = { viewModel.seekRelative(-10_000L) },
-                onDoubleTapRight = { viewModel.seekRelative(10_000L) },
+                onDoubleTapLeft = { viewModel.seekRelative(-skipIntervalMs) },
+                onDoubleTapRight = { viewModel.seekRelative(skipIntervalMs) },
                 onSeekDelta = { delta ->
-                    // Each call = one 10-second seek unit; sign encodes direction
-                    viewModel.seekRelative(if (delta > 0) 10_000L else -10_000L)
+                    // Each call = one skip-interval seek unit; sign encodes direction
+                    viewModel.seekRelative(if (delta > 0) skipIntervalMs else -skipIntervalMs)
                 },
                 onVolumeDelta = { normalizedDelta ->
                     // normalizedDelta is ±(dragPx / screenHeight); scale up for usable range
@@ -384,14 +385,14 @@ fun CastControlScreen(
                         horizontalArrangement = Arrangement.SpaceEvenly,
                         verticalAlignment = Alignment.CenterVertically
                     ) {
-                        // Fast rewind -10s
+                        // Fast rewind
                         IconButton(
-                            onClick = { viewModel.seekRelative(-10_000L) },
+                            onClick = { viewModel.seekRelative(-skipIntervalMs) },
                             enabled = uiState.isSessionActive
                         ) {
                             Icon(
                                 imageVector = Icons.Default.FastRewind,
-                                contentDescription = "-10s",
+                                contentDescription = "-${skipIntervalMs / 1000}s",
                                 modifier = Modifier.size(28.dp),
                                 tint = if (uiState.isSessionActive)
                                     Color.White
@@ -428,14 +429,14 @@ fun CastControlScreen(
                             }
                         }
 
-                        // Fast forward +10s
+                        // Fast forward
                         IconButton(
-                            onClick = { viewModel.seekRelative(10_000L) },
+                            onClick = { viewModel.seekRelative(skipIntervalMs) },
                             enabled = uiState.isSessionActive
                         ) {
                             Icon(
                                 imageVector = Icons.Default.FastForward,
-                                contentDescription = "+10s",
+                                contentDescription = "+${skipIntervalMs / 1000}s",
                                 modifier = Modifier.size(28.dp),
                                 tint = if (uiState.isSessionActive)
                                     Color.White
