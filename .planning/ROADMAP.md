@@ -124,6 +124,12 @@ Plans:
 3. Ad blocker uses GeckoView ContentBlocking API + WebExtension blocking — 92K domain list active
 4. Ad blocker toggle in toolbar and Settings are synced
 
+**Plans:** 2 plans
+
+Plans:
+- [ ] 05-01-PLAN.md — Extension assets (manifest.json, background.js, blocked_domains.json) + AdBlockEngineTest + ExtensionManifestTest (BROW-02, BROW-03)
+- [ ] 05-02-PLAN.md — GeckoRuntimeHolder: ensureBuiltIn + ContentBlocking + message delegate; BrowserViewModel: videoDetectedCallback + toggleAdBlock wiring (BROW-02, BROW-03)
+
 ---
 
 ### Phase 6: Casting & Downloads Hardening
