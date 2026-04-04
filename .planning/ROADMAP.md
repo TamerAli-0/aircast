@@ -8,7 +8,7 @@
 
 | # | Phase | Goal | Requirements | Success Criteria |
 |---|-------|------|--------------|------------------|
-| 1 | 3/3 | Complete   | 2026-04-03 | 5 | 1/2 | In Progress|  | Complete   | 2026-04-04 | 10 |
+| 1 | 3/3 | Complete   | 2026-04-03 | 5 | 2/2 | Complete   | 2026-04-04 | Complete   | 2026-04-04 | 10 |
 | 3 | 3/3 | Complete   | 2026-04-04 | 8 |
 | 4 | 3/3 | Complete   | 2026-04-04 | 4 |
 | 5 | Video Detection & Ad Blocker | WebExtension-based detection + engine-level ad blocking | BROW-02, BROW-03 | 2 |
@@ -123,7 +123,7 @@ Plans:
 3. Ad blocker uses GeckoView ContentBlocking API + WebExtension blocking — 92K domain list active
 4. Ad blocker toggle in toolbar and Settings are synced
 
-**Plans:** 1/2 plans executed
+**Plans:** 2/2 plans complete
 
 Plans:
 - [ ] 05-01-PLAN.md — Extension assets (manifest.json, background.js, blocked_domains.json) + AdBlockEngineTest + ExtensionManifestTest (BROW-02, BROW-03)

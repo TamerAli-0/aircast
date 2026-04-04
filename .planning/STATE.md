@@ -4,12 +4,12 @@ milestone: v3.0
 milestone_name: milestone
 current_plan: Not started
 status: unknown
-last_updated: "2026-04-04T19:55:05.943Z"
+last_updated: "2026-04-04T20:01:17.991Z"
 progress:
   total_phases: 7
-  completed_phases: 4
+  completed_phases: 5
   total_plans: 15
-  completed_plans: 14
+  completed_plans: 15
 ---
 
 # State: AirCast v3.0
@@ -78,6 +78,9 @@ See: .planning/PROJECT.md (updated 2026-04-03)
 | 4-3 | mseDisableEnabled flow still collected in BrowserScreen (suppressed) — Phase 5 MSE control will use it; removing would break settings wiring |
 - [Phase 5-1]: blocked_domains.json trimmed to 15K entries — full 91,974-domain list is 2.05MB JSON (exceeds 2MB threshold); trimmed to 0.30MB
 - [Phase 5-1]: ExtensionManifestTest reads manifest via File('src/main/assets/...') — Gradle unit test CWD is app/ module root, not project root
+- [Phase 05]: videoDetectedCallback is nullable lambda var on GeckoRuntimeHolder — BrowserViewModel sets it in init, no circular dependency
+- [Phase 05]: geckoRuntime: GeckoRuntime kept in BrowserViewModel (BrowserScreen uses viewModel.geckoRuntime for GeckoWebView) — geckoRuntimeHolder added alongside for toggle/callback wiring
+- [Phase 05]: setAdBlockEnabled() called directly (no Handler) — BrowserViewModel.toggleAdBlock() runs on Main dispatcher via viewModelScope
 
 ## Performance Metrics
 
@@ -100,4 +103,5 @@ See: .planning/PROJECT.md (updated 2026-04-03)
 ---
 *Last session: 2026-04-03 — Completed 04-03-PLAN.md (1/1 auto tasks — BrowserScreen GeckoView cutover, CastWebView+BrowserWebViewClient deleted, awaiting device verify checkpoint)*
 | Phase 05 P01 | 290 | 2 tasks | 5 files |
+| Phase 05 P02 | 192 | 2 tasks | 3 files |
 
