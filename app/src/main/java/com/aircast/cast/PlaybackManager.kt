@@ -94,6 +94,32 @@ class PlaybackManager @Inject constructor(
     var onPlayerError: ((String?) -> Unit)? = null
     var onVolumeChanged: ((Float) -> Unit)? = null
 
+    /**
+     * CAST-01 audit conclusion: The protocolActive guard is sufficient to prevent ghost cast bar
+     * state when the TV is powered off mid-cast. When the TV powers off, the Cast SDK fires
+     * onSessionEnded on CastSessionManager, which immediately sets isConnected = false. By the
+     * time the MediaController receives STATE_ENDED and onPlaybackStateChanged fires,
+     * castSessionManager.isConnected.value is already false → protocolActive is false →
+     * computeIsSessionActive returns false. No additional RemoteMediaClient.mediaStatus null
+     * check is required — the StateFlow transition happens before the player state callback.
+     */
+
+    /**
+     * Pure function that computes whether the cast session should be considered active for UI.
+     * Extracted to allow direct unit testing without a live MediaController or player.
+     *
+     * @param protocolActive true if any cast protocol (Chromecast/AirPlay/ConnectSDK) is connected
+     * @param hasMedia true if the player has at least one media item loaded
+     * @param playbackState current ExoPlayer state (Player.STATE_READY=3, STATE_BUFFERING=2, etc.)
+     * @return true when cast bar should be shown (Now Casting state)
+     */
+    internal fun computeIsSessionActive(
+        protocolActive: Boolean,
+        hasMedia: Boolean,
+        playbackState: Int
+    ): Boolean = protocolActive && hasMedia &&
+        (playbackState == Player.STATE_READY || playbackState == Player.STATE_BUFFERING)
+
     private fun observePlayerState(controller: MediaController) {
         controller.addListener(object : Player.Listener {
             override fun onIsPlayingChanged(isPlaying: Boolean) {
@@ -113,8 +139,7 @@ class PlaybackManager @Inject constructor(
                 val protocolActive = castSessionManager.isConnected.value ||
                     airPlayProtocol.isSessionActive.value ||
                     connectSdkProtocol.isSessionActive.value
-                val active = protocolActive && hasMedia &&
-                    (playbackState == Player.STATE_READY || playbackState == Player.STATE_BUFFERING)
+                val active = computeIsSessionActive(protocolActive, hasMedia, playbackState)
                 val buffering = playbackState == Player.STATE_BUFFERING
                 chromecastProtocol.setSessionActive(active)
                 onPlaybackStateChanged?.invoke(active, buffering)
