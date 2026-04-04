@@ -53,6 +53,14 @@
 9. MSE disable, proxy toggle, subtitle language verified working
 10. No stale state anywhere — toggling back and forth 5 times produces correct state every time
 
+**Plans:** 4 plans
+
+Plans:
+- [ ] 02-01-PLAN.md — Fix cast bar (FIX-01), shield icon description (FIX-02), video dedup (FIX-06) + 3 test files
+- [ ] 02-02-PLAN.md — Wire download prefs into DownloadViewModel (SYNC-02), fix enqueueStream concurrency + folderUri (FIX-04, FIX-05)
+- [ ] 02-03-PLAN.md — Wire skip interval + auto-resume + auto-connect + desktop mode icon (SYNC-01, SYNC-03)
+- [ ] 02-04-PLAN.md — Fix subtitle language reactive Flow (SYNC-04), audit MSE/proxy chains (FIX-03 manual test)
+
 ---
 
 ### Phase 3: UI Overhaul
