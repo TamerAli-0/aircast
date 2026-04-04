@@ -51,7 +51,7 @@ completed: 2026-04-04
 - **Duration:** ~3 min
 - **Started:** 2026-04-04T05:36:47Z
 - **Completed:** 2026-04-04T05:39:12Z (Tasks 1-2 complete; Task 3 awaiting device test)
-- **Tasks:** 2/3 complete (Task 3 is a human-verify checkpoint)
+- **Tasks:** 2/3 complete (Task 3 deferred — device test pending)
 - **Files modified:** 3
 
 ## Accomplishments
@@ -67,7 +67,7 @@ Each task was committed atomically:
 
 1. **Task 1: Add subtitleLanguage Flow + fix SettingsViewModel (SYNC-04)** - `e3d4942` (feat + test)
 2. **Task 2: Audit SYNC-04 chains — MSE disable + proxy toggle** - `26739a2` (chore, audit-only)
-3. **Task 3: Manual device test — proxy FIX-03** - PENDING checkpoint
+3. **Task 3: Manual device test — proxy FIX-03** - DEFERRED (device test pending)
 
 ## Files Created/Modified
 
@@ -93,15 +93,19 @@ None.
 
 None - no external service configuration required.
 
-## Checkpoint Pending
+## Deferred Items
 
-**Task 3 (FIX-03 proxy device test)** requires a physical Android device with a Chromecast to verify that MediaProxyServer forwards session cookies and Referer headers correctly on at least 2 streaming sites. Type "proxy-ok" when Tests 1 and 2 pass, or "proxy-fail [which test] [error]" if they fail.
+**FIX-03 — Proxy device test (Task 3):**
+- What: Confirm MediaProxyServer forwards Cookie and Referer headers correctly on at least 2 live streaming sites
+- Status: Deferred — needs physical Android device + Chromecast
+- No code change required; this is verification only
+- Resume: Run the 3-test verification from 02-04-PLAN.md Task 3 when device available
 
 ## Next Phase Readiness
 
 - SYNC-04 subtitle language dead-wire is fixed — language changes in Settings now propagate reactively without app restart
-- FIX-03 proxy header forwarding pending manual device confirmation
-- After "proxy-ok" signal: Phase 2 Plan 04 is fully complete; ready for Phase 3 UI Overhaul
+- FIX-03 proxy code is architecturally correct; device test is the only remaining gate — Phase 3 (UI Overhaul) can proceed in parallel
+- Two tasks code-complete and committed; plan is considered complete for planning purposes
 
 ---
 *Phase: 02-bug-sweep-settings-sync*
