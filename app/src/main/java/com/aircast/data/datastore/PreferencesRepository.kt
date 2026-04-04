@@ -37,13 +37,38 @@ class PreferencesRepository @Inject constructor(
 
         // Ad blocker per-site toggle
         val ADBLOCK_DISABLED_DOMAINS_KEY = stringPreferencesKey("adblock_disabled_domains")
+
+        // Browser settings
+        val SEARCH_ENGINE_KEY = stringPreferencesKey("search_engine") // google, duckduckgo, bing, yahoo
+        val DESKTOP_MODE_KEY = stringPreferencesKey("desktop_mode") // "false"
+        val BROWSER_JAVASCRIPT_KEY = stringPreferencesKey("browser_javascript") // "true"
+
+        // Download settings
+        val DOWNLOAD_FOLDER_URI_KEY = stringPreferencesKey("download_folder_uri")
+        val DEFAULT_SEGMENT_COUNT_KEY = intPreferencesKey("default_segment_count")
+        val MAX_CONCURRENT_DOWNLOADS_KEY = intPreferencesKey("max_concurrent_downloads")
+        val WIFI_ONLY_DOWNLOADS_KEY = stringPreferencesKey("wifi_only_downloads") // "false"
+
+        // Player settings
+        val DEFAULT_SKIP_INTERVAL_KEY = intPreferencesKey("default_skip_interval") // seconds
+        val AUTO_RESUME_KEY = stringPreferencesKey("auto_resume") // "true"
+
+        // Casting settings
+        val AUTO_CONNECT_LAST_DEVICE_KEY = stringPreferencesKey("auto_connect_last_device") // "true"
+        val PROXY_ENABLED_KEY = stringPreferencesKey("proxy_enabled") // "true"
+
+        // Detection settings
+        val MSE_DISABLE_KEY = stringPreferencesKey("mse_disable") // "true"
+        val ADBLOCK_GLOBAL_KEY = stringPreferencesKey("adblock_global") // "true"
     }
 
     val themeVariant: Flow<ThemeVariant> = dataStore.data.map { prefs ->
         when (prefs[THEME_VARIANT_KEY]) {
+            ThemeVariant.SYSTEM_DYNAMIC.name -> ThemeVariant.SYSTEM_DYNAMIC
             ThemeVariant.VIOLET_PULSE.name -> ThemeVariant.VIOLET_PULSE
             ThemeVariant.AMBER_FIRE.name -> ThemeVariant.AMBER_FIRE
             ThemeVariant.NEON_MINT.name -> ThemeVariant.NEON_MINT
+            ThemeVariant.PURE_BLACK.name -> ThemeVariant.PURE_BLACK
             else -> ThemeVariant.ELECTRIC_CYAN
         }
     }
@@ -101,6 +126,8 @@ class PreferencesRepository @Inject constructor(
 
     // ── Subtitle language ──────────────────────────────────────────────────
 
+    val subtitleLanguage: Flow<String> = dataStore.data.map { it[SUBTITLE_LANGUAGE_KEY] ?: "en" }
+
     suspend fun getSubtitleLanguage(): String? =
         dataStore.data.map { it[SUBTITLE_LANGUAGE_KEY] }.first()
 
@@ -150,6 +177,57 @@ class PreferencesRepository @Inject constructor(
             prefs[ADBLOCK_DISABLED_DOMAINS_KEY] = set.joinToString("|")
         }
     }
+
+    // ── Browser settings ───────────────────────────────────────────────
+
+    val searchEngine: Flow<String> = dataStore.data.map { it[SEARCH_ENGINE_KEY] ?: "google" }
+    suspend fun setSearchEngine(engine: String) { dataStore.edit { it[SEARCH_ENGINE_KEY] = engine } }
+
+    val desktopMode: Flow<Boolean> = dataStore.data.map { (it[DESKTOP_MODE_KEY] ?: "false") == "true" }
+    suspend fun setDesktopMode(enabled: Boolean) { dataStore.edit { it[DESKTOP_MODE_KEY] = enabled.toString() } }
+
+    val browserJavascript: Flow<Boolean> = dataStore.data.map { (it[BROWSER_JAVASCRIPT_KEY] ?: "true") == "true" }
+    suspend fun setBrowserJavascript(enabled: Boolean) { dataStore.edit { it[BROWSER_JAVASCRIPT_KEY] = enabled.toString() } }
+
+    // ── Download settings ────────────────────────────────────────────
+
+    val downloadFolderUri: Flow<String?> = dataStore.data.map { it[DOWNLOAD_FOLDER_URI_KEY] }
+    suspend fun setDownloadFolderUri(uri: String?) {
+        dataStore.edit { if (uri != null) it[DOWNLOAD_FOLDER_URI_KEY] = uri else it.remove(DOWNLOAD_FOLDER_URI_KEY) }
+    }
+
+    val defaultSegmentCount: Flow<Int> = dataStore.data.map { it[DEFAULT_SEGMENT_COUNT_KEY] ?: 8 }
+    suspend fun setDefaultSegmentCount(count: Int) { dataStore.edit { it[DEFAULT_SEGMENT_COUNT_KEY] = count } }
+
+    val maxConcurrentDownloads: Flow<Int> = dataStore.data.map { it[MAX_CONCURRENT_DOWNLOADS_KEY] ?: 3 }
+    suspend fun setMaxConcurrentDownloads(count: Int) { dataStore.edit { it[MAX_CONCURRENT_DOWNLOADS_KEY] = count } }
+
+    val wifiOnlyDownloads: Flow<Boolean> = dataStore.data.map { (it[WIFI_ONLY_DOWNLOADS_KEY] ?: "false") == "true" }
+    suspend fun setWifiOnlyDownloads(enabled: Boolean) { dataStore.edit { it[WIFI_ONLY_DOWNLOADS_KEY] = enabled.toString() } }
+
+    // ── Player settings ──────────────────────────────────────────────
+
+    val defaultSkipInterval: Flow<Int> = dataStore.data.map { it[DEFAULT_SKIP_INTERVAL_KEY] ?: 10 }
+    suspend fun setDefaultSkipInterval(seconds: Int) { dataStore.edit { it[DEFAULT_SKIP_INTERVAL_KEY] = seconds } }
+
+    val autoResume: Flow<Boolean> = dataStore.data.map { (it[AUTO_RESUME_KEY] ?: "true") == "true" }
+    suspend fun setAutoResume(enabled: Boolean) { dataStore.edit { it[AUTO_RESUME_KEY] = enabled.toString() } }
+
+    // ── Casting settings ─────────────────────────────────────────────
+
+    val autoConnectLastDevice: Flow<Boolean> = dataStore.data.map { (it[AUTO_CONNECT_LAST_DEVICE_KEY] ?: "true") == "true" }
+    suspend fun setAutoConnectLastDevice(enabled: Boolean) { dataStore.edit { it[AUTO_CONNECT_LAST_DEVICE_KEY] = enabled.toString() } }
+
+    val proxyEnabled: Flow<Boolean> = dataStore.data.map { (it[PROXY_ENABLED_KEY] ?: "true") == "true" }
+    suspend fun setProxyEnabled(enabled: Boolean) { dataStore.edit { it[PROXY_ENABLED_KEY] = enabled.toString() } }
+
+    // ── Detection settings ───────────────────────────────────────────
+
+    val mseDisableEnabled: Flow<Boolean> = dataStore.data.map { (it[MSE_DISABLE_KEY] ?: "true") == "true" }
+    suspend fun setMseDisable(enabled: Boolean) { dataStore.edit { it[MSE_DISABLE_KEY] = enabled.toString() } }
+
+    val adBlockGlobal: Flow<Boolean> = dataStore.data.map { (it[ADBLOCK_GLOBAL_KEY] ?: "true") == "true" }
+    suspend fun setAdBlockGlobal(enabled: Boolean) { dataStore.edit { it[ADBLOCK_GLOBAL_KEY] = enabled.toString() } }
 
     // ── Subtitle style ──────────────────────────────────────────────────
 
