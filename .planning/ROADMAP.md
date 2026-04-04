@@ -175,6 +175,13 @@ Plans:
 9. Release APK tested on budget device (Infinix X6833B)
 10. Zero known P0 bugs remaining
 
+**Plans:** 3 plans
+
+Plans:
+- [ ] 07-01-PLAN.md — Enable R8 + complete proguard keep rules + connectedDevice foreground service type + STORE-04 URL audit (STORE-01, STORE-02, STORE-04)
+- [ ] 07-02-PLAN.md — Store listing copy (title, descriptions, screenshot spec) + privacy policy text (STORE-05)
+- [ ] 07-03-PLAN.md — Build release APK + install on device + full manual test matrix checkpoint (STORE-03, TEST-01, TEST-02, TEST-03, TEST-04, TEST-05)
+
 ## Requirement Traceability
 
 | Requirement | Phase | Status |
