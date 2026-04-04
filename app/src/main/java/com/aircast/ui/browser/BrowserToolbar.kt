@@ -130,7 +130,7 @@ internal fun BrowserToolbar(
         IconButton(onClick = onAdBlockToggle, modifier = Modifier.size(36.dp)) {
             Icon(
                 imageVector = Icons.Filled.Security,
-                contentDescription = if (adBlockEnabled) "Ad blocker on — tap to disable for this site" else "Ad blocker off — tap to enable",
+                contentDescription = if (adBlockEnabled) "Disable ad blocker (global)" else "Enable ad blocker (global)",
                 modifier = Modifier.size(20.dp),
                 tint = if (adBlockEnabled) MaterialTheme.colorScheme.primary
                        else MaterialTheme.colorScheme.onSurface.copy(alpha = 0.4f)
