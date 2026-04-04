@@ -25,7 +25,7 @@
 ### Settings Sync
 
 - [ ] **SYNC-01**: Every Settings toggle reflects in UI icons instantly (shield, desktop mode, etc.)
-- [ ] **SYNC-02**: Download folder, segment count, max concurrent, WiFi-only all read by DownloadRepository
+- [x] **SYNC-02**: Download folder, segment count, max concurrent, WiFi-only all read by DownloadRepository
 - [ ] **SYNC-03**: Auto-connect, auto-resume, skip interval all verified working end-to-end
 - [ ] **SYNC-04**: MSE disable, proxy toggle, subtitle language all verified working
 
@@ -34,8 +34,8 @@
 - [x] **FIX-01**: Cast bar never shows without an active cast session
 - [x] **FIX-02**: Ad blocker shield is global toggle — on/off for all sites, synced with Settings
 - [ ] **FIX-03**: WebView casting works (proxy sends correct Referer + cookies)
-- [ ] **FIX-04**: Downloads: delete from list, delete file, cancel, clear completed all work
-- [ ] **FIX-05**: Completed downloads don't show progress bars
+- [x] **FIX-04**: Downloads: delete from list, delete file, cancel, clear completed all work
+- [x] **FIX-05**: Completed downloads don't show progress bars
 - [x] **FIX-06**: Video picker shows clean cards (one per video) not 3 rows per video
 
 ### UI Overhaul

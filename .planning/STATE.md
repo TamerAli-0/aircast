@@ -2,14 +2,14 @@
 gsd_state_version: 1.0
 milestone: v3.0
 milestone_name: milestone
-current_plan: Not started
+current_plan: 02-03 (next)
 status: unknown
-last_updated: "2026-04-04T05:19:51.575Z"
+last_updated: "2026-04-04T05:25:13.567Z"
 progress:
   total_phases: 7
   completed_phases: 1
   total_plans: 7
-  completed_plans: 4
+  completed_plans: 5
 ---
 
 # State: AirCast v3.0
@@ -24,14 +24,14 @@ See: .planning/PROJECT.md (updated 2026-04-03)
 ## Current Phase
 
 **Phase 2: Bug Sweep & Settings Sync** — In Progress
-**Current Plan:** 02-02 (next)
+**Current Plan:** 02-03 (next)
 
 ## Phase Status
 
 | Phase | Name | Status | Progress |
 |-------|------|--------|----------|
 | 1 | Code Cleanup | Complete | Plans 1-3 complete |
-| 2 | Bug Sweep & Settings Sync | In Progress | Plan 1/4 complete |
+| 2 | Bug Sweep & Settings Sync | In Progress | Plans 2/4 complete |
 | 3 | UI Overhaul | Pending | 0% |
 | 4 | GeckoView Integration | Pending | 0% |
 | 5 | Video Detection & Ad Blocker | Pending | 0% |
@@ -53,6 +53,9 @@ See: .planning/PROJECT.md (updated 2026-04-03)
 | 1-3 | AppModule provideDownloadRepository removed — all new classes use @Singleton @Inject constructor |
 | 2-1 | protocolActive guard in PlaybackManager: any of Chromecast/AirPlay/ConnectSDK must be active before isSessionActive=true fires from MediaController |
 | 2-1 | BrowserToolbar shield contentDescription uses 'Disable/Enable ad blocker (global)' — two distinct state strings, always references global scope |
+| 2-2 | DownloadViewModel uses combine(prefsSegmentCount, _segmentOverride) — per-site override can supersede global pref without losing prefs-driven default |
+| 2-2 | resolvedFolderUri computed before DownloadEntity construction — single insert, no duplicate entity |
+| 2-2 | enqueueStream concurrency gate uses maxConcurrent field from prefs collector, not DEFAULT_MAX_CONCURRENT constant |
 
 ## Performance Metrics
 
@@ -62,7 +65,8 @@ See: .planning/PROJECT.md (updated 2026-04-03)
 | 1 | 02 | 492 | 4/4 | 4 |
 | 1 | 03 | 484 | 4/4 | 7 |
 | 2 | 01 | 165 | 2/2 | 5 |
+| 2 | 02 | 182 | 2/2 | 3 |
 
 ---
-*Last session: 2026-04-03 — Completed 02-01-PLAN.md (Cast Bar Fix + Shield Icon + Video Dedup Tests)*
+*Last session: 2026-04-03 — Completed 02-02-PLAN.md (DownloadViewModel prefs wiring + DownloadScheduler bug fixes)*
 
