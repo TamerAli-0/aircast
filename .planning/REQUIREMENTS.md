@@ -31,12 +31,12 @@
 
 ### Bug Fixes
 
-- [ ] **FIX-01**: Cast bar never shows without an active cast session
-- [ ] **FIX-02**: Ad blocker shield is global toggle — on/off for all sites, synced with Settings
+- [x] **FIX-01**: Cast bar never shows without an active cast session
+- [x] **FIX-02**: Ad blocker shield is global toggle — on/off for all sites, synced with Settings
 - [ ] **FIX-03**: WebView casting works (proxy sends correct Referer + cookies)
 - [ ] **FIX-04**: Downloads: delete from list, delete file, cancel, clear completed all work
 - [ ] **FIX-05**: Completed downloads don't show progress bars
-- [ ] **FIX-06**: Video picker shows clean cards (one per video) not 3 rows per video
+- [x] **FIX-06**: Video picker shows clean cards (one per video) not 3 rows per video
 
 ### UI Overhaul
 
