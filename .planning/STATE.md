@@ -4,12 +4,12 @@ milestone: v3.0
 milestone_name: milestone
 current_plan: Not started
 status: unknown
-last_updated: "2026-04-04T20:58:22.435Z"
+last_updated: "2026-04-04T21:30:25.438Z"
 progress:
   total_phases: 7
   completed_phases: 6
-  total_plans: 18
-  completed_plans: 18
+  total_plans: 21
+  completed_plans: 19
 ---
 
 # State: AirCast v3.0
@@ -89,6 +89,8 @@ See: .planning/PROJECT.md (updated 2026-04-03)
 - [Phase 06-02]: computeStatusLabel extracted as internal top-level function — pure Kotlin with DownloadStatus enum, no Android deps, WIFI_SENTINEL private const matches DownloadScheduler sentinel
 - [Phase 06-03]: remuxTsToMp4 uses multi-pass (one pass per track) — correct A/V sync, fallback to raw TS on failure so download is never lost
 - [Phase 06-03]: shouldNotifyProgress extracted as internal package-level function — pure Kotlin, zero Android deps, JVM testable, completion path not gated
+- [Phase 07-01]: jcifs-ng transitive deps suppressed via targeted -dontwarn (not -ignorewarnings globally) — precise suppression avoids masking real issues
+- [Phase 07-01]: Font XML <font> child elements removed — fontProviderAuthority pattern does not use child font elements; self-reference is invalid and causes ResourceCycle lint errors
 
 ## Performance Metrics
 
@@ -115,4 +117,5 @@ See: .planning/PROJECT.md (updated 2026-04-03)
 | Phase 06 P01 | 351 | 2 tasks | 5 files |
 | Phase 06 P02 | 337 | 2 tasks | 6 files |
 | Phase 06 P03 | 480 | 2 tasks | 4 files |
+| Phase 07 P01 | 1800 | 2 tasks | 7 files |
 

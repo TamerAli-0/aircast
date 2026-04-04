@@ -64,10 +64,10 @@
 
 ### Play Store Readiness
 
-- [ ] **STORE-01**: R8/ProGuard obfuscation with tested release APK (Media3 keep rules verified)
-- [ ] **STORE-02**: Android 14+ foreground service type declarations (dataSync, mediaPlayback, connectedDevice)
+- [x] **STORE-01**: R8/ProGuard obfuscation with tested release APK (Media3 keep rules verified)
+- [x] **STORE-02**: Android 14+ foreground service type declarations (dataSync, mediaPlayback, connectedDevice)
 - [ ] **STORE-03**: Crash-free on budget + flagship devices
-- [ ] **STORE-04**: No hardcoded streaming site URLs — user navigates to their own sites
+- [x] **STORE-04**: No hardcoded streaming site URLs — user navigates to their own sites
 - [ ] **STORE-05**: Privacy policy + store listing emphasizes "casting" not "downloading"
 
 ### Manual Test Matrix
