@@ -10,7 +10,7 @@
 |---|-------|------|--------------|------------------|
 | 1 | 3/3 | Complete   | 2026-04-03 | 5 |
 | 2 | 4/4 | Complete   | 2026-04-04 | 10 |
-| 3 | UI Overhaul | Modern Material 3 UI — themes, animations, Library redesign, status strip | UI-01..08 | 8 |
+| 3 | 1/3 | In Progress|  | 8 |
 | 4 | GeckoView Integration | Replace WebView with GeckoView — GPU-safe browsing on every device | BROW-01, BROW-04, BROW-05, BROW-06 | 4 |
 | 5 | Video Detection & Ad Blocker | WebExtension-based detection + engine-level ad blocking | BROW-02, BROW-03 | 2 |
 | 6 | Casting & Downloads Hardening | Dual health check, TS-to-MP4, download dialog, notifications, WiFi-only | CAST-01..03, DL-01..04 | 7 |
@@ -80,7 +80,7 @@ Plans:
 7. Live Status Strip shows above nav bar when downloads are active — tapping navigates to downloads
 8. Nav bar is semi-transparent with content visible underneath
 
-**Plans:** 3 plans
+**Plans:** 1/3 plans executed
 
 Plans:
 - [ ] 03-01-PLAN.md — Inter typography upgrade + ThemePicker extraction (UI-02, UI-03)

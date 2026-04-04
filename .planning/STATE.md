@@ -2,14 +2,14 @@
 gsd_state_version: 1.0
 milestone: v3.0
 milestone_name: milestone
-current_plan: 03-01 (next phase)
+current_plan: 03-02 (next)
 status: active
-last_updated: "2026-04-04T05:40:18.274Z"
+last_updated: "2026-04-04T06:25:41.007Z"
 progress:
   total_phases: 7
   completed_phases: 2
-  total_plans: 7
-  completed_plans: 7
+  total_plans: 10
+  completed_plans: 8
 ---
 
 # State: AirCast v3.0
@@ -23,8 +23,8 @@ See: .planning/PROJECT.md (updated 2026-04-03)
 
 ## Current Phase
 
-**Phase 2: Bug Sweep & Settings Sync** — In Progress
-**Current Plan:** 02-04 (next)
+**Phase 3: UI Overhaul** — In Progress
+**Current Plan:** 03-02 (next)
 
 ## Phase Status
 
@@ -32,7 +32,7 @@ See: .planning/PROJECT.md (updated 2026-04-03)
 |-------|------|--------|----------|
 | 1 | Code Cleanup | Complete | Plans 1-3 complete |
 | 2 | Bug Sweep & Settings Sync | Complete | Plans 4/4 (FIX-03 device test deferred — code complete) |
-| 3 | UI Overhaul | Pending | 0% |
+| 3 | UI Overhaul | In Progress | Plan 1/3 complete |
 | 4 | GeckoView Integration | Pending | 0% |
 | 5 | Video Detection & Ad Blocker | Pending | 0% |
 | 6 | Casting & Downloads Hardening | Pending | 0% |
@@ -61,6 +61,9 @@ See: .planning/PROJECT.md (updated 2026-04-03)
 | 2-3 | auto-connect reconstructs CastDevice with CHROMECAST protocol and port 8009 — only Chromecast devices are persisted via setSelectedDevice |
 | 2-4 | subtitleLanguage Flow added alongside getSubtitleLanguage() suspend fun — AutoSubtitleManager uses one-shot at cast time, SettingsViewModel observes reactive Flow |
 | 2-4 | stateIn(SharingStarted.Eagerly) used for subtitleLanguage StateFlow — matches all other settings in SettingsViewModel |
+| 3-1 | R import in Type.kt uses com.aircast.app.R (applicationId), not com.aircast.R |
+| 3-1 | font_certs.xml created with dev+prod GMS certs — required by Android Downloadable Fonts API |
+| 3-1 | ThemePicker owns allThemeVariants private list — callers only pass current+onSelect |
 
 ## Performance Metrics
 
@@ -73,7 +76,8 @@ See: .planning/PROJECT.md (updated 2026-04-03)
 | 2 | 02 | 182 | 2/2 | 3 |
 | 2 | 03 | 240 | 2/2 | 7 |
 | 2 | 04 | 3 | 2/3 | 3 |
+| 3 | 01 | 262 | 3/3 | 9 |
 
 ---
-*Last session: 2026-04-04 — Completed 02-04-PLAN.md (2/3 tasks code-complete, Task 3 FIX-03 device test deferred by user)*
+*Last session: 2026-04-03 — Completed 03-01-PLAN.md (3/3 tasks — Inter typography + ThemePicker extraction)*
 
