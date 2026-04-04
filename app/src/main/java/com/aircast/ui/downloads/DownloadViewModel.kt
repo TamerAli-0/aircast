@@ -2,6 +2,7 @@ package com.aircast.ui.downloads
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import com.aircast.data.datastore.PreferencesRepository
 import com.aircast.data.db.DownloadDao
 import com.aircast.data.repository.SiteSettingsRepository
 import com.aircast.domain.model.DownloadEntity
@@ -11,7 +12,7 @@ import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
-import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 import javax.inject.Inject
@@ -20,20 +21,40 @@ import javax.inject.Inject
 class DownloadViewModel @Inject constructor(
     private val repository: DownloadRepository,
     private val dao: DownloadDao,
-    private val siteSettingsRepository: SiteSettingsRepository
+    private val siteSettingsRepository: SiteSettingsRepository,
+    private val preferencesRepository: PreferencesRepository
 ) : ViewModel() {
 
     val downloads: StateFlow<List<DownloadEntity>> =
         dao.getAllDownloads()
             .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), emptyList())
 
-    private val _defaultSegmentCount = MutableStateFlow(8)
-    val defaultSegmentCount: StateFlow<Int> = _defaultSegmentCount.asStateFlow()
+    private val prefsSegmentCount: StateFlow<Int> = preferencesRepository.defaultSegmentCount
+        .stateIn(viewModelScope, SharingStarted.Eagerly, 8)
+
+    private val _segmentOverride = MutableStateFlow<Int?>(null)
+
+    val defaultSegmentCount: StateFlow<Int> = combine(
+        prefsSegmentCount, _segmentOverride
+    ) { pref, override -> override ?: pref }
+        .stateIn(viewModelScope, SharingStarted.Eagerly, 8)
 
     fun pause(id: String) = viewModelScope.launch { repository.pause(id) }
     fun resume(id: String) = viewModelScope.launch { repository.resume(id) }
     fun cancel(id: String) = viewModelScope.launch { repository.cancel(id) }
     fun retry(id: String) = viewModelScope.launch { repository.retry(id) }
+
+    /** Remove from list only — keeps file on disk */
+    fun removeFromList(id: String) = viewModelScope.launch { dao.deleteById(id) }
+
+    /** Delete the actual file AND remove from list */
+    fun deleteFile(download: DownloadEntity) = viewModelScope.launch {
+        repository.deleteFile(download)
+        dao.deleteById(download.id)
+    }
+
+    /** Remove all completed downloads from the list */
+    fun clearCompleted() = viewModelScope.launch { dao.deleteByStatus(com.aircast.domain.model.DownloadStatus.COMPLETED) }
 
     /**
      * Loads the per-site maxThreads setting for the given URL's domain.
@@ -46,7 +67,7 @@ class DownloadViewModel @Inject constructor(
                 android.net.Uri.parse(url).host?.lowercase()?.removePrefix("www.")
             }.getOrNull()?.ifBlank { null }
             val threads = domain?.let { siteSettingsRepository.getSettings(it)?.maxThreads }
-            _defaultSegmentCount.value = threads ?: 8
+            _segmentOverride.value = threads  // null when no per-site setting — pref value is used
         }
     }
 
