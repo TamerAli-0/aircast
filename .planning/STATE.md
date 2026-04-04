@@ -4,12 +4,12 @@ milestone: v3.0
 milestone_name: milestone
 current_plan: Not started
 status: unknown
-last_updated: "2026-04-04T21:30:25.438Z"
+last_updated: "2026-04-04T21:34:15.205Z"
 progress:
   total_phases: 7
   completed_phases: 6
   total_plans: 21
-  completed_plans: 19
+  completed_plans: 20
 ---
 
 # State: AirCast v3.0
@@ -91,6 +91,8 @@ See: .planning/PROJECT.md (updated 2026-04-03)
 - [Phase 06-03]: shouldNotifyProgress extracted as internal package-level function — pure Kotlin, zero Android deps, JVM testable, completion path not gated
 - [Phase 07-01]: jcifs-ng transitive deps suppressed via targeted -dontwarn (not -ignorewarnings globally) — precise suppression avoids masking real issues
 - [Phase 07-01]: Font XML <font> child elements removed — fontProviderAuthority pattern does not use child font elements; self-reference is invalid and causes ResourceCycle lint errors
+- [Phase 07-02]: Store listing copy uses casting-first framing — no streaming service names (YouTube/Netflix/Twitch), no bypass/DRM language anywhere in Play Store description
+- [Phase 07-02]: Privacy policy hosted on GitHub Pages — URL template https://[username].github.io/aircast-privacy/ provided; AdMob is sole third-party data processor
 
 ## Performance Metrics
 
@@ -118,4 +120,5 @@ See: .planning/PROJECT.md (updated 2026-04-03)
 | Phase 06 P02 | 337 | 2 tasks | 6 files |
 | Phase 06 P03 | 480 | 2 tasks | 4 files |
 | Phase 07 P01 | 1800 | 2 tasks | 7 files |
+| Phase 07 P02 | 102 | 2 tasks | 2 files |
 

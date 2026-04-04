@@ -12,7 +12,7 @@
 | 3 | 3/3 | Complete   | 2026-04-04 | 8 |
 | 4 | 3/3 | Complete   | 2026-04-04 | 4 |
 | 5 | Video Detection & Ad Blocker | WebExtension-based detection + engine-level ad blocking | BROW-02, BROW-03 | 2 |
-| 6 | 3/3 | Complete   | 2026-04-04 | 7 | 1/3 | In Progress|  | R8, foreground service types, release testing, manual test matrix | STORE-01..05, TEST-01..05 | 10 |
+| 6 | 3/3 | Complete   | 2026-04-04 | 7 | 2/3 | In Progress|  | R8, foreground service types, release testing, manual test matrix | STORE-01..05, TEST-01..05 | 10 |
 
 ## Phase Details
 
@@ -174,7 +174,7 @@ Plans:
 9. Release APK tested on budget device (Infinix X6833B)
 10. Zero known P0 bugs remaining
 
-**Plans:** 1/3 plans executed
+**Plans:** 2/3 plans executed
 
 Plans:
 - [ ] 07-01-PLAN.md — Enable R8 + complete proguard keep rules + connectedDevice foreground service type + STORE-04 URL audit (STORE-01, STORE-02, STORE-04)
