@@ -1,8 +1,12 @@
 package com.aircast.download
 
 import android.content.Context
+import android.media.MediaExtractor
+import android.media.MediaFormat
+import android.media.MediaMuxer
 import android.net.Uri
 import android.os.Environment
+import android.util.Log
 import android.webkit.CookieManager
 import androidx.documentfile.provider.DocumentFile
 import com.aircast.data.db.DownloadDao
@@ -25,11 +29,12 @@ import java.io.File
 import java.io.FileInputStream
 import java.io.FileOutputStream
 import java.io.IOException
+import java.nio.ByteBuffer
 import java.util.concurrent.ConcurrentHashMap
 import javax.inject.Inject
 import javax.inject.Singleton
 
-private fun isHlsUrl(url: String) = url.substringBefore("?").lowercase().let {
+internal fun isHlsUrl(url: String) = url.substringBefore("?").lowercase().let {
     it.endsWith(".m3u8") || it.contains("m3u8")
 }
 
@@ -214,6 +219,21 @@ class DownloadTaskRunner @Inject constructor(
         val mergedTmp = File(context.cacheDir, "${entity.id}_merged.tmp")
         if (!mergedTmp.exists()) return@withContext
 
+        // Attempt TS-to-MP4 remux for HLS downloads; fall back to raw TS copy on failure
+        val sourceFile: File = if (isHlsUrl(entity.url)) {
+            val remuxed = File(context.cacheDir, "${entity.id}_remuxed.mp4")
+            val success = remuxTsToMp4(mergedTmp, remuxed)
+            if (success) {
+                mergedTmp.delete()  // raw TS no longer needed
+                remuxed
+            } else {
+                remuxed.delete()    // clean up partial remux output
+                mergedTmp           // fall back to raw TS
+            }
+        } else {
+            mergedTmp
+        }
+
         if (entity.folderUri.isNotEmpty()) {
             val treeUri = Uri.parse(entity.folderUri)
             val folder = DocumentFile.fromTreeUri(context, treeUri)
@@ -222,13 +242,80 @@ class DownloadTaskRunner @Inject constructor(
             val outStream = context.contentResolver.openOutputStream(outUri) as? FileOutputStream
                 ?: FileOutputStream(context.contentResolver.openFileDescriptor(outUri, "w")?.fileDescriptor
                     ?: throw IOException("Cannot open SAF output stream"))
-            outStream.use { out -> FileInputStream(mergedTmp).use { it.copyTo(out) } }
+            outStream.use { out -> FileInputStream(sourceFile).use { it.copyTo(out) } }
         } else {
             val downloadsDir = context.getExternalFilesDir(Environment.DIRECTORY_DOWNLOADS) ?: context.filesDir
-            mergedTmp.copyTo(File(downloadsDir, entity.filename), overwrite = true)
+            sourceFile.copyTo(File(downloadsDir, entity.filename), overwrite = true)
         }
-        mergedTmp.delete()
+        sourceFile.delete()
     }
+
+    // ── HLS TS-to-MP4 remux ──────────────────────────────────────────────────
+
+    /**
+     * Remux a concatenated MPEG-TS file to a valid MP4 container using platform APIs.
+     *
+     * Uses multi-pass approach (one pass per track) for correct A/V sync.
+     * Wrapped in try-catch — returns false on any MediaExtractor parse failure
+     * (e.g. corrupt segment boundaries, encrypted streams, fMP4 segments).
+     *
+     * @return true if remux succeeded and [mp4File] is a valid MP4, false on failure.
+     */
+    @Suppress("NewApi")
+    internal suspend fun remuxTsToMp4(tsFile: File, mp4File: File): Boolean =
+        withContext(Dispatchers.IO) {
+            val extractor = MediaExtractor()
+            var muxer: MediaMuxer? = null
+            try {
+                extractor.setDataSource(tsFile.absolutePath)
+
+                // Collect only video and audio tracks
+                val trackMap = mutableMapOf<Int, Int>()  // srcTrackIndex -> dstTrackIndex
+                muxer = MediaMuxer(mp4File.absolutePath, MediaMuxer.OutputFormat.MUXER_OUTPUT_MPEG_4)
+                for (i in 0 until extractor.trackCount) {
+                    val format = extractor.getTrackFormat(i)
+                    val mime = format.getString(MediaFormat.KEY_MIME) ?: continue
+                    if (mime.startsWith("video/") || mime.startsWith("audio/")) {
+                        trackMap[i] = muxer.addTrack(format)
+                    }
+                }
+
+                if (trackMap.isEmpty()) {
+                    Log.w("HlsRemux", "No video/audio tracks found in TS file")
+                    return@withContext false
+                }
+
+                muxer.start()
+                val buffer = ByteBuffer.allocate(1024 * 1024)  // 1MB read buffer
+                val info = android.media.MediaCodec.BufferInfo()
+
+                // Multi-pass: one pass per source track (avoids interleaving complexity)
+                for ((srcTrack, dstTrack) in trackMap) {
+                    extractor.selectTrack(srcTrack)
+                    extractor.seekTo(0L, MediaExtractor.SEEK_TO_CLOSEST_SYNC)
+                    while (true) {
+                        info.offset = 0
+                        info.size = extractor.readSampleData(buffer, 0)
+                        if (info.size < 0) break
+                        info.presentationTimeUs = extractor.sampleTime
+                        info.flags = extractor.sampleFlags
+                        muxer.writeSampleData(dstTrack, buffer, info)
+                        extractor.advance()
+                    }
+                    extractor.unselectTrack(srcTrack)
+                }
+
+                muxer.stop()
+                true
+            } catch (e: Exception) {
+                Log.e("HlsRemux", "Remux failed — falling back to raw TS: ${e.message}")
+                mp4File.delete()  // remove partial output
+                false
+            } finally {
+                muxer?.release()
+                extractor.release()
+            }
+        }
 
     // ── Speed calculation ────────────────────────────────────────────────────
 
