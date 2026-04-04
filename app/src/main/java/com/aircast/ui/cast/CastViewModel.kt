@@ -61,6 +61,14 @@ class CastViewModel @Inject constructor(
     val autoLoadedCues: StateFlow<AutoSubtitleManager.AutoResult?> = _autoLoadedCues.asStateFlow()
 
     private val proxyEnabled = prefsRepository.proxyEnabled.stateIn(viewModelScope, SharingStarted.Eagerly, true)
+
+    val skipIntervalMs: StateFlow<Long> = prefsRepository.defaultSkipInterval
+        .map { it * 1000L }
+        .stateIn(viewModelScope, SharingStarted.Eagerly, 10_000L)
+
+    private val autoResume: StateFlow<Boolean> = prefsRepository.autoResume
+        .stateIn(viewModelScope, SharingStarted.Eagerly, true)
+
     private var pollingJob: Job? = null
 
     init {
@@ -105,8 +113,9 @@ class CastViewModel @Inject constructor(
 
     private fun recordHistory(url: String, title: String) = viewModelScope.launch {
         val existing = historyDao.findByVideoUrl(url)
-        if (existing != null && existing.progressMs > MIN_RESUME_MS) _resumeEntry.value = existing
-        else { _resumeEntry.value = null; historyDao.insert(HistoryEntry(pageUrl = "", videoUrl = url, title = title, thumbnailUrl = null, progressMs = 0L)) }
+        if (existing != null && existing.progressMs > MIN_RESUME_MS && autoResume.value) {
+            _resumeEntry.value = existing
+        } else { _resumeEntry.value = null; historyDao.insert(HistoryEntry(pageUrl = "", videoUrl = url, title = title, thumbnailUrl = null, progressMs = 0L)) }
     }
 
     fun acceptResume() = _resumeEntry.value?.let { _resumeEntry.value = null; player.value?.seekTo(it.progressMs) }
