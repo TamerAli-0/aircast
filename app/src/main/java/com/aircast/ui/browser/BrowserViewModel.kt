@@ -47,7 +47,8 @@ class BrowserViewModel @Inject constructor(
     private val preferencesRepository: PreferencesRepository,
     private val siteSettingsRepository: SiteSettingsRepository,
     val headerStore: HeaderStore,
-    val geckoRuntime: GeckoRuntime
+    val geckoRuntime: GeckoRuntime,
+    private val geckoRuntimeHolder: GeckoRuntimeHolder
 ) : ViewModel() {
 
     private val _uiState = MutableStateFlow(BrowserUiState())
@@ -78,6 +79,9 @@ class BrowserViewModel @Inject constructor(
         .stateIn(viewModelScope, SharingStarted.Eagerly, true)
 
     init {
+        // Wire video detection callback: extension → BrowserViewModel
+        geckoRuntimeHolder.videoDetectedCallback = { url -> onVideoDetected(url) }
+
         viewModelScope.launch {
             preferencesRepository.adBlockDisabledDomains.collect { disabled ->
                 _disabledDomains.value = disabled
@@ -108,6 +112,8 @@ class BrowserViewModel @Inject constructor(
         // Global toggle — synced with Settings "Ad Blocker" switch
         _adBlockGlobal = !_adBlockGlobal
         updateAdBlockState()
+        // Two-layer sync: ContentBlocking ETP at engine level + extension port message
+        geckoRuntimeHolder.setAdBlockEnabled(_adBlockGlobal)
         viewModelScope.launch {
             preferencesRepository.setAdBlockGlobal(_adBlockGlobal)
         }
