@@ -4,12 +4,12 @@ milestone: v3.0
 milestone_name: milestone
 current_plan: Not started
 status: unknown
-last_updated: "2026-04-04T20:39:13.091Z"
+last_updated: "2026-04-04T20:48:05.326Z"
 progress:
   total_phases: 7
   completed_phases: 5
   total_plans: 18
-  completed_plans: 16
+  completed_plans: 17
 ---
 
 # State: AirCast v3.0
@@ -84,6 +84,9 @@ See: .planning/PROJECT.md (updated 2026-04-03)
 - [Phase 06]: CAST-01 audit: Phase 2 protocolActive guard is sufficient for ghost state prevention — Cast SDK fires onSessionEnded before player STATE_ENDED fires, no RemoteMediaClient.mediaStatus null check needed
 - [Phase 06]: computeIsSessionActive() extracted as internal pure function in PlaybackManager — enables JVM unit testing without Android framework dependencies
 - [Phase 06]: QueueManager.isAdvancing: @Volatile guard with finally-block reset prevents double-dequeue from rapid STATE_ENDED fires; Log.d removed to allow JVM unit testing
+- [Phase 06-02]: formatFileSize/computeSizeLabel extracted as internal top-level functions — testable without Android context
+- [Phase 06-02]: fileSizeBytes passed as parameter to VideoPickerSheet — BrowserScreen collects downloadFileSize StateFlow and passes down, keeping composables stateless
+- [Phase 06-02]: computeStatusLabel extracted as internal top-level function — pure Kotlin with DownloadStatus enum, no Android deps, WIFI_SENTINEL private const matches DownloadScheduler sentinel
 
 ## Performance Metrics
 
@@ -108,4 +111,5 @@ See: .planning/PROJECT.md (updated 2026-04-03)
 | Phase 05 P01 | 290 | 2 tasks | 5 files |
 | Phase 05 P02 | 192 | 2 tasks | 3 files |
 | Phase 06 P01 | 351 | 2 tasks | 5 files |
+| Phase 06 P02 | 337 | 2 tasks | 6 files |
 
