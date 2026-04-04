@@ -19,6 +19,7 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
+import org.mozilla.geckoview.GeckoRuntime
 import javax.inject.Inject
 
 private const val TAG = "BrowserVM"
@@ -45,7 +46,8 @@ class BrowserViewModel @Inject constructor(
     private val bookmarkDao: BookmarkDao,
     private val preferencesRepository: PreferencesRepository,
     private val siteSettingsRepository: SiteSettingsRepository,
-    val headerStore: HeaderStore
+    val headerStore: HeaderStore,
+    val geckoRuntime: GeckoRuntime
 ) : ViewModel() {
 
     private val _uiState = MutableStateFlow(BrowserUiState())
@@ -117,10 +119,9 @@ class BrowserViewModel @Inject constructor(
         }
     }
 
-    /** Called by BrowserWebViewClient.onPageFinished and doUpdateVisitedHistory */
+    /** Called by GeckoSessionAdapter navigation delegate — replaces BrowserWebViewClient callbacks */
     fun onPageChanged(url: String, title: String, canGoBack: Boolean, canGoForward: Boolean) {
         detectedUrlSet.clear()
-        BrowserWebViewClient.clearHeadCache() // reset HEAD-checked URLs on navigation
         val domain = extractDomain(url)
         viewModelScope.launch {
             val ua = domain?.let { siteSettingsRepository.getSettings(it)?.userAgent }

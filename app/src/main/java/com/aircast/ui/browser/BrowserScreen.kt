@@ -1,7 +1,6 @@
 package com.aircast.ui.browser
 
 import android.content.Intent
-import android.webkit.WebView
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -9,7 +8,6 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -31,6 +29,7 @@ import com.aircast.download.DownloadService
 import com.aircast.ui.cast.CastViewModel
 import com.aircast.ui.downloads.DownloadViewModel
 import com.aircast.ui.navigation.LocalPlayerRoute
+import org.mozilla.geckoview.GeckoSession
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -47,7 +46,8 @@ fun BrowserScreen(
     val defaultSegmentCount by downloadViewModel.defaultSegmentCount.collectAsStateWithLifecycle()
     val desktopModeVal by viewModel.desktopMode.collectAsStateWithLifecycle()
     val jsEnabled by viewModel.browserJavascript.collectAsStateWithLifecycle()
-    val mseDisable by viewModel.mseDisableEnabled.collectAsStateWithLifecycle()
+    @Suppress("UNUSED_VARIABLE")
+    val mseDisable by viewModel.mseDisableEnabled.collectAsStateWithLifecycle() // Phase 5 — GeckoView MSE control
     val clipboardManager = LocalClipboardManager.current
     val context = LocalContext.current
 
@@ -64,12 +64,9 @@ fun BrowserScreen(
         if (!isFocused) urlText = uiState.currentUrl
     }
 
-    var webViewRef: WebView? = null
-    var webViewClientRef: BrowserWebViewClient? = null
-
-    LaunchedEffect(uiState.currentCustomUserAgent) {
-        webViewClientRef?.customUserAgent = uiState.currentCustomUserAgent
-    }
+    // GeckoSession is set via onSessionCreated callback from GeckoWebView.
+    // Not remembered — GeckoWebView owns the session lifecycle.
+    var sessionRef: GeckoSession? = null
 
     val onPageChanged by rememberUpdatedState { url: String, title: String, back: Boolean, fwd: Boolean ->
         viewModel.onPageChanged(url, title, back, fwd)
@@ -84,7 +81,7 @@ fun BrowserScreen(
     var showVideoPickerSheet by remember { mutableStateOf(false) }
     var showDevicePickerSheet by remember { mutableStateOf(false) }
 
-    BackHandler(enabled = uiState.canGoBack) { webViewRef?.goBack() }
+    BackHandler(enabled = uiState.canGoBack) { sessionRef?.goBack() }
 
     Box(modifier = Modifier.fillMaxSize()) {
         Column(modifier = Modifier.fillMaxSize()) {
@@ -102,13 +99,13 @@ fun BrowserScreen(
                     if (!focused) urlText = uiState.currentUrl
                 },
                 onNavigate = { url ->
-                    webViewRef?.loadUrl(viewModel.normalizeUrl(url))
+                    sessionRef?.load(GeckoSession.Loader().uri(viewModel.normalizeUrl(url)))
                     isFocused = false
                 },
-                onBack = { webViewRef?.goBack() },
-                onForward = { webViewRef?.goForward() },
+                onBack = { sessionRef?.goBack() },
+                onForward = { sessionRef?.goForward() },
                 onRefresh = {
-                    if (uiState.isLoading) webViewRef?.stopLoading() else webViewRef?.reload()
+                    if (uiState.isLoading) sessionRef?.stop() else sessionRef?.reload()
                 },
                 onBookmarkToggle = {
                     if (bookmarks.any { it.url == uiState.currentUrl }) viewModel.removeBookmark(uiState.currentUrl)
@@ -147,27 +144,18 @@ fun BrowserScreen(
                 desktopMode = desktopModeVal
             )
 
-            CastWebView(
-                userAgent = CHROME_MOBILE_USER_AGENT,
+            GeckoWebView(
+                runtime = viewModel.geckoRuntime,
                 headerStore = viewModel.headerStore,
-                onWebViewCreated = { webViewRef = it },
-                onWebViewClientCreated = { webViewClientRef = it },
+                onSessionCreated = { sessionRef = it },
                 onPageChanged = onPageChanged,
                 onLoadingChanged = onLoadingChanged,
                 onVideoDetected = onVideoDetected,
                 adBlockEnabled = uiState.adBlockEnabled,
                 desktopMode = desktopModeVal,
                 jsEnabled = jsEnabled,
-                mseDisable = mseDisable,
                 modifier = Modifier.weight(1f)
             )
-
-            DisposableEffect(Unit) {
-                onDispose {
-                    webViewRef?.destroy()
-                    webViewRef = null
-                }
-            }
         }
 
         CastFab(
@@ -218,7 +206,7 @@ fun BrowserScreen(
     if (uiState.showBookmarksSheet) {
         BookmarksSheet(
             bookmarks = bookmarks,
-            onBookmarkClick = { url -> webViewRef?.loadUrl(url) },
+            onBookmarkClick = { url -> sessionRef?.load(GeckoSession.Loader().uri(url)) },
             onRemoveBookmark = { url -> viewModel.removeBookmark(url) },
             onSiteSettings = { url ->
                 viewModel.hideBookmarks()
