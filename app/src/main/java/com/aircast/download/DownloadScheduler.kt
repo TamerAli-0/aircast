@@ -84,9 +84,13 @@ class DownloadScheduler @Inject constructor(
         val headers = taskRunner.buildHeadersWithCookies(url)
         val contentLength = taskRunner.fetchContentLength(url, headers)
 
+        // Resolve folderUri before first insert — apply pref if caller didn't specify one
+        val resolvedFolderUri = if (folderUri.isBlank() && !defaultFolderUri.isNullOrBlank())
+            defaultFolderUri!! else folderUri
+
         val entity = DownloadEntity(
             url = url, filename = filename, mimeType = mimeType,
-            totalBytes = contentLength, segmentCount = segmentCount, folderUri = folderUri
+            totalBytes = contentLength, segmentCount = segmentCount, folderUri = resolvedFolderUri
         )
         dao.insertDownload(entity)
 
@@ -100,11 +104,6 @@ class DownloadScheduler @Inject constructor(
         if (wifiOnly && !isOnWifi()) {
             dao.updateDownloadProgress(entity.id, DownloadStatus.QUEUED, 0L, 0L, "Waiting for WiFi")
             return@withContext entity.id
-        }
-
-        if (folderUri.isBlank()) {
-            val prefFolder = defaultFolderUri
-            if (!prefFolder.isNullOrBlank()) dao.insertDownload(entity.copy(folderUri = prefFolder))
         }
 
         if (activeJobs.size >= maxConcurrent) {
@@ -137,9 +136,9 @@ class DownloadScheduler @Inject constructor(
         dao.insertDownload(entity)
         dao.insertSegments(listOf(SegmentEntity(downloadId = entity.id, index = 0, startByte = 0L, endByte = Long.MAX_VALUE)))
 
-        if (activeJobs.size >= DEFAULT_MAX_CONCURRENT) {
+        if (activeJobs.size >= maxConcurrent) {
             scope.launch {
-                while (activeJobs.size >= DEFAULT_MAX_CONCURRENT) { delay(500) }
+                while (activeJobs.size >= maxConcurrent) { delay(500) }
                 taskRunner.startStreamDownload(entity.id, selectedRepresentation, scope, activeJobs)
             }
         } else {
