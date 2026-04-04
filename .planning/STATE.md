@@ -2,14 +2,14 @@
 gsd_state_version: 1.0
 milestone: v3.0
 milestone_name: milestone
-current_plan: 02-04 (next)
+current_plan: 02-04 (checkpoint:human-verify — proxy device test)
 status: unknown
-last_updated: "2026-04-04T05:34:12.593Z"
+last_updated: "2026-04-04T05:40:18.274Z"
 progress:
   total_phases: 7
-  completed_phases: 1
+  completed_phases: 2
   total_plans: 7
-  completed_plans: 6
+  completed_plans: 7
 ---
 
 # State: AirCast v3.0
@@ -31,7 +31,7 @@ See: .planning/PROJECT.md (updated 2026-04-03)
 | Phase | Name | Status | Progress |
 |-------|------|--------|----------|
 | 1 | Code Cleanup | Complete | Plans 1-3 complete |
-| 2 | Bug Sweep & Settings Sync | In Progress | Plans 3/4 complete |
+| 2 | Bug Sweep & Settings Sync | In Progress | Plans 4/4 (checkpoint pending FIX-03 device test) |
 | 3 | UI Overhaul | Pending | 0% |
 | 4 | GeckoView Integration | Pending | 0% |
 | 5 | Video Detection & Ad Blocker | Pending | 0% |
@@ -59,6 +59,8 @@ See: .planning/PROJECT.md (updated 2026-04-03)
 | 2-3 | skipIntervalMs computed as seconds * 1000L in CastViewModel — single conversion point, all UI consumers read Long directly |
 | 2-3 | autoResume.value read as StateFlow snapshot in recordHistory — avoids coroutine overhead, StateFlow is always current |
 | 2-3 | auto-connect reconstructs CastDevice with CHROMECAST protocol and port 8009 — only Chromecast devices are persisted via setSelectedDevice |
+| 2-4 | subtitleLanguage Flow added alongside getSubtitleLanguage() suspend fun — AutoSubtitleManager uses one-shot at cast time, SettingsViewModel observes reactive Flow |
+| 2-4 | stateIn(SharingStarted.Eagerly) used for subtitleLanguage StateFlow — matches all other settings in SettingsViewModel |
 
 ## Performance Metrics
 
@@ -70,7 +72,8 @@ See: .planning/PROJECT.md (updated 2026-04-03)
 | 2 | 01 | 165 | 2/2 | 5 |
 | 2 | 02 | 182 | 2/2 | 3 |
 | 2 | 03 | 240 | 2/2 | 7 |
+| 2 | 04 | 3 | 2/3 | 3 |
 
 ---
-*Last session: 2026-04-04 — Completed 02-03-PLAN.md (settings sync dead-wire fixes + desktop mode icon)*
+*Last session: 2026-04-04 — Checkpoint at 02-04 Task 3 (FIX-03 proxy device test pending)*
 

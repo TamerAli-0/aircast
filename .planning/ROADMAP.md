@@ -9,7 +9,7 @@
 | # | Phase | Goal | Requirements | Success Criteria |
 |---|-------|------|--------------|------------------|
 | 1 | 3/3 | Complete   | 2026-04-03 | 5 |
-| 2 | 3/4 | In Progress|  | 10 |
+| 2 | 4/4 | Complete   | 2026-04-04 | 10 |
 | 3 | UI Overhaul | Modern Material 3 UI — themes, animations, Library redesign, status strip | UI-01..08 | 8 |
 | 4 | GeckoView Integration | Replace WebView with GeckoView — GPU-safe browsing on every device | BROW-01, BROW-04, BROW-05, BROW-06 | 4 |
 | 5 | Video Detection & Ad Blocker | WebExtension-based detection + engine-level ad blocking | BROW-02, BROW-03 | 2 |
@@ -53,7 +53,7 @@
 9. MSE disable, proxy toggle, subtitle language verified working
 10. No stale state anywhere — toggling back and forth 5 times produces correct state every time
 
-**Plans:** 3/4 plans executed
+**Plans:** 4/4 plans complete
 
 Plans:
 - [ ] 02-01-PLAN.md — Fix cast bar (FIX-01), shield icon description (FIX-02), video dedup (FIX-06) + 3 test files
