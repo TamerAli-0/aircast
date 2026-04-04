@@ -2,14 +2,14 @@
 gsd_state_version: 1.0
 milestone: v3.0
 milestone_name: milestone
-current_plan: 03-03 (next)
+current_plan: 04-01 (next)
 status: active
-last_updated: "2026-04-04T06:31:46.988Z"
+last_updated: "2026-04-04T06:38:28.143Z"
 progress:
   total_phases: 7
-  completed_phases: 2
+  completed_phases: 3
   total_plans: 10
-  completed_plans: 9
+  completed_plans: 10
 ---
 
 # State: AirCast v3.0
@@ -23,8 +23,8 @@ See: .planning/PROJECT.md (updated 2026-04-03)
 
 ## Current Phase
 
-**Phase 3: UI Overhaul** — In Progress
-**Current Plan:** 03-03 (next)
+**Phase 4: GeckoView Integration** — Up Next
+**Current Plan:** 04-01 (next)
 
 ## Phase Status
 
@@ -32,7 +32,7 @@ See: .planning/PROJECT.md (updated 2026-04-03)
 |-------|------|--------|----------|
 | 1 | Code Cleanup | Complete | Plans 1-3 complete |
 | 2 | Bug Sweep & Settings Sync | Complete | Plans 4/4 (FIX-03 device test deferred — code complete) |
-| 3 | UI Overhaul | In Progress | Plan 2/3 complete |
+| 3 | UI Overhaul | Complete | Plans 3/3 complete |
 | 4 | GeckoView Integration | Pending | 0% |
 | 5 | Video Detection & Ad Blocker | Pending | 0% |
 | 6 | Casting & Downloads Hardening | Pending | 0% |
@@ -66,6 +66,7 @@ See: .planning/PROJECT.md (updated 2026-04-03)
 | 3-1 | ThemePicker owns allThemeVariants private list — callers only pass current+onSelect |
 | 3-2 | DownloadProgressCard computes progress from downloadedBytes/totalBytes — DownloadEntity has no progressPercent field |
 | 3-2 | LibraryScreen injects 5 ViewModels via hiltViewModel() — no aggregating LibraryViewModel needed |
+| 3-3 | expandVertically/shrinkVertically used instead of expandIn/shrinkOut in SettingsScreen — Alignment.Top is Alignment.Vertical not full Alignment type; expandVertically is the correct API |
 
 ## Performance Metrics
 
@@ -79,9 +80,9 @@ See: .planning/PROJECT.md (updated 2026-04-03)
 | 2 | 03 | 240 | 2/2 | 7 |
 | 2 | 04 | 3 | 2/3 | 3 |
 | 3 | 01 | 262 | 3/3 | 9 |
-
 | 3 | 02 | 212 | 3/3 | 4 |
+| 3 | 03 | 241 | 2/2 | 5 |
 
 ---
-*Last session: 2026-04-03 — Completed 03-02-PLAN.md (3/3 tasks — Library screen carousel redesign)*
+*Last session: 2026-04-04 — Completed 03-03-PLAN.md (2/2 tasks — animation upgrade + 10 unit tests)*
 
