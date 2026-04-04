@@ -2,14 +2,14 @@
 gsd_state_version: 1.0
 milestone: v3.0
 milestone_name: milestone
-current_plan: "04-01 complete, 04-02 next"
+current_plan: 04-03 (BrowserScreen swap — next)
 status: in_progress
-last_updated: "2026-04-04T11:45:49.221Z"
+last_updated: "2026-04-04T11:54:37.554Z"
 progress:
   total_phases: 7
   completed_phases: 3
   total_plans: 13
-  completed_plans: 11
+  completed_plans: 12
 ---
 
 # State: AirCast v3.0
@@ -24,7 +24,7 @@ See: .planning/PROJECT.md (updated 2026-04-03)
 ## Current Phase
 
 **Phase 4: GeckoView Integration** — In Progress
-**Current Plan:** 04-02 (GeckoSession + WebView swap)
+**Current Plan:** 04-03 (BrowserScreen swap)
 
 ## Phase Status
 
@@ -33,7 +33,7 @@ See: .planning/PROJECT.md (updated 2026-04-03)
 | 1 | Code Cleanup | Complete | Plans 1-3 complete |
 | 2 | Bug Sweep & Settings Sync | Complete | Plans 4/4 (FIX-03 device test deferred — code complete) |
 | 3 | UI Overhaul | Complete | Plans 3/3 complete |
-| 4 | GeckoView Integration | In Progress | 1/3 plans complete |
+| 4 | GeckoView Integration | In Progress | 2/3 plans complete |
 | 5 | Video Detection & Ad Blocker | Pending | 0% |
 | 6 | Casting & Downloads Hardening | Pending | 0% |
 | 7 | Play Store Launch | Pending | 0% |
@@ -70,6 +70,9 @@ See: .planning/PROJECT.md (updated 2026-04-03)
 | 4-1 | geckoview 136.0.20250310180126 used — planned .20250311064458 build does not exist on Mozilla Maven |
 | 4-1 | fissionEnabled(true) replaces isolatedProcessEnabled(true) — API removed in geckoview 136; Fission provides equivalent multi-process GPU crash isolation |
 | 4-1 | GeckoRuntimeHolder.buildRuntimeSettings() extracted to companion object — enables JVM unit testing of settings without Android context |
+| 4-2 | AllowOrDeny imported from top-level org.mozilla.geckoview package — not nested in NavigationDelegate as plan spec assumed |
+| 4-2 | ContentPermission is GeckoSession.PermissionDelegate.ContentPermission in GeckoView 136 — not GeckoSession.ContentPermission |
+| 4-2 | LAYER_TYPE_SOFTWARE removed from GeckoWebView.kt KDoc comment — structural test checks file content; comment would cause false positive on the anti-pattern assertion |
 
 ## Performance Metrics
 
@@ -86,7 +89,8 @@ See: .planning/PROJECT.md (updated 2026-04-03)
 | 3 | 02 | 212 | 3/3 | 4 |
 | 3 | 03 | 241 | 2/2 | 5 |
 | 4 | 01 | 467 | 2/2 | 5 |
+| 4 | 02 | 345 | 2/2 | 4 |
 
 ---
-*Last session: 2026-04-03 — Completed 04-01-PLAN.md (2/2 tasks — GeckoView dependency + Runtime singleton + Wave 0 tests)*
+*Last session: 2026-04-04 — Completed 04-02-PLAN.md (2/2 tasks — GeckoSessionAdapter + GeckoWebView composable + 10 Wave 0 tests)*
 
