@@ -132,9 +132,9 @@ fun AppNavGraph(navController: NavHostController) {
 
     val hasActiveSession = castUiState.isSessionActive
 
-    // Bottom padding: nav bar (80dp) + mini player if active (56dp) + system nav bar
+    // Bottom padding: mini player if active (56dp) + status strip — nav bar overlays content (edge-to-edge)
     val statusStripHeight = if (hasActiveDownloads && !hasActiveSession) 36.dp else 0.dp
-    val bottomPadding = 80.dp + navBarInsetDp + (if (hasActiveSession) 56.dp else 0.dp) + statusStripHeight
+    val bottomPadding = navBarInsetDp + (if (hasActiveSession) 56.dp else 0.dp) + statusStripHeight
 
     Box(
         modifier = Modifier
@@ -182,7 +182,7 @@ fun AppNavGraph(navController: NavHostController) {
             exit = slideOutVertically { it } + fadeOut(),
             modifier = Modifier
                 .align(Alignment.BottomCenter)
-                .padding(bottom = 80.dp + navBarInsetDp)
+                .padding(bottom = navBarInsetDp)
         ) {
             Row(
                 modifier = Modifier
@@ -238,7 +238,7 @@ fun AppNavGraph(navController: NavHostController) {
             Row(
                 modifier = Modifier
                     .align(Alignment.BottomCenter)
-                    .padding(bottom = 80.dp + navBarInsetDp + 4.dp)
+                    .padding(bottom = navBarInsetDp + 4.dp)
                     .background(primaryColor.copy(alpha = 0.15f), RoundedCornerShape(16.dp))
                     .clickable { showConnectionSheet = true }
                     .padding(horizontal = 12.dp, vertical = 4.dp),
@@ -260,7 +260,7 @@ fun AppNavGraph(navController: NavHostController) {
             exit = slideOutVertically { it } + fadeOut(),
             modifier = Modifier
                 .align(Alignment.BottomCenter)
-                .padding(bottom = 80.dp + navBarInsetDp)
+                .padding(bottom = navBarInsetDp)
         ) {
             Row(
                 modifier = Modifier
