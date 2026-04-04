@@ -24,9 +24,9 @@
 
 ### Settings Sync
 
-- [ ] **SYNC-01**: Every Settings toggle reflects in UI icons instantly (shield, desktop mode, etc.)
+- [x] **SYNC-01**: Every Settings toggle reflects in UI icons instantly (shield, desktop mode, etc.)
 - [x] **SYNC-02**: Download folder, segment count, max concurrent, WiFi-only all read by DownloadRepository
-- [ ] **SYNC-03**: Auto-connect, auto-resume, skip interval all verified working end-to-end
+- [x] **SYNC-03**: Auto-connect, auto-resume, skip interval all verified working end-to-end
 - [ ] **SYNC-04**: MSE disable, proxy toggle, subtitle language all verified working
 
 ### Bug Fixes
