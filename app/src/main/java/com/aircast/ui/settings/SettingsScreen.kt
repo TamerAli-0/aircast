@@ -5,8 +5,8 @@ import android.net.Uri
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.animation.AnimatedVisibility
-import androidx.compose.animation.expandVertically
-import androidx.compose.animation.shrinkVertically
+import androidx.compose.animation.expandIn
+import androidx.compose.animation.shrinkOut
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -185,8 +185,8 @@ fun SettingsScreen() {
 
                             AnimatedVisibility(
                                 visible = themePickerExpanded,
-                                enter = expandVertically(expandFrom = Alignment.Top),
-                                exit = shrinkVertically(shrinkTowards = Alignment.Top)
+                                enter = expandIn(expandFrom = Alignment.TopCenter),
+                                exit = shrinkOut(shrinkTowards = Alignment.TopCenter)
                             ) {
                                 ThemePicker(
                                     current = currentTheme,
@@ -217,8 +217,8 @@ fun SettingsScreen() {
                             )
                             AnimatedVisibility(
                                 visible = searchEngineExpanded,
-                                enter = expandVertically(expandFrom = Alignment.Top),
-                                exit = shrinkVertically(shrinkTowards = Alignment.Top)
+                                enter = expandIn(expandFrom = Alignment.TopCenter),
+                                exit = shrinkOut(shrinkTowards = Alignment.TopCenter)
                             ) {
                                 Column(modifier = Modifier.padding(horizontal = 16.dp, vertical = 4.dp)) {
                                     engines.forEach { (key, name) ->
@@ -435,8 +435,8 @@ fun SettingsScreen() {
                             )
                             AnimatedVisibility(
                                 visible = subtitleLangExpanded,
-                                enter = expandVertically(expandFrom = Alignment.Top),
-                                exit = shrinkVertically(shrinkTowards = Alignment.Top)
+                                enter = expandIn(expandFrom = Alignment.TopCenter),
+                                exit = shrinkOut(shrinkTowards = Alignment.TopCenter)
                             ) {
                                 Column(modifier = Modifier.padding(horizontal = 16.dp, vertical = 4.dp)) {
                                     languages.forEach { (code, name) ->
