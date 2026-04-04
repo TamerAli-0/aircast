@@ -18,18 +18,18 @@ import org.mozilla.geckoview.GeckoRuntimeSettings
 class GeckoRuntimeHolderTest {
 
     @Test
-    fun `buildRuntimeSettings has isolatedProcessEnabled true`() {
+    fun `buildRuntimeSettings has fissionEnabled true`() {
         val settings = GeckoRuntimeHolder.buildRuntimeSettings()
         assertTrue(
-            "isolatedProcessEnabled must be true — this is the Mali GPU BAD_ALLOC crash fix",
-            settings.useIsolatedProcess
+            "fissionEnabled (multi-process isolation) must be true — this is the Mali GPU BAD_ALLOC crash fix",
+            settings.fissionEnabled == true
         )
     }
 
     @Test
     fun `buildRuntimeSettings has javaScriptEnabled true`() {
         val settings = GeckoRuntimeHolder.buildRuntimeSettings()
-        assertTrue(settings.javaScriptEnabled)
+        assertTrue(settings.getJavaScriptEnabled())
     }
 
     @Test
