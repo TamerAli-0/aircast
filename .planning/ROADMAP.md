@@ -102,6 +102,13 @@ Plans:
 3. Scrolling is smooth — no software rendering sluggishness
 4. Bookmarks and history work with GeckoView (may need adapter)
 
+**Plans:** 3 plans
+
+Plans:
+- [ ] 04-01-PLAN.md — Mozilla Maven + GeckoView dep + GeckoRuntimeHolder + GeckoModule (BROW-01, BROW-06)
+- [ ] 04-02-PLAN.md — GeckoSessionAdapter + GeckoWebView composable + desktop mode (BROW-01, BROW-04, BROW-05, BROW-06)
+- [ ] 04-03-PLAN.md — BrowserScreen cutover to GeckoWebView, delete CastWebView + BrowserWebViewClient, build verify (BROW-01, BROW-04, BROW-05, BROW-06)
+
 ---
 
 ### Phase 5: Video Detection & Ad Blocker
