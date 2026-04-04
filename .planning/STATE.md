@@ -2,14 +2,14 @@
 gsd_state_version: 1.0
 milestone: v3.0
 milestone_name: milestone
-current_plan: 03-02 (next)
+current_plan: 03-03 (next)
 status: active
-last_updated: "2026-04-04T06:25:41.007Z"
+last_updated: "2026-04-04T06:31:46.988Z"
 progress:
   total_phases: 7
   completed_phases: 2
   total_plans: 10
-  completed_plans: 8
+  completed_plans: 9
 ---
 
 # State: AirCast v3.0
@@ -24,7 +24,7 @@ See: .planning/PROJECT.md (updated 2026-04-03)
 ## Current Phase
 
 **Phase 3: UI Overhaul** — In Progress
-**Current Plan:** 03-02 (next)
+**Current Plan:** 03-03 (next)
 
 ## Phase Status
 
@@ -32,7 +32,7 @@ See: .planning/PROJECT.md (updated 2026-04-03)
 |-------|------|--------|----------|
 | 1 | Code Cleanup | Complete | Plans 1-3 complete |
 | 2 | Bug Sweep & Settings Sync | Complete | Plans 4/4 (FIX-03 device test deferred — code complete) |
-| 3 | UI Overhaul | In Progress | Plan 1/3 complete |
+| 3 | UI Overhaul | In Progress | Plan 2/3 complete |
 | 4 | GeckoView Integration | Pending | 0% |
 | 5 | Video Detection & Ad Blocker | Pending | 0% |
 | 6 | Casting & Downloads Hardening | Pending | 0% |
@@ -64,6 +64,8 @@ See: .planning/PROJECT.md (updated 2026-04-03)
 | 3-1 | R import in Type.kt uses com.aircast.app.R (applicationId), not com.aircast.R |
 | 3-1 | font_certs.xml created with dev+prod GMS certs — required by Android Downloadable Fonts API |
 | 3-1 | ThemePicker owns allThemeVariants private list — callers only pass current+onSelect |
+| 3-2 | DownloadProgressCard computes progress from downloadedBytes/totalBytes — DownloadEntity has no progressPercent field |
+| 3-2 | LibraryScreen injects 5 ViewModels via hiltViewModel() — no aggregating LibraryViewModel needed |
 
 ## Performance Metrics
 
@@ -78,6 +80,8 @@ See: .planning/PROJECT.md (updated 2026-04-03)
 | 2 | 04 | 3 | 2/3 | 3 |
 | 3 | 01 | 262 | 3/3 | 9 |
 
+| 3 | 02 | 212 | 3/3 | 4 |
+
 ---
-*Last session: 2026-04-03 — Completed 03-01-PLAN.md (3/3 tasks — Inter typography + ThemePicker extraction)*
+*Last session: 2026-04-03 — Completed 03-02-PLAN.md (3/3 tasks — Library screen carousel redesign)*
 

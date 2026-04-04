@@ -40,7 +40,7 @@
 
 ### UI Overhaul
 
-- [ ] **UI-01**: Unified Library screen — vertical scroll with sections (Continue Watching, Downloads, Local Media, IPTV, NAS), no tabs
+- [x] **UI-01**: Unified Library screen — vertical scroll with sections (Continue Watching, Downloads, Local Media, IPTV, NAS), no tabs
 - [x] **UI-02**: Dynamic color theme (Android 12+ wallpaper-based) with fallback
 - [x] **UI-03**: Pure Black AMOLED theme option
 - [ ] **UI-04**: Animated expand/collapse on all expandable UI elements
