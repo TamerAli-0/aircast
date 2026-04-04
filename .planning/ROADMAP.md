@@ -80,6 +80,13 @@ Plans:
 7. Live Status Strip shows above nav bar when downloads are active — tapping navigates to downloads
 8. Nav bar is semi-transparent with content visible underneath
 
+**Plans:** 3 plans
+
+Plans:
+- [ ] 03-01-PLAN.md — Inter typography upgrade + ThemePicker extraction (UI-02, UI-03)
+- [ ] 03-02-PLAN.md — Library redesign: LazyColumn sections + MediaCard composables (UI-01)
+- [ ] 03-03-PLAN.md — Settings expandIn/shrinkOut animations + status alert copy fix + test scaffolds (UI-04, UI-05, UI-06, UI-07, UI-08)
+
 ---
 
 ### Phase 4: GeckoView Integration
