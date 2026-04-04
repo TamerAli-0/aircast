@@ -20,6 +20,16 @@ import kotlinx.coroutines.launch
 import javax.inject.Inject
 
 /**
+ * Returns true if enough time has elapsed since the last notification update.
+ * Rate limit: at most 1 notification per second during active downloads.
+ *
+ * Completion notifications are NOT gated — callers must skip this check
+ * when all downloads are complete.
+ */
+internal fun shouldNotifyProgress(lastNotifyMs: Long, now: Long): Boolean =
+    now - lastNotifyMs >= 1_000L
+
+/**
  * Foreground service that hosts the download engine lifecycle and shows a
  * persistent notification with filename, progress %, and speed.
  *
@@ -34,6 +44,7 @@ class DownloadService : Service() {
     @Inject lateinit var dao: DownloadDao
 
     private val serviceScope = CoroutineScope(SupervisorJob() + Dispatchers.Main)
+    private var lastNotifyMs = 0L
 
     companion object {
         private const val NOTIFICATION_CHANNEL_ID = "downloads"
@@ -93,6 +104,11 @@ class DownloadService : Service() {
                     stopSelf()
                     return@collect
                 }
+
+                // Progress path — rate-limited to 1 update/second
+                val now = System.currentTimeMillis()
+                if (!shouldNotifyProgress(lastNotifyMs, now)) return@collect
+                lastNotifyMs = now
 
                 // Show the first active download in the notification
                 val primary = activeDownloads.first()
