@@ -2,14 +2,14 @@
 gsd_state_version: 1.0
 milestone: v3.0
 milestone_name: milestone
-current_plan: Not started
-status: unknown
-last_updated: "2026-04-04T11:19:40.238Z"
+current_plan: "04-01 complete, 04-02 next"
+status: in_progress
+last_updated: "2026-04-04T11:45:49.221Z"
 progress:
   total_phases: 7
   completed_phases: 3
-  total_plans: 10
-  completed_plans: 10
+  total_plans: 13
+  completed_plans: 11
 ---
 
 # State: AirCast v3.0
@@ -23,8 +23,8 @@ See: .planning/PROJECT.md (updated 2026-04-03)
 
 ## Current Phase
 
-**Phase 4: GeckoView Integration** — Up Next
-**Current Plan:** Not started
+**Phase 4: GeckoView Integration** — In Progress
+**Current Plan:** 04-02 (GeckoSession + WebView swap)
 
 ## Phase Status
 
@@ -33,7 +33,7 @@ See: .planning/PROJECT.md (updated 2026-04-03)
 | 1 | Code Cleanup | Complete | Plans 1-3 complete |
 | 2 | Bug Sweep & Settings Sync | Complete | Plans 4/4 (FIX-03 device test deferred — code complete) |
 | 3 | UI Overhaul | Complete | Plans 3/3 complete |
-| 4 | GeckoView Integration | Pending | 0% |
+| 4 | GeckoView Integration | In Progress | 1/3 plans complete |
 | 5 | Video Detection & Ad Blocker | Pending | 0% |
 | 6 | Casting & Downloads Hardening | Pending | 0% |
 | 7 | Play Store Launch | Pending | 0% |
@@ -67,6 +67,9 @@ See: .planning/PROJECT.md (updated 2026-04-03)
 | 3-2 | DownloadProgressCard computes progress from downloadedBytes/totalBytes — DownloadEntity has no progressPercent field |
 | 3-2 | LibraryScreen injects 5 ViewModels via hiltViewModel() — no aggregating LibraryViewModel needed |
 | 3-3 | expandVertically/shrinkVertically used instead of expandIn/shrinkOut in SettingsScreen — Alignment.Top is Alignment.Vertical not full Alignment type; expandVertically is the correct API |
+| 4-1 | geckoview 136.0.20250310180126 used — planned .20250311064458 build does not exist on Mozilla Maven |
+| 4-1 | fissionEnabled(true) replaces isolatedProcessEnabled(true) — API removed in geckoview 136; Fission provides equivalent multi-process GPU crash isolation |
+| 4-1 | GeckoRuntimeHolder.buildRuntimeSettings() extracted to companion object — enables JVM unit testing of settings without Android context |
 
 ## Performance Metrics
 
@@ -82,7 +85,8 @@ See: .planning/PROJECT.md (updated 2026-04-03)
 | 3 | 01 | 262 | 3/3 | 9 |
 | 3 | 02 | 212 | 3/3 | 4 |
 | 3 | 03 | 241 | 2/2 | 5 |
+| 4 | 01 | 467 | 2/2 | 5 |
 
 ---
-*Last session: 2026-04-04 — Completed 03-03-PLAN.md (2/2 tasks — animation upgrade + 10 unit tests)*
+*Last session: 2026-04-03 — Completed 04-01-PLAN.md (2/2 tasks — GeckoView dependency + Runtime singleton + Wave 0 tests)*
 

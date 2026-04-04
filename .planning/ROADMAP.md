@@ -11,7 +11,7 @@
 | 1 | 3/3 | Complete   | 2026-04-03 | 5 |
 | 2 | 4/4 | Complete   | 2026-04-04 | 10 |
 | 3 | 3/3 | Complete   | 2026-04-04 | 8 |
-| 4 | GeckoView Integration | Replace WebView with GeckoView — GPU-safe browsing on every device | BROW-01, BROW-04, BROW-05, BROW-06 | 4 |
+| 4 | 1/3 | In Progress|  | 4 |
 | 5 | Video Detection & Ad Blocker | WebExtension-based detection + engine-level ad blocking | BROW-02, BROW-03 | 2 |
 | 6 | Casting & Downloads Hardening | Dual health check, TS-to-MP4, download dialog, notifications, WiFi-only | CAST-01..03, DL-01..04 | 7 |
 | 7 | Play Store Launch | R8, foreground service types, release testing, manual test matrix | STORE-01..05, TEST-01..05 | 10 |
@@ -102,7 +102,7 @@ Plans:
 3. Scrolling is smooth — no software rendering sluggishness
 4. Bookmarks and history work with GeckoView (may need adapter)
 
-**Plans:** 3 plans
+**Plans:** 1/3 plans executed
 
 Plans:
 - [ ] 04-01-PLAN.md — Mozilla Maven + GeckoView dep + GeckoRuntimeHolder + GeckoModule (BROW-01, BROW-06)
