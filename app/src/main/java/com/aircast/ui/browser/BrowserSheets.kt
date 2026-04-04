@@ -23,6 +23,7 @@ import androidx.compose.material.icons.filled.Bookmark
 import androidx.compose.material.icons.filled.Cast
 import androidx.compose.material.icons.filled.ContentCopy
 import androidx.compose.material.icons.filled.Edit
+import androidx.compose.material.icons.filled.DesktopWindows
 import androidx.compose.material.icons.filled.Security
 import androidx.compose.material.icons.filled.Share
 import androidx.compose.material3.Badge
@@ -80,9 +81,9 @@ internal fun BrowserStatusBar(
     )
     com.aircast.ui.theme.StatusAlertCard(
         visible = desktopMode,
-        icon = Icons.Filled.Cast,
-        message = "Desktop mode active",
-        color = MaterialTheme.colorScheme.tertiary
+        icon = Icons.Filled.DesktopWindows,
+        message = "Desktop mode is on",
+        color = MaterialTheme.colorScheme.primary
     )
 }
 

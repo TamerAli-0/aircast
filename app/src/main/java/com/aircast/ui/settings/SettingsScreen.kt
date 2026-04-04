@@ -5,6 +5,8 @@ import android.net.Uri
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.expandVertically
+import androidx.compose.animation.shrinkVertically
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -181,7 +183,11 @@ fun SettingsScreen() {
                                 onClick = { themePickerExpanded = !themePickerExpanded }
                             )
 
-                            AnimatedVisibility(visible = themePickerExpanded) {
+                            AnimatedVisibility(
+                                visible = themePickerExpanded,
+                                enter = expandVertically(expandFrom = Alignment.Top),
+                                exit = shrinkVertically(shrinkTowards = Alignment.Top)
+                            ) {
                                 ThemePicker(
                                     current = currentTheme,
                                     onSelect = { variant ->
@@ -209,7 +215,11 @@ fun SettingsScreen() {
                                 subtitle = engines.find { it.first == searchEngine }?.second ?: "Google",
                                 onClick = { searchEngineExpanded = !searchEngineExpanded }
                             )
-                            AnimatedVisibility(visible = searchEngineExpanded) {
+                            AnimatedVisibility(
+                                visible = searchEngineExpanded,
+                                enter = expandVertically(expandFrom = Alignment.Top),
+                                exit = shrinkVertically(shrinkTowards = Alignment.Top)
+                            ) {
                                 Column(modifier = Modifier.padding(horizontal = 16.dp, vertical = 4.dp)) {
                                     engines.forEach { (key, name) ->
                                         ListItem(
@@ -423,7 +433,11 @@ fun SettingsScreen() {
                                 subtitle = languages.find { it.first == subtitleLang }?.second ?: subtitleLang,
                                 onClick = { subtitleLangExpanded = !subtitleLangExpanded }
                             )
-                            AnimatedVisibility(visible = subtitleLangExpanded) {
+                            AnimatedVisibility(
+                                visible = subtitleLangExpanded,
+                                enter = expandVertically(expandFrom = Alignment.Top),
+                                exit = shrinkVertically(shrinkTowards = Alignment.Top)
+                            ) {
                                 Column(modifier = Modifier.padding(horizontal = 16.dp, vertical = 4.dp)) {
                                     languages.forEach { (code, name) ->
                                         ListItem(
