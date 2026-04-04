@@ -147,6 +147,13 @@ Plans:
 6. Download notification shows progress with Pause/Cancel actions, updates max 1/sec
 7. WiFi-only enabled → downloads on mobile data show "Waiting for WiFi"
 
+**Plans:** 3 plans
+
+Plans:
+- [ ] 06-01-PLAN.md — CAST-01 audit + CastBarVisibilityTest + CAST-03 isAdvancing guard + QueueManagerTest update (CAST-01, CAST-02, CAST-03)
+- [ ] 06-02-PLAN.md — DL-01 file size in DownloadDialog + DL-04 Waiting for WiFi label (DL-01, DL-04)
+- [ ] 06-03-PLAN.md — DL-02 TS-to-MP4 remux in DownloadTaskRunner + DL-03 notification rate gate (DL-02, DL-03)
+
 ---
 
 ### Phase 7: Play Store Launch
