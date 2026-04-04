@@ -4,12 +4,12 @@ milestone: v3.0
 milestone_name: milestone
 current_plan: Not started
 status: unknown
-last_updated: "2026-04-04T20:07:56.726Z"
+last_updated: "2026-04-04T20:39:13.091Z"
 progress:
   total_phases: 7
   completed_phases: 5
-  total_plans: 15
-  completed_plans: 15
+  total_plans: 18
+  completed_plans: 16
 ---
 
 # State: AirCast v3.0
@@ -81,6 +81,9 @@ See: .planning/PROJECT.md (updated 2026-04-03)
 - [Phase 05]: videoDetectedCallback is nullable lambda var on GeckoRuntimeHolder — BrowserViewModel sets it in init, no circular dependency
 - [Phase 05]: geckoRuntime: GeckoRuntime kept in BrowserViewModel (BrowserScreen uses viewModel.geckoRuntime for GeckoWebView) — geckoRuntimeHolder added alongside for toggle/callback wiring
 - [Phase 05]: setAdBlockEnabled() called directly (no Handler) — BrowserViewModel.toggleAdBlock() runs on Main dispatcher via viewModelScope
+- [Phase 06]: CAST-01 audit: Phase 2 protocolActive guard is sufficient for ghost state prevention — Cast SDK fires onSessionEnded before player STATE_ENDED fires, no RemoteMediaClient.mediaStatus null check needed
+- [Phase 06]: computeIsSessionActive() extracted as internal pure function in PlaybackManager — enables JVM unit testing without Android framework dependencies
+- [Phase 06]: QueueManager.isAdvancing: @Volatile guard with finally-block reset prevents double-dequeue from rapid STATE_ENDED fires; Log.d removed to allow JVM unit testing
 
 ## Performance Metrics
 
@@ -104,4 +107,5 @@ See: .planning/PROJECT.md (updated 2026-04-03)
 *Last session: 2026-04-03 — Completed 04-03-PLAN.md (1/1 auto tasks — BrowserScreen GeckoView cutover, CastWebView+BrowserWebViewClient deleted, awaiting device verify checkpoint)*
 | Phase 05 P01 | 290 | 2 tasks | 5 files |
 | Phase 05 P02 | 192 | 2 tasks | 3 files |
+| Phase 06 P01 | 351 | 2 tasks | 5 files |
 

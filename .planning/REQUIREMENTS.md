@@ -51,9 +51,9 @@
 
 ### Casting
 
-- [ ] **CAST-01**: Dual health check for cast sessions (CastSession.isConnected + RemoteMediaClient.getMediaStatus != null)
-- [ ] **CAST-02**: Device discovery fast — devices appear within 2-3 seconds
-- [ ] **CAST-03**: Queue auto-advance works without race conditions
+- [x] **CAST-01**: Dual health check for cast sessions (CastSession.isConnected + RemoteMediaClient.getMediaStatus != null)
+- [x] **CAST-02**: Device discovery fast — devices appear within 2-3 seconds
+- [x] **CAST-03**: Queue auto-advance works without race conditions
 
 ### Downloads
 
