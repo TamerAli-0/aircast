@@ -15,8 +15,6 @@ import androidx.compose.material.icons.filled.Cast
 import androidx.compose.material.icons.filled.CastConnected
 import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.Refresh
-import androidx.compose.material.icons.filled.Computer
-import androidx.compose.material.icons.filled.Security
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
@@ -51,11 +49,7 @@ internal fun BrowserToolbar(
     onForward: () -> Unit,
     onRefresh: () -> Unit,
     onBookmarkToggle: () -> Unit,
-    onCastClick: () -> Unit,
-    adBlockEnabled: Boolean,
-    onAdBlockToggle: () -> Unit,
-    desktopModeEnabled: Boolean,
-    onDesktopModeToggle: () -> Unit
+    onCastClick: () -> Unit
 ) {
     val focusRequester = remember { FocusRequester() }
     val focusManager = LocalFocusManager.current
@@ -130,24 +124,5 @@ internal fun BrowserToolbar(
                        else MaterialTheme.colorScheme.onSurface.copy(alpha = 0.5f))
         }
 
-        IconButton(onClick = onAdBlockToggle, modifier = Modifier.size(36.dp)) {
-            Icon(
-                imageVector = Icons.Filled.Security,
-                contentDescription = if (adBlockEnabled) "Disable ad blocker (global)" else "Enable ad blocker (global)",
-                modifier = Modifier.size(20.dp),
-                tint = if (adBlockEnabled) MaterialTheme.colorScheme.primary
-                       else MaterialTheme.colorScheme.onSurface.copy(alpha = 0.4f)
-            )
-        }
-
-        IconButton(onClick = onDesktopModeToggle, modifier = Modifier.size(36.dp)) {
-            Icon(
-                imageVector = Icons.Filled.Computer,
-                contentDescription = if (desktopModeEnabled) "Desktop mode on" else "Desktop mode off",
-                modifier = Modifier.size(20.dp),
-                tint = if (desktopModeEnabled) MaterialTheme.colorScheme.primary
-                       else MaterialTheme.colorScheme.onSurface.copy(alpha = 0.5f)
-            )
-        }
     }
 }

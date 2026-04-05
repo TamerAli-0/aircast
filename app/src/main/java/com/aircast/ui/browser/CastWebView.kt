@@ -15,14 +15,10 @@ import com.aircast.adblock.AdBlockEngine
 import com.aircast.app.R
 import com.aircast.data.headers.HeaderStore
 
-internal const val CHROME_MOBILE_USER_AGENT =
-    "Mozilla/5.0 (Linux; Android 14; Pixel 8) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.6778.39 Mobile Safari/537.36"
-
 internal val EMPTY_RESPONSE = WebResourceResponse("text/plain", "utf-8", "".byteInputStream())
 
 @Composable
 internal fun CastWebView(
-    userAgent: String,
     headerStore: HeaderStore,
     onWebViewCreated: (WebView) -> Unit,
     onWebViewClientCreated: (BrowserWebViewClient) -> Unit = {},
@@ -30,20 +26,13 @@ internal fun CastWebView(
     onLoadingChanged: (Boolean) -> Unit,
     onVideoDetected: (String) -> Unit,
     adBlockEnabled: Boolean,
-    desktopMode: Boolean = false,
     jsEnabled: Boolean = true,
-    mseDisable: Boolean = true,
     modifier: Modifier = Modifier
 ) {
     AndroidView(
         factory = { ctx ->
             WebView(ctx).apply {
-                // Mali GPU BAD_ALLOC: WebView + Compose cannot share GPU on this chipset.
-                // WebView must use SOFTWARE. Performance optimized by renderer priority +
-                // offscreen pre-raster to reduce re-draws.
-                setLayerType(android.view.View.LAYER_TYPE_SOFTWARE, null)
                 setRendererPriorityPolicy(WebView.RENDERER_PRIORITY_BOUND, true)
-                settings.offscreenPreRaster = true
                 settings.javaScriptEnabled = jsEnabled
                 settings.domStorageEnabled = true
                 settings.databaseEnabled = true
@@ -51,7 +40,6 @@ internal fun CastWebView(
                 settings.loadWithOverviewMode = true
                 settings.allowContentAccess = true
                 settings.cacheMode = android.webkit.WebSettings.LOAD_DEFAULT
-                settings.userAgentString = userAgent
                 settings.mediaPlaybackRequiresUserGesture = false
                 settings.javaScriptCanOpenWindowsAutomatically = true
                 settings.setSupportMultipleWindows(false)
@@ -83,7 +71,6 @@ internal fun CastWebView(
                     override fun onPageFinished(view: WebView?, url: String?) {
                         super.onPageFinished(view, url)
                         if (!supportsDocumentStart) view?.evaluateJavascript(jsScript, null)
-                        // ADBLK-02: Inject cosmetic CSS to hide ad DOM elements
                         if (adBlockEnabled && view != null && url != null) {
                             val host = Uri.parse(url).host ?: ""
                             val rules = AdBlockEngine.getCosmeticRules(host)
@@ -106,7 +93,6 @@ internal fun CastWebView(
                         view: WebView?, handler: android.webkit.SslErrorHandler?,
                         error: android.net.http.SslError?
                     ) {
-                        // Allow SSL errors only on local network devices
                         val host = error?.url?.let { Uri.parse(it).host } ?: ""
                         if (host.startsWith("192.168.") || host.startsWith("10.") || host.startsWith("172.")) {
                             handler?.proceed()
@@ -119,8 +105,6 @@ internal fun CastWebView(
                         view: WebView?, request: WebResourceRequest?
                     ): Boolean {
                         val url = request?.url?.toString() ?: return false
-                        // Block ad-triggered navigations. ADBLK-03: only block non-gesture redirects.
-                        // hasGesture() is true when user tapped a real link — never block those.
                         val isGesture = request?.hasGesture() ?: false
                         if (!isGesture && adBlockEnabled && AdBlockEngine.shouldBlock(url, currentPageHost)) return true
                         return false
@@ -160,7 +144,6 @@ internal fun CastWebView(
                         view: WebView?, isDialog: Boolean, isUserGesture: Boolean,
                         resultMsg: android.os.Message?
                     ): Boolean {
-                        // Block popup windows from ad domains (ADBLK-03)
                         if (!isUserGesture && adBlockEnabled) return false
                         val transport = resultMsg?.obj as? WebView.WebViewTransport
                         transport?.webView = view
@@ -186,14 +169,7 @@ internal fun CastWebView(
         },
         update = { webView ->
             onWebViewCreated(webView)
-            // Live-update settings when changed in SettingsScreen
             webView.settings.javaScriptEnabled = jsEnabled
-            webView.settings.useWideViewPort = desktopMode
-            webView.settings.loadWithOverviewMode = !desktopMode
-            if (desktopMode) {
-                webView.settings.userAgentString = webView.settings.userAgentString
-                    .replace("Mobile ", "")
-            }
         },
         modifier = modifier
     )

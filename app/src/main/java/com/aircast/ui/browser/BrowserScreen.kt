@@ -45,9 +45,7 @@ fun BrowserScreen(
     val bookmarks by viewModel.bookmarks.collectAsStateWithLifecycle(initialValue = emptyList())
     val selectedDevice by castViewModel.selectedDevice.collectAsStateWithLifecycle()
     val defaultSegmentCount by downloadViewModel.defaultSegmentCount.collectAsStateWithLifecycle()
-    val desktopModeVal by viewModel.desktopMode.collectAsStateWithLifecycle()
     val jsEnabled by viewModel.browserJavascript.collectAsStateWithLifecycle()
-    val mseDisable by viewModel.mseDisableEnabled.collectAsStateWithLifecycle()
     val clipboardManager = LocalClipboardManager.current
     val context = LocalContext.current
 
@@ -114,11 +112,7 @@ fun BrowserScreen(
                     if (bookmarks.any { it.url == uiState.currentUrl }) viewModel.removeBookmark(uiState.currentUrl)
                     else viewModel.bookmarkCurrentPage()
                 },
-                onCastClick = { showDevicePickerSheet = true },
-                adBlockEnabled = uiState.adBlockEnabled,
-                onAdBlockToggle = { viewModel.toggleAdBlock() },
-                desktopModeEnabled = desktopModeVal,
-                onDesktopModeToggle = { viewModel.toggleDesktopMode() }
+                onCastClick = { showDevicePickerSheet = true }
             )
 
             SiteInfoCard(
@@ -143,12 +137,10 @@ fun BrowserScreen(
             BrowserStatusBar(
                 isLoading = uiState.isLoading,
                 slowLoadWarning = uiState.slowLoadWarning,
-                adBlockEnabled = uiState.adBlockEnabled,
-                desktopMode = desktopModeVal
+                adBlockEnabled = uiState.adBlockEnabled
             )
 
             CastWebView(
-                userAgent = CHROME_MOBILE_USER_AGENT,
                 headerStore = viewModel.headerStore,
                 onWebViewCreated = { webViewRef = it },
                 onWebViewClientCreated = { webViewClientRef = it },
@@ -156,9 +148,7 @@ fun BrowserScreen(
                 onLoadingChanged = onLoadingChanged,
                 onVideoDetected = onVideoDetected,
                 adBlockEnabled = uiState.adBlockEnabled,
-                desktopMode = desktopModeVal,
                 jsEnabled = jsEnabled,
-                mseDisable = mseDisable,
                 modifier = Modifier.weight(1f)
             )
 

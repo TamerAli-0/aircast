@@ -23,7 +23,6 @@ import androidx.compose.material.icons.filled.Bookmark
 import androidx.compose.material.icons.filled.Cast
 import androidx.compose.material.icons.filled.ContentCopy
 import androidx.compose.material.icons.filled.Edit
-import androidx.compose.material.icons.filled.DesktopWindows
 import androidx.compose.material.icons.filled.Security
 import androidx.compose.material.icons.filled.Share
 import androidx.compose.material3.Badge
@@ -54,8 +53,7 @@ import coil3.compose.AsyncImage
 internal fun BrowserStatusBar(
     isLoading: Boolean,
     slowLoadWarning: Boolean,
-    adBlockEnabled: Boolean,
-    desktopMode: Boolean
+    adBlockEnabled: Boolean
 ) {
     AnimatedVisibility(visible = isLoading) {
         Column {
@@ -78,12 +76,6 @@ internal fun BrowserStatusBar(
         icon = Icons.Filled.Security,
         message = "Ad blocker is off",
         color = MaterialTheme.colorScheme.error
-    )
-    com.aircast.ui.theme.StatusAlertCard(
-        visible = desktopMode,
-        icon = Icons.Filled.DesktopWindows,
-        message = "Desktop mode is on",
-        color = MaterialTheme.colorScheme.primary
     )
 }
 
