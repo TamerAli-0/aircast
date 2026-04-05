@@ -175,11 +175,11 @@ dependencies {
     // SMB/NAS file browsing (v2 — ADV-03)
     implementation("eu.agno3.jcifs:jcifs-ng:2.1.10")
 
+    // WebKit
+    implementation(libs.webkit)
+
     // NanoHTTPD — local subtitle file HTTP server (Phase 6)
     implementation(libs.nanohttpd)
-
-    // GeckoView — replaces WebView with Gecko engine (Phase 4)
-    implementation("org.mozilla.geckoview:geckoview:136.0.20250310180126")
 
     // AndroidX Core
     implementation(libs.core.ktx)

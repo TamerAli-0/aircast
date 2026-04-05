@@ -19,7 +19,6 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
-import org.mozilla.geckoview.GeckoRuntime
 import javax.inject.Inject
 
 private const val TAG = "BrowserVM"
@@ -46,9 +45,7 @@ class BrowserViewModel @Inject constructor(
     private val bookmarkDao: BookmarkDao,
     private val preferencesRepository: PreferencesRepository,
     private val siteSettingsRepository: SiteSettingsRepository,
-    val headerStore: HeaderStore,
-    val geckoRuntime: GeckoRuntime,
-    private val geckoRuntimeHolder: GeckoRuntimeHolder
+    val headerStore: HeaderStore
 ) : ViewModel() {
 
     private val _uiState = MutableStateFlow(BrowserUiState())
@@ -79,9 +76,6 @@ class BrowserViewModel @Inject constructor(
         .stateIn(viewModelScope, SharingStarted.Eagerly, true)
 
     init {
-        // Wire video detection callback: extension → BrowserViewModel
-        geckoRuntimeHolder.videoDetectedCallback = { url -> onVideoDetected(url) }
-
         viewModelScope.launch {
             preferencesRepository.adBlockDisabledDomains.collect { disabled ->
                 _disabledDomains.value = disabled
@@ -112,8 +106,6 @@ class BrowserViewModel @Inject constructor(
         // Global toggle — synced with Settings "Ad Blocker" switch
         _adBlockGlobal = !_adBlockGlobal
         updateAdBlockState()
-        // Two-layer sync: ContentBlocking ETP at engine level + extension port message
-        geckoRuntimeHolder.setAdBlockEnabled(_adBlockGlobal)
         viewModelScope.launch {
             preferencesRepository.setAdBlockGlobal(_adBlockGlobal)
         }
@@ -125,9 +117,10 @@ class BrowserViewModel @Inject constructor(
         }
     }
 
-    /** Called by GeckoSessionAdapter navigation delegate — replaces BrowserWebViewClient callbacks */
+    /** Called by BrowserWebViewClient.onPageFinished and doUpdateVisitedHistory */
     fun onPageChanged(url: String, title: String, canGoBack: Boolean, canGoForward: Boolean) {
         detectedUrlSet.clear()
+        BrowserWebViewClient.clearHeadCache() // reset HEAD-checked URLs on navigation
         val domain = extractDomain(url)
         viewModelScope.launch {
             val ua = domain?.let { siteSettingsRepository.getSettings(it)?.userAgent }
