@@ -11,8 +11,11 @@ import dagger.hilt.android.lifecycle.HiltViewModel
 import dagger.hilt.android.qualifiers.ApplicationContext
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 import javax.inject.Inject
 
@@ -29,8 +32,14 @@ data class LocalPlayerUiState(
 
 @HiltViewModel
 class LocalPlayerViewModel @Inject constructor(
-    @ApplicationContext private val context: Context
+    @ApplicationContext private val context: Context,
+    private val preferencesRepository: com.aircast.data.datastore.PreferencesRepository
 ) : ViewModel() {
+
+    /** Skip interval in ms — wired from Settings > Player > Skip Interval */
+    val skipIntervalMs: StateFlow<Long> = preferencesRepository.defaultSkipInterval
+        .map { it * 1000L }
+        .stateIn(viewModelScope, SharingStarted.Eagerly, 10_000L)
 
     private val exoPlayer: ExoPlayer = ExoPlayer.Builder(context).build()
 

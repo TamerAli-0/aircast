@@ -24,7 +24,7 @@ object AdBlockEngine {
     @Volatile private var initialized = false
     private val lock = Any()
 
-    private val blockedDomains = HashSet<String>(8192)
+    private val blockedDomains = HashSet<String>(131072)
     private val globalCosmeticRules = mutableListOf<String>()
     private val domainCosmeticRules = HashMap<String, MutableList<String>>()
 

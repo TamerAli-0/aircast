@@ -25,7 +25,6 @@ object M3UParser {
 
     fun extractEpgUrl(extm3uLine: String): String? =
         URL_TVG_RE.find(extm3uLine)?.groupValues?.get(1)
-
     private fun parseChannel(extinf: String, streamUrl: String, playlistId: Long): IptvChannelEntity {
         val attrs = ATTR_RE.findAll(extinf).associate { it.groupValues[1] to it.groupValues[2] }
         val name = extinf.substringAfterLast(",").trim()

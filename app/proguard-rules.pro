@@ -46,6 +46,16 @@
 -keep class * implements com.google.gson.JsonSerializer
 -keep class * implements com.google.gson.JsonDeserializer
 
+# Kotlin Serialization — navigation routes use @Serializable, R8 strips the companion serializer
+-keepclassmembers @kotlinx.serialization.Serializable class * {
+    *** Companion;
+}
+-keepclasseswithmembers class * {
+    kotlinx.serialization.KSerializer serializer(...);
+}
+-keep,includedescriptorclasses class com.aircast.ui.navigation.**$$serializer { *; }
+-keep class com.aircast.ui.navigation.** { *; }
+
 # Kotlin reflection — required by coroutines and serialization
 -keepattributes RuntimeVisibleAnnotations
 -keepattributes AnnotationDefault

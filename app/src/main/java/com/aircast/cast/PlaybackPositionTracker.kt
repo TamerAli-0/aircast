@@ -73,7 +73,7 @@ class PlaybackPositionTracker @Inject constructor(
             volumeLevel = connectSdkProtocol.getVolume()
         )
 
-        else -> {
+        chromecastProtocol.isSessionActive.value -> {
             val vol = chromecastProtocol.getVolume()
             PlaybackSnapshot(
                 positionMs = getControllerPosition().coerceAtLeast(0L),
@@ -83,5 +83,7 @@ class PlaybackPositionTracker @Inject constructor(
                 volumeLevel = vol
             )
         }
+
+        else -> null
     }
 }

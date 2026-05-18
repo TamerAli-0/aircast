@@ -68,7 +68,7 @@
 - [x] **STORE-02**: Android 14+ foreground service type declarations (dataSync, mediaPlayback, connectedDevice)
 - [ ] **STORE-03**: Crash-free on budget + flagship devices
 - [x] **STORE-04**: No hardcoded streaming site URLs — user navigates to their own sites
-- [ ] **STORE-05**: Privacy policy + store listing emphasizes "casting" not "downloading"
+- [x] **STORE-05**: Privacy policy + store listing emphasizes "casting" not "downloading"
 
 ### Manual Test Matrix
 

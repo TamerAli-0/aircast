@@ -1,8 +1,19 @@
+# Gradle
 .gradle/
 build/
 app/build/
 receiver/build/
+
+# Android / IDE
 local.properties
 *.iml
 .idea/
 .DS_Store
+*.hprof
+
+# Kotlin compiler logs
+.kotlin/
+
+# GSD planning (internal)
+.planning/
+.planning-v2-archive/
